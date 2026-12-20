@@ -11,16 +11,13 @@ const hostsData: Record<string, any> = read("hosts");
 const hostOrder = ["vanessa", "xiaojing", "antoine", "dorota", "gabrielle"];
 const hosts = [...hostOrder.filter((k) => hostsData[k]), ...Object.keys(hostsData).filter((k) => !hostOrder.includes(k))]
   .map((k) => ({ ...hostsData[k], img: fs.existsSync(`public/img/hosts/${k}.webp`) ? `/img/hosts/${k}.webp` : hostsData[k].photo }));
-// every testimonial we have (Club reviews + Taiwanese Mini Bootcamp feedback), shown as a moving line
+// every named testimonial we have, shown as a moving line
 const reviews = [
   { name: "Debbie", from: "Seattle, USA", flag: "us", text: "A game-changer for anyone learning Chinese! There's truly nothing else out there like this club. The community is so supportive." },
   { name: "Nancy", from: "New York, USA", flag: "us", text: "The challenging weekly readings are exactly what I was looking for, and the discussions give me a chance to actively use new vocabulary in conversation." },
   { name: "Matt", from: "South Africa", flag: "za", text: "The teachers are friendly, patient and supportive, and the learning materials are excellent and easy to follow. I've learned a lot in a short time!" },
   { name: "Allan", from: "USA", flag: "us", text: "An amazing place to learn Mandarin! The variety of topics goes beyond traditional language programs, and every session is interactive, engaging and fun." },
   { name: "Agnieszka", from: "Kraków, Poland", flag: "pl", text: "A helpful safe space to practice your speaking. There are people from different countries and most are passionate learners." },
-  { name: "Bootcamp student", from: "Taiwanese Mini Bootcamp", flag: "tw", text: "The mini bootcamp covered practical and fun topics, and vocabulary that we could practice with a native speaker. Would highly recommend to anyone planning to visit Taiwan!" },
-  { name: "Bootcamp student", from: "Taiwanese Mini Bootcamp", flag: "tw", text: "All lessons were really cool and I liked the weekly split of one speaking and one more theoretical lesson. Super practical for anyone going to Taiwan." },
-  { name: "Bootcamp student", from: "Taiwanese Mini Bootcamp", flag: "tw", text: "The teachers at Mandarin Zest were really friendly and supportive." },
 ];
 const logos = [["thinkchinese", "ThinkChinese"], ["asiaglot", "Asiaglot"], ["polyglot-conference", "Polyglot Conference"], ["expolingua", "Expolingua Berlin"], ["jagiellonian", "Jagiellonian University"], ["meet-startups", "Meet Startups 創業小聚"], ["lodz", "University of Łódź"]];
 const features = [
@@ -57,7 +54,7 @@ const features = [
       </div>
       <div class="hero-art" aria-hidden="true">
         <div class="blob"></div>
-        <div class="phone"><img src="/img/home/town-real-phone.webp" alt="" width="324" height="560" /></div>
+        <div class="phone"><img class="uni" src="/img/home/uni-campus-phone.png" alt="" width="472" height="1000" /></div>
         <div class="float f1"><span class="lv">HSK 1</span><b class="zh">朋友</b><i>péngyou</i><span>friend</span><span class="rate"><s>Again</s><s>Good</s><s class="on">Easy</s></span></div>
         <div class="float f2"><img src="/img/home/mz-school.webp" alt="" width="60" height="85" /><span><b>Chapter 3 read</b><em>+1 XP</em></span></div>
         <div class="float f3"><b>HSK 1</b><span class="bar"><span style="width:68%"></span></span><small>68% known</small></div>
@@ -81,7 +78,11 @@ const features = [
       <p class="sub">Pick the one that sounds like you.</p>
       <div class="kinds">
         <a class="kind" href={L.appPage} {...ext(L.appPage)}>
-          <img src="/img/home/town-real-phone.webp" alt="" width="324" height="560" class="kphoto town" />
+          <div class="kcard" aria-hidden="true">
+            <div class="fc back"><p class="zh fz">喜欢</p></div>
+            <div class="fc"><p class="lv">HSK 1</p><p class="zh fz">朋友</p><p class="py">péngyou · friend</p>
+              <p class="rate"><s>Again</s><s>Good</s><s class="on">Easy</s></p></div>
+          </div>
           <span class="zh big">自学</span>
           <b>I'm a self-learner</b>
           <span>I like to study at my own pace. Give me readers, flashcards and every HSK word in one place.</span>
@@ -122,7 +123,7 @@ const features = [
       <p class="sub">Start with the app. Add live speaking when you're ready. Both start with 7 days free.</p>
       <div class="plans">
         <div class="plan">
-          <img class="px plan-ic" src="/img/home/uni-gate.png" alt="" width="80" height="48" loading="lazy" />
+          <img class="plan-photo town" src="/img/home/town-real-phone.webp" alt="Zest Town in the Mandarin Zest app" width="324" height="560" loading="lazy" />
           <h3>Self-Study</h3>
           <p class="price"><b>US$10</b>/month <span>or US$99/year</span></p>
           <ul>

@@ -201,3 +201,18 @@
 .kind .kphoto.town { object-position:center 38%; image-rendering:pixelated; }
 .kind { justify-content:flex-start; }
 @media (max-width:640px) { .kinds { grid-template-columns:1fr; } .kind { padding:22px; } .kind b { font-size:22px; } .shots-track img { height:150px; } .rev-track .rev { width:290px; } }
+
+.phone img.uni { aspect-ratio:324/560; object-fit:cover; object-position:center top; image-rendering:pixelated; }
+.plan-photo.town { object-position:center 40%; image-rendering:pixelated; }
+/* flashcard visual (self-learner card) */
+.kcard { position:relative; display:grid; place-items:center; aspect-ratio:2.4/1; border-radius:14px; background:var(--peach2); margin-bottom:6px; overflow:hidden; }
+.kcard p { margin:0; }
+.fc { position:relative; z-index:2; display:grid; justify-items:center; background:#fff; border-radius:16px; padding:10px 22px 10px; box-shadow:0 12px 26px rgba(31,42,36,.14); transform:rotate(-2deg); }
+.fc.back { position:absolute; z-index:1; transform:translate(70px,-4px) rotate(8deg); padding:22px 26px; opacity:.85; }
+.fc.back .fz { color:#c9bdb2; }
+.fc .lv { font:800 10.5px 'Montserrat',sans-serif; color:#fff; background:var(--green); border-radius:99px; padding:1px 8px; }
+.fc .fz { font-size:34px; line-height:1.2; color:var(--ink); font-weight:700; }
+.fc .py { font-weight:800; color:var(--ord); font-size:13px; }
+.fc .rate { display:flex; gap:4px; margin-top:6px; }
+.fc .rate s { text-decoration:none; font:800 10.5px 'Nunito',sans-serif; padding:2px 7px; border-radius:6px; background:#f2ece6; color:var(--mut); }
+.fc .rate s.on { background:var(--gl); color:var(--gd); }
