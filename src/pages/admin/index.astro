@@ -1,0 +1,33 @@
+---
+// Website dashboard: write and publish blog articles. Sign in with the Club app's email code (admins only).
+import Base from "../../layouts/Base.astro";
+---
+<Base title="Dashboard · Mandarin Zest" description="Website dashboard" noindex bare>
+  <link slot="head" rel="stylesheet" href="/admin.css" />
+  <div id="login" class="login" hidden>
+    <div class="lbox">
+      <img src="/img/logo-wordmark.png" alt="Mandarin Zest" width="226" height="40" />
+      <h1>Website dashboard</h1>
+      <p>Sign in with the email you use for the Mandarin Zest app. Only admins can get in.</p>
+      <form id="emailForm"><input name="email" type="email" required placeholder="Your email" autocomplete="email" aria-label="Email" /><button class="btn" type="submit">Send me a code</button></form>
+      <form id="codeForm" hidden><input name="code" inputmode="numeric" autocomplete="one-time-code" required placeholder="6-digit code" aria-label="Code" /><button class="btn" type="submit">Sign in</button></form>
+      <p id="loginMsg" class="msg" aria-live="polite"></p>
+    </div>
+  </div>
+
+  <div id="app" class="shell" hidden>
+    <aside class="side">
+      <a class="brand" href="/" target="_blank" rel="noopener"><img src="/img/mascot-head.png" alt="" width="34" height="34" /><span><b>Mandarin Zest</b><small>Website dashboard</small></span></a>
+      <button class="nv" data-view="list">Articles <span class="n" id="nPosts"></span></button>
+      <button class="nv" data-view="images">Images</button>
+      <button class="nv soon" disabled>Pages</button>
+      <button class="nv soon" disabled>Redirects</button>
+      <div class="who"><span id="who"></span><button id="logout" type="button">Sign out</button></div>
+    </aside>
+    <main class="main" id="view"></main>
+  </div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script>
+    import "../../scripts/admin.ts";
+  </script>
+</Base>

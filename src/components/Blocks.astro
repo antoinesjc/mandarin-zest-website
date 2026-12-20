@@ -1,0 +1,53 @@
+---
+// Renders an article's blocks. The same block types are edited in /admin.
+import { type Block, anchor, dictUrl, fixLinks, postBySlug, excerpt } from "../lib/data";
+interface Props { blocks: Block[] }
+const { blocks } = Astro.props;
+const APP = "https://app.mandarinzest.com/";
+const esc = (s: string) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+// links to other sites open in a new tab
+const h = (html: string) => fixLinks(String(html || "")).replace(/<a href="(https?:\/\/(?!www\.mandarinzest\.com)[^"]+)"/g, '<a href="$1" target="_blank" rel="noopener"');
+const CTA: Record<string, { title: string; text: string; href: string; btn: string }> = {
+  app: { title: "Learn Chinese with the Mandarin Zest app", text: "Flashcards, graded readers, HSK lists and games, all in one place. Try it free for 7 days.", href: APP, btn: "Try the app free" },
+  club: { title: "Practise speaking with a teacher", text: "Join live speaking sessions with native teachers and other learners in the Mandarin Zest Club.", href: "https://www.mandarinzest.com/club", btn: "Discover the Club" },
+};
+---
+<div class="prose">
+  {blocks.map((b) => {
+    switch (b.t) {
+      case "p": return <p set:html={h(b.html)} />;
+      case "h2": return <h2 id={anchor(b.text)}>{b.text}</h2>;
+      case "h3": return <h3 id={anchor(b.text)}>{b.text}</h3>;
+      case "img": return <figure><img src={b.src} alt={b.alt || ""} loading="lazy" decoding="async" />{b.caption && <figcaption>{b.caption}</figcaption>}</figure>;
+      case "gallery": return <div class="gallery">{(b.images || []).map((i: any) => <img src={i.src} alt={i.alt || ""} loading="lazy" />)}</div>;
+      case "list": return b.ordered ? <ol>{b.items.map((i: string) => <li set:html={h(i)} />)}</ol> : <ul>{b.items.map((i: string) => <li set:html={h(i)} />)}</ul>;
+      case "table": return (
+        <div class="tbl"><table>
+          {b.head && <thead><tr>{b.rows[0].map((c: string) => <th set:html={h(c)} />)}</tr></thead>}
+          <tbody>{(b.head ? b.rows.slice(1) : b.rows).map((r: string[]) => <tr>{r.map((c) => <td set:html={h(c)} />)}</tr>)}</tbody>
+        </table></div>);
+      case "vocab": return (
+        <div class="tbl vocab"><table>
+          <thead><tr><th>Chinese</th><th>Pinyin</th><th>Meaning</th></tr></thead>
+          <tbody>{(b.rows || []).map((r: string[]) => { const u = dictUrl(r[0]); return <tr><td class="zh">{u ? <a href={u} target="_blank" rel="noopener">{r[0]}</a> : r[0]}</td><td>{r[1]}</td><td>{r[2]}</td></tr>; })}</tbody>
+        </table></div>);
+      case "ex": return <div class="ex"><div class="z zh">{b.zh}</div>{b.py && <div class="p">{b.py}</div>}{b.en && <div class="e">{b.en}</div>}</div>;
+      case "quote": return <blockquote set:html={h(b.html)} />;
+      case "tip": return <div class="tip" set:html={h(b.html)} />;
+      case "hr": return <hr />;
+      case "faq": return (
+        <section class="faq"><h2 id="faq">FAQ</h2>
+          {(b.items || []).map((i: any) => <details><summary>{i.q}</summary><div set:html={h(i.a)} /></details>)}
+        </section>);
+      case "widget": return <div class="widget"><iframe src={b.src} title={b.title || "Mandarin Zest widget"} loading="lazy" scrolling="no" style={b.style || "height:420px"} /></div>;
+      case "youtube": return <div class="yt"><iframe src={`https://www.youtube-nocookie.com/embed/${b.id}`} title="YouTube video" loading="lazy" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen /></div>;
+      case "cta": { const c = CTA[b.kind] || CTA.app; return (
+        <aside class="cta"><img src="/img/mascot-head.png" alt="" width="64" height="64" /><div><b>{b.title || c.title}</b><p>{b.text || c.text}</p></div>
+          <a class="btn" href={b.href || c.href} target="_blank" rel="noopener">{b.btn || c.btn}</a></aside>); }
+      case "readnext": { const p = postBySlug.get(b.slug); return p ? (
+        <a class="readnext" href={`/blog/${p.slug}`}>{p.cover_url && <img src={p.cover_url} alt="" loading="lazy" />}<span><span class="kick">Read next</span><b>{p.title}</b><span style="color:var(--mut);font-size:15px">{excerpt(p, 110)}</span></span></a>) : null; }
+      case "html": return <Fragment set:html={b.html} />;
+      default: return null;
+    }
+  })}
+</div>

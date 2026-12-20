@@ -1,0 +1,85 @@
+---
+// Page shell for the new mandarinzest.com: SEO tags, header, footer, analytics (consent mode, same GA property).
+import "../styles/site.css";
+interface Props { title: string; description: string; path?: string; image?: string; noindex?: boolean; jsonld?: object[]; type?: string; bare?: boolean; nav?: string }
+const { title, description, path, image, noindex = false, jsonld = [], type = "website", bare = false, nav = "" } = Astro.props;
+const site = "https://www.mandarinzest.com";
+const canon = path ? new URL(path, site).href : undefined;
+const og = image ? new URL(image, site).href : `${site}/img/logo-wordmark.png`;
+const GA = (import.meta.env.PUBLIC_GA_ID || "G-Y4ESTYK0D6").replace(/^off$/, "");
+const SB_URL = import.meta.env.PUBLIC_SUPABASE_URL || "https://eypehvhcqzhwssydvrhn.supabase.co";
+const SB_KEY = import.meta.env.PUBLIC_SUPABASE_KEY || "sb_publishable_sFnX5WLyN96IvLDDRY96mw_6dJaG6BG";
+const APP = "https://app.mandarinzest.com/";
+const links = [["Blog", "/blog", "blog"], ["Dictionary", "https://dictionary.mandarinzest.com/", "dict"], ["Club", "https://www.mandarinzest.com/club", "club"], ["Bootcamps", "https://www.mandarinzest.com/bootcamps", "boot"], ["About", "https://www.mandarinzest.com/about-us", "about"]];
+---
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{title}</title>
+  <meta name="description" content={description} />
+  {canon && <link rel="canonical" href={canon} />}
+  {noindex && <meta name="robots" content="noindex, nofollow" />}
+  <meta property="og:type" content={type} />
+  <meta property="og:site_name" content="Mandarin Zest" />
+  <meta property="og:title" content={title} />
+  <meta property="og:description" content={description} />
+  {canon && <meta property="og:url" content={canon} />}
+  <meta property="og:image" content={og} />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="theme-color" content="#1d5e2b" />
+  <link rel="icon" href="/favicon.ico" sizes="48x48" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <link rel="alternate" type="application/rss+xml" title="Mandarin Zest blog" href="/rss.xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&family=Nunito:ital,wght@0,400;0,600;0,700;0,800;1,400&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet" />
+  {jsonld.map((j) => <script type="application/ld+json" set:html={JSON.stringify(j)} />)}
+  <script is:inline define:vars={{ GA, SB_URL, SB_KEY }}>
+    window.MZ = { sbUrl: SB_URL, sbKey: SB_KEY };
+    if (GA) {
+      window.dataLayer = window.dataLayer || [];
+      window.gtag = function () { dataLayer.push(arguments); };
+      var ok = null; try { ok = localStorage.getItem("mz-consent"); } catch (e) {}
+      gtag("consent", "default", { analytics_storage: ok === "yes" ? "granted" : "denied", ad_storage: "denied", ad_user_data: "denied", ad_personalization: "denied" });
+      gtag("js", new Date()); gtag("config", GA);
+      var s = document.createElement("script"); s.async = true; s.src = "https://www.googletagmanager.com/gtag/js?id=" + GA; document.head.appendChild(s);
+    }
+  </script>
+  <slot name="head" />
+</head>
+<body>
+  {!bare && (
+    <header class="top">
+      <div class="wrap">
+        <a class="logo" href="/" aria-label="Mandarin Zest home"><img src="/img/logo-wordmark.png" alt="Mandarin Zest" width="226" height="40" /></a>
+        <button class="menu" type="button" aria-expanded="false" aria-controls="nav">Menu</button>
+        <nav class="nav" id="nav" aria-label="Main">
+          {links.map(([t, h, k]) => <a href={h} aria-current={nav === k ? "page" : undefined}>{t}</a>)}
+          <a class="btn" href={APP} target="_blank" rel="noopener">Try the app free</a>
+        </nav>
+      </div>
+    </header>
+  )}
+  <main id="main"><slot /></main>
+  {!bare && (
+    <footer class="foot">
+      <div class="wrap">
+        <div class="cols">
+          <div><img src="/img/logo-wordmark.png" alt="Mandarin Zest" width="170" height="38" style="filter:brightness(0) invert(1);height:34px;width:auto" />
+            <p style="margin:12px 0 0;max-width:340px">Learn Mandarin with real conversations, graded readers and a friendly community. Made by learners, for learners.</p></div>
+          <div><h4>Learn</h4><a href={APP} target="_blank" rel="noopener">The app</a><a href="/blog">Blog</a><a href="https://dictionary.mandarinzest.com/" target="_blank" rel="noopener">Dictionary</a></div>
+          <div><h4>Free resources</h4><a href="/blog/category/free-resources">Free PDFs</a><a href="https://www.mandarinzest.com/the-new-hsk-vocabulary-lists-2026" target="_blank" rel="noopener">HSK lists</a><a href="https://www.mandarinzest.com/your-zodiac-sign" target="_blank" rel="noopener">Zodiac checker</a></div>
+          <div><h4>Follow</h4><a href="https://www.instagram.com/chinese_mandarin_zest/" target="_blank" rel="noopener">Instagram</a><a href="https://chinesemandarinzest.substack.com/" target="_blank" rel="noopener">Substack</a><a href="mailto:contact@mandarinzest.com">contact@mandarinzest.com</a></div>
+        </div>
+        <p class="small">© {new Date().getFullYear()} Mandarin Zest 中文皮</p>
+      </div>
+    </footer>
+  )}
+  <script>
+    import "../scripts/site.ts";
+  </script>
+</body>
+</html>

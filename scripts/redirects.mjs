@@ -1,0 +1,21 @@
+// After the build: writes dist/_redirects so every old Odoo address keeps working (301 = moved for good).
+// Articles redirect from their old_url; the old blog categories and other Odoo pages are listed below.
+import fs from "node:fs";
+const posts = JSON.parse(fs.readFileSync("data/build/posts.json", "utf8"));
+const lines = [
+  "# Old Odoo blog categories",
+  "/blog/our-blog-1 /blog/category/articles 301",
+  "/blog/free-resources-2 /blog/category/free-resources 301",
+  "/blog/news-updates-3 /blog/category/news 301",
+  "/blog/podcast-4 /blog/category/podcast 301",
+  "/blog/chinese-zodiac-5 /blog/category/chinese-zodiac 301",
+  "# Old Odoo articles",
+];
+const enc = (u) => u.split("/").map((s) => encodeURIComponent(decodeURIComponent(s))).join("/");
+for (const p of posts) {
+  if (!p.old_url) continue;
+  lines.push(`${p.old_url} /blog/${p.slug} 301`);
+  const e = enc(p.old_url); if (e !== p.old_url) lines.push(`${e} /blog/${p.slug} 301`);
+}
+fs.writeFileSync("dist/_redirects", lines.join("\n") + "\n");
+console.log("_redirects", lines.length, "lines");

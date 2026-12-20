@@ -1,0 +1,14 @@
+---
+// Temporary home page while the site is being built (the real homepage comes in a later step).
+import Base from "../layouts/Base.astro";
+import PostCard from "../components/PostCard.astro";
+import { posts } from "../lib/data";
+---
+<Base title="Mandarin Zest: Learn Mandarin Chinese" description="Learn Mandarin with the Mandarin Zest app, live speaking sessions and free resources." path="/" noindex>
+  <section class="bloghead"><div class="wrap">
+    <h1>The new Mandarin Zest website</h1>
+    <p>This site is being built. The blog is ready to explore.</p>
+    <p style="margin-top:18px"><a class="btn" href="/blog">Read the blog</a></p>
+  </div></section>
+  <div class="wrap"><div class="grid">{posts.slice(0, 6).map((p) => <PostCard p={p} />)}</div></div>
+</Base>

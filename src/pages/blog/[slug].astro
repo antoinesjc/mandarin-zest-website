@@ -1,0 +1,45 @@
+---
+import Base from "../../layouts/Base.astro";
+import Blocks from "../../components/Blocks.astro";
+import PostCard from "../../components/PostCard.astro";
+import { posts, catName, excerpt, fmtDate, readMins, anchor } from "../../lib/data";
+export function getStaticPaths() { return posts.map((p) => ({ params: { slug: p.slug }, props: { p } })); }
+const { p } = Astro.props;
+const heads = p.blocks.filter((b) => b.t === "h2").map((b) => b.text);
+if (p.blocks.some((b) => b.t === "faq")) heads.push("FAQ");
+const related = posts.filter((x) => x.slug !== p.slug && x.category === p.category).slice(0, 3);
+const url = `https://www.mandarinzest.com/blog/${p.slug}`;
+const faq = p.blocks.find((b) => b.t === "faq");
+const strip = (s: string) => String(s || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+const jsonld: object[] = [
+  { "@context": "https://schema.org", "@type": "BlogPosting", headline: p.title, description: excerpt(p, 200), datePublished: p.published_at, dateModified: p.updated_at || p.published_at,
+    author: { "@type": p.author && p.author !== "Mandarin Zest" ? "Person" : "Organization", name: p.author || "Mandarin Zest" },
+    publisher: { "@type": "Organization", name: "Mandarin Zest", logo: { "@type": "ImageObject", url: "https://www.mandarinzest.com/img/logo-wordmark.png" } },
+    image: p.cover_url ? new URL(p.cover_url, "https://www.mandarinzest.com").href : undefined, mainEntityOfPage: url },
+  { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [
+    { "@type": "ListItem", position: 1, name: "Blog", item: "https://www.mandarinzest.com/blog" },
+    { "@type": "ListItem", position: 2, name: catName(p.category), item: `https://www.mandarinzest.com/blog/category/${p.category}` },
+    { "@type": "ListItem", position: 3, name: p.title, item: url }] },
+];
+if (faq) jsonld.push({ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: faq.items.map((i: any) => ({ "@type": "Question", name: i.q, acceptedAnswer: { "@type": "Answer", text: strip(i.a) } })) });
+---
+<Base title={p.seo_title || `${p.title} | Mandarin Zest`} description={excerpt(p, 158)} path={`/blog/${p.slug}`} image={p.cover_url || undefined} type="article" jsonld={jsonld} nav="blog">
+  <header class="post-hero"><div class="wrap">
+    <div class="crumbs"><a href="/blog">Blog</a> › <a href={`/blog/category/${p.category}`}>{catName(p.category)}</a></div>
+    <h1>{p.title}</h1>
+    {p.subtitle && <p class="sub">{p.subtitle}</p>}
+    <div class="meta">{p.author && <>By {p.author} · </>}{fmtDate(p.published_at)} · {readMins(p)} min read</div>
+  </div></header>
+  {p.cover_url && <div class="cover"><img src={p.cover_url} alt={p.cover_alt || ""} width="1180" height="520" /></div>}
+  <div class="wrap">
+    <div class="post-layout">
+      <article>
+        <Blocks blocks={p.blocks} />
+        {p.tags?.length > 0 && <div class="tags">{p.tags.map((t) => <span>{t}</span>)}</div>}
+        {p.author && p.author !== "Mandarin Zest" && <div class="author"><span class="av">{p.author[0]}</span><div><b>Written by {p.author}</b><div style="color:var(--mut);font-size:15px">Mandarin Zest</div></div></div>}
+      </article>
+      {heads.length > 2 && <nav class="toc" aria-label="On this page"><b>On this page</b><ol>{heads.map((t) => <li><a href={`#${t === "FAQ" ? "faq" : anchor(t)}`}>{t}</a></li>)}</ol></nav>}
+    </div>
+    {related.length > 0 && <section class="more"><h2>More in {catName(p.category)}</h2><div class="grid">{related.map((x) => <PostCard p={x} />)}</div></section>}
+  </div>
+</Base>
