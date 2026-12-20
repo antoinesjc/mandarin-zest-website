@@ -39,7 +39,7 @@
 .f3 { left:24px; bottom:58px; width:178px; animation-delay:-4s; }
 .f3 b { font:800 13px 'Montserrat',sans-serif; } .f3 small { color:var(--mut); font-weight:700; }
 .bar { display:block; height:8px; border-radius:8px; background:#eef0ec; margin:6px 0 4px; overflow:hidden; } .bar span { display:block; height:100%; background:var(--green); border-radius:8px; }
-.mascot { position:absolute; right:-14px; bottom:-6px; width:206px; height:auto; filter:drop-shadow(0 10px 18px rgba(23,63,23,.18)); }
+.mascot { position:absolute; right:-10px; bottom:-4px; width:190px; height:auto; filter:drop-shadow(0 10px 18px rgba(23,63,23,.18)); }
 @keyframes bob { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-8px); } }
 
 /* featured belt */
@@ -146,7 +146,7 @@
 /* final */
 .final { background:var(--gd); color:#d8ead3; padding:58px 0 0; margin-bottom:-72px; overflow:hidden; }
 .final-in { display:grid; grid-template-columns:220px 1fr; gap:40px; align-items:end; }
-.final img { width:200px; height:auto; display:block; margin-bottom:-60px; }
+.final img { width:210px; height:auto; display:block; margin-bottom:-20px; }
 .final-in > div { padding-bottom:62px; }
 .final h2 { color:#fff; font-size:clamp(28px,3.4vw,40px); margin:0 0 10px; }
 .final p { font-size:18px; margin:0 0 24px; }
@@ -229,3 +229,6 @@
 .c6 { width:150px; top:48%; animation-duration:66s;  animation-delay:-22s; }
 @keyframes drift { from { transform:translateX(-360px); } to { transform:translateX(calc(100vw + 40px)); } }
 @media (max-width:640px) { .c1 { width:150px; } .c3 { width:190px; } .c5 { width:110px; } }
+.final { padding:44px 0; } .final-in { align-items:center; } .final img { margin-bottom:0; } .final-in > div { padding-bottom:0; }
+.mascot { width:176px; bottom:-14px; right:-16px; }
+@media (max-width:640px) { .final img { width:150px; margin:0 auto; order:-1; } .mascot { width:130px; } }
