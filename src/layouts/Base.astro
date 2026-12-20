@@ -77,10 +77,10 @@ const links = [["The app", L.appPage, "app"], ["The Club", L.club, "club"], ["Bo
     <footer class="foot">
       <div class="wrap">
         <div class="cols">
-          <div><img src="/img/logo-wordmark.png" alt="Mandarin Zest" width="170" height="38" style="filter:brightness(0) invert(1);height:34px;width:auto" />
+          <div><img src="/img/logo-white.png" alt="Mandarin Zest" width="640" height="102" style="height:40px;width:auto" />
             <p style="margin:12px 0 0;max-width:340px">Learn Mandarin with real conversations, graded readers and a friendly community. Made by learners, for learners.</p></div>
           <div><h4>Learn</h4><a href={APP} target="_blank" rel="noopener">The app</a><a href={L.club} {...ext(L.club)}>The Club</a><a href={L.bootcamps} {...ext(L.bootcamps)}>Bootcamps</a><a href={L.classes} {...ext(L.classes)}>1-on-1 classes</a><a href="/blog">Blog</a></div>
-          <div><h4>Free resources</h4><a href={L.guide} {...ext(L.guide)}>Beginner guide</a><a href={L.dictionary} target="_blank" rel="noopener">Dictionary</a>{TOOLS.slice(0, 2).map(([t, h]) => <a href={h} {...ext(h)}>{t}</a>)}<a href="/blog/category/free-resources">Free PDFs</a></div>
+          <div><h4>Free resources</h4><a href={L.dictionary} target="_blank" rel="noopener">Dictionary</a>{TOOLS.slice(0, 2).map(([t, h]) => <a href={h} {...ext(h)}>{t}</a>)}<a href="/blog/category/free-resources">Free PDFs</a></div>
           <div><h4>Follow</h4><a href="https://www.instagram.com/chinese_mandarin_zest/" target="_blank" rel="noopener">Instagram</a><a href="https://chinesemandarinzest.substack.com/" target="_blank" rel="noopener">Substack</a><a href="https://www.linkedin.com/company/mandarin-zest/" target="_blank" rel="noopener">LinkedIn</a><a href={L.about} {...ext(L.about)}>About us</a><a href="mailto:contact@mandarinzest.com">contact@mandarinzest.com</a></div>
         </div>
         <p class="small">© {new Date().getFullYear()} Mandarin Zest 中文皮</p>
