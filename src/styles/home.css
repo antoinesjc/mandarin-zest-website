@@ -217,10 +217,10 @@
 .fc .rate s { text-decoration:none; font:800 10.5px 'Nunito',sans-serif; padding:2px 7px; border-radius:6px; background:#f2ece6; color:var(--mut); }
 .fc .rate s.on { background:var(--gl); color:var(--gd); }
 
-/* clouds drifting behind the top section (50% transparent) */
+/* clouds drifting left to right behind the top section, tail trailing behind (85% transparent) */
 .hero .clouds { position:absolute; inset:0; pointer-events:none; overflow:hidden; z-index:0; }
 .hero-in { position:relative; z-index:1; }
-.cl { position:absolute; height:auto; opacity:.5; left:0; will-change:transform; animation:drift linear infinite; }
+.cl { position:absolute; height:auto; opacity:.15; left:0; will-change:transform; animation:drift linear infinite; }
 .c1 { width:240px; top:6%;  animation-duration:70s;  animation-delay:-10s; }
 .c2 { width:130px; top:30%; animation-duration:55s;  animation-delay:-38s; }
 .c3 { width:320px; top:62%; animation-duration:95s;  animation-delay:-60s; }
