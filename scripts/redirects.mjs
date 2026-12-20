@@ -19,3 +19,6 @@ for (const p of posts) {
 }
 fs.writeFileSync("dist/_redirects", lines.join("\n") + "\n");
 console.log("_redirects", lines.length, "lines");
+
+// Preview address: an extra "noindex" header on every page, so nothing shows up in Google before the switch.
+if (process.env.PREVIEW) fs.writeFileSync("dist/_headers", "/*\n  X-Robots-Tag: noindex, nofollow\n");

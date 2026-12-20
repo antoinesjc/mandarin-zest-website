@@ -1,14 +1,244 @@
 ---
-// Temporary home page while the site is being built (the real homepage comes in a later step).
+// Homepage of the new mandarinzest.com. Everything is built into the page (no widgets in frames), so Google reads it
+// and it loads fast. Bootcamps and Club hosts come from the widgets repo's bootcamps.json / hosts.json at build time.
 import Base from "../layouts/Base.astro";
 import PostCard from "../components/PostCard.astro";
 import { posts } from "../lib/data";
+import { L, TOOLS, ext } from "../lib/links";
+import fs from "node:fs";
+import "../styles/home.css";
+
+const read = (f: string) => JSON.parse(fs.readFileSync(`data/build/${f}.json`, "utf8"));
+const camps: any[] = read("bootcamps").bootcamps || [];
+const hostsData: Record<string, any> = read("hosts");
+const hostOrder = ["vanessa", "xiaojing", "antoine", "dorota", "gabrielle"];
+const hosts = [...hostOrder.filter((k) => hostsData[k]), ...Object.keys(hostsData).filter((k) => !hostOrder.includes(k))]
+  .map((k) => ({ ...hostsData[k], img: fs.existsSync(`public/img/hosts/${k}.webp`) ? `/img/hosts/${k}.webp` : hostsData[k].photo }));
+
+// same rules as the Bootcamps widget: open = you can sign up now; upcoming = announced, dates to come
+const day = (iso: string) => { const [y, m, d] = iso.split("-").map(Number); return new Date(y, m - 1, d, 23, 59, 59); };
+const now = new Date();
+const isOpen = (b: any) => { const s = (b.status || "").toLowerCase(); if (/sold|full|wait|soon/.test(s)) return false; if (/open/.test(s)) return true; if (b.month || b.datesTbd) return false; if (b.signupBy) return now <= day(b.signupBy); return !!(b.start && now < day(b.start)); };
+const upcoming = (b: any) => !/sold|full/.test((b.status || "").toLowerCase()) && !!(b.month || b.datesTbd || /wait|soon/i.test(b.status || ""));
+const shown = [...camps.filter(isOpen), ...camps.filter((b) => !isOpen(b) && upcoming(b))].slice(0, 3).map((b) => {
+  const slug = b.url.replace(/\/+$/, "").split("/").pop();
+  const early = b.early && b.earlyEnds && now <= day(b.earlyEnds);
+  return { ...b, open: isOpen(b), img: fs.existsSync(`public/img/boot/${slug}.webp`) ? `/img/boot/${slug}.webp` : b.image, priceNow: early ? b.early : b.price, early };
+});
+
+const latest = posts.slice(0, 3);
+const reviews = [
+  { name: "Debbie", from: "USA", text: "A game-changer for anyone learning Chinese! There's truly nothing else out there like this club. The community is so supportive." },
+  { name: "Nancy", from: "USA", text: "The challenging weekly readings are exactly what I was looking for, and the discussions give me a chance to actively use new vocabulary in conversation." },
+  { name: "Matt", from: "South Africa", text: "The teachers are friendly, patient and supportive, and the materials are excellent and easy to follow. I've learned a lot in a short time!" },
+  { name: "Allan", from: "USA", text: "An amazing place to learn Mandarin! The variety of topics goes beyond traditional language programs, and every session is interactive, engaging and fun." },
+  { name: "Agnieszka", from: "Poland", text: "A helpful safe space to practice your speaking. There are people from different countries and most are passionate learners." },
+];
+const logos = [["thinkchinese", "ThinkChinese"], ["asiaglot", "Asiaglot"], ["polyglot-conference", "Polyglot Conference"], ["expolingua", "Expolingua Berlin"], ["jagiellonian", "Jagiellonian University"], ["meet-startups", "Meet Startups 創業小聚"], ["lodz", "University of Łódź"]];
+const features = [
+  { icon: "library", t: "Graded readers", d: "Stories from HSK 1 to 6, with pinyin and translations a tap away." },
+  { icon: "house", t: "Smart flashcards", d: "Words come back right before you'd forget them." },
+  { icon: "temple", t: "Every New HSK word", d: "The full HSK 3.0 list, level by level, up to HSK 7–9." },
+  { icon: "callig", t: "Character writing", d: "Write characters stroke by stroke, Traditional or Simplified." },
+  { icon: "arcade", t: "Games", d: "Practise without noticing: mahjong, a Beijing winter quest and more." },
+  { icon: "post", t: "Letters in Chinese", d: "Write to a pen pal and get a reply in Chinese." },
+];
+const books = ["mz-bubbletea", "mz-nightmarket", "mz-train", "mz-recipe", "mz-cat", "mz-magazine"];
+const fmtDates = (b: any) => b.dates || (b.month ? `Starts in ${b.month}` : "Dates coming soon");
 ---
-<Base title="Mandarin Zest: Learn Mandarin Chinese" description="Learn Mandarin with the Mandarin Zest app, live speaking sessions and free resources." path="/" noindex>
-  <section class="bloghead"><div class="wrap">
-    <h1>The new Mandarin Zest website</h1>
-    <p>This site is being built. The blog is ready to explore.</p>
-    <p style="margin-top:18px"><a class="btn" href="/blog">Read the blog</a></p>
-  </div></section>
-  <div class="wrap"><div class="grid">{posts.slice(0, 6).map((p) => <PostCard p={p} />)}</div></div>
+<Base title="Mandarin Zest: Learn Chinese in One App, and Speak It with Real People"
+  description="Graded readers, flashcards, every HSK word, character writing and games in one app, plus live speaking sessions with native teachers from China and Taiwan. Start with 7 days free."
+  path="/" nav="home"
+  jsonld={[{ "@context": "https://schema.org", "@type": "Organization", name: "Mandarin Zest", alternateName: "中文皮", url: "https://www.mandarinzest.com/", logo: "https://www.mandarinzest.com/img/logo-wordmark.png", email: "contact@mandarinzest.com", sameAs: ["https://www.instagram.com/chinese_mandarin_zest/", "https://chinesemandarinzest.substack.com/", "https://www.linkedin.com/company/mandarin-zest/"] }]}>
+
+  <!-- 1. hero -->
+  <section class="hero">
+    <div class="wrap hero-in">
+      <div class="hero-txt">
+        <p class="eyebrow"><span class="zh">中文皮</span> Mandarin Zest</p>
+        <h1>Learn Chinese in one app, and <em>speak it</em> with real people.</h1>
+        <p class="lead">Graded readers, flashcards, every HSK word, writing and games in one app, made by advanced learners and native teachers from China and Taiwan. Add live speaking sessions with the Club whenever you're ready.</p>
+        <div class="ctas">
+          <a class="btn big" href={L.app} target="_blank" rel="noopener">Start your 7-day free trial</a>
+          <a class="btn ghost big" href={L.guide} {...ext(L.guide)}>Get our free guide</a>
+        </div>
+        <p class="note">No card needed. Then from US$10/month.</p>
+        <ul class="trust">
+          <li><b>80,000+</b> learners follow us</li>
+          <li><b>30+</b> live sessions a month</li>
+          <li><b>10+</b> years learning Chinese ourselves</li>
+        </ul>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <div class="blob"></div>
+        <div class="phone"><img src="/img/home/town-real-phone.webp" alt="" width="324" height="560" /></div>
+        <div class="float f1"><span class="lv">HSK 1</span><b class="zh">朋友</b><i>péngyou</i><span>friend</span><span class="rate"><s>Again</s><s>Good</s><s class="on">Easy</s></span></div>
+        <div class="float f2"><img src="/img/home/mz-school.webp" alt="" width="60" height="85" /><span><b>Chapter 3 read</b><em>+1 XP</em></span></div>
+        <div class="float f3"><b>HSK 1</b><span class="bar"><span style="width:68%"></span></span><small>68% known</small></div>
+        <img class="mascot" src="/img/home/mascot-laptop.webp" alt="" width="300" height="329" />
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. featured in -->
+  <section class="belt" aria-label="Mandarin Zest has been featured by">
+    <p>As seen at</p>
+    <div class="belt-vp"><div class="belt-track">
+      {[0, 1].map((n) => logos.map(([f, a]) => <img src={`/img/logos/${f}.png`} alt={n ? "" : a} height="44" loading="lazy" />))}
+    </div></div>
+  </section>
+
+  <!-- 3. journey -->
+  <section class="sec">
+    <div class="wrap">
+      <h2 class="h">Where are you on your Chinese journey?</h2>
+      <p class="sub">Pick the one that sounds like you.</p>
+      <div class="journey">
+        <a class="jc" href={L.guide} {...ext(L.guide)}><span class="zh big">一</span><b>I'm a complete beginner</b><span>Get our free 90-day roadmap and first-steps workbook.</span><em>Start free →</em></a>
+        <a class="jc" href={L.appPage} {...ext(L.appPage)}><span class="zh big">书</span><b>I'm studying for HSK or TOCFL</b><span>Every HSK word, flashcards and graded readers for every level, in the app.</span><em>See the app →</em></a>
+        <a class="jc" href={L.club} {...ext(L.club)}><span class="zh big">说</span><b>I want to actually speak</b><span>The app plus live speaking sessions every week, in small groups, with the Club.</span><em>See the Club →</em></a>
+        <a class="jc" href={L.bootcamps} {...ext(L.bootcamps)}><span class="zh big">冲</span><b>I want to level up fast</b><span>Short, intensive bootcamps with live teachers, to make real progress in a few weekends.</span><em>See the bootcamps →</em></a>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. the app -->
+  <section class="app">
+    <div class="wrap">
+      <div class="app-head">
+        <div>
+          <p class="eyebrow light">The Mandarin Zest app</p>
+          <h2>A whole town to learn Chinese in</h2>
+          <p>Every building in Zest Town is something to practise: the Library for reading, the HSK Temple for vocabulary, the Calligraphy School for writing, the Arcade for games. Your tree grows every day you learn.</p>
+        </div>
+        <a class="btn big" href={L.app} target="_blank" rel="noopener">Try it free for 7 days</a>
+      </div>
+      <div class="feats">
+        {features.map((f) => <div class="feat-c"><img class="px" src={`/img/home/${f.icon}.png`} alt="" width="84" height="68" loading="lazy" /><b>{f.t}</b><span>{f.d}</span></div>)}
+      </div>
+      <div class="shelf">
+        <div class="shelf-txt"><b>The Library</b><span>Graded readers we write and illustrate ourselves, from a first day at school to a night market in Taipei.</span></div>
+        <div class="covers">{books.map((b) => <img src={`/img/home/${b}.webp`} alt="" width="120" height="170" loading="lazy" />)}</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. plans -->
+  <section class="sec">
+    <div class="wrap">
+      <h2 class="h">Two ways to learn with us</h2>
+      <p class="sub">Start with the app. Add live speaking when you're ready. Both start with 7 days free.</p>
+      <div class="plans">
+        <div class="plan">
+          <img class="px plan-ic" src="/img/home/uni-gate.png" alt="" width="80" height="48" loading="lazy" />
+          <h3>Self-Study</h3>
+          <p class="price"><b>US$10</b>/month <span>or US$99/year</span></p>
+          <ul>
+            <li>Graded readers and workbooks, HSK 1 to 6</li>
+            <li>Smart flashcards and every New HSK word</li>
+            <li>Character writing, games and letters in Chinese</li>
+            <li>Streaks, XP and stickers to keep you going</li>
+          </ul>
+          <a class="btn ghost" href={L.app} target="_blank" rel="noopener">Start free for 7 days</a>
+        </div>
+        <div class="plan club">
+          <span class="tag">Most progress</span>
+          <img class="plan-photo" src="/img/home/s02.jpg" alt="A Club speaking session on video call with members on camera" width="800" height="400" loading="lazy" />
+          <h3>The Club</h3>
+          <p class="price"><b>US$39</b>/month <span>or US$390/year</span></p>
+          <ul>
+            <li><b>Everything in Self-Study</b></li>
+            <li>30+ live sessions a month, small groups by level</li>
+            <li>Notes after every session and a private Discord</li>
+            <li>70% off our materials, Club prices on bootcamps</li>
+          </ul>
+          <a class="btn" href={L.club} {...ext(L.club)}>See the Club</a>
+        </div>
+      </div>
+      <p class="trial">On the free trial or Self-Study? Try one live session for <b>US$2.50</b>, right from the app.</p>
+    </div>
+  </section>
+
+  <!-- 6. live sessions + hosts -->
+  <section class="live">
+    <div class="wrap live-in">
+      <div class="live-txt">
+        <p class="eyebrow">Live every week</p>
+        <h2>Your first Chinese conversation is closer than you think</h2>
+        <p>Learn the words in the app, then say them out loud in a live session at your level, with a host who keeps it relaxed. Groups stay small: eight people at most.</p>
+        <div class="hosts">
+          {hosts.map((h) => <figure class="host"><img src={h.img} alt={h.name} width="76" height="76" loading="lazy" /><figcaption><b>{h.name}</b><span>{h.bio}</span></figcaption></figure>)}
+        </div>
+      </div>
+      <div class="shots">
+        <img src="/img/home/s01.jpg" alt="An HSK 2–3 speaking practice session with members on camera" width="800" height="400" loading="lazy" />
+        <img src="/img/home/s04.jpg" alt="A food conversation session with Xiaojing" width="800" height="400" loading="lazy" />
+        <img src="/img/home/s03.jpg" alt="A Taiwan-style conversation session" width="800" height="400" loading="lazy" />
+      </div>
+    </div>
+  </section>
+
+  <!-- 7. bootcamps -->
+  {shown.length > 0 && (
+    <section class="sec">
+      <div class="wrap">
+        <div class="rowhead"><div><h2 class="h left">Next bootcamps</h2><p class="sub left">Short, intensive courses with live teachers. Small groups.</p></div><a class="more" href={L.bootcamps} {...ext(L.bootcamps)}>All bootcamps →</a></div>
+        <div class="camps">
+          {shown.map((b) => (
+            <a class="camp" href={b.url} {...ext(b.url)}>
+              <span class="ph"><img src={b.img} alt="" width="600" height="400" loading="lazy" /><span class={"st " + (b.open ? "open" : "soon")}>{b.open ? "Sign-ups open" : "Coming soon"}</span></span>
+              <span class="in">
+                <b>{b.title}</b>
+                <span class="d">{fmtDates(b)}</span>
+                <span class="s">{b.summary}</span>
+                <span class="meta">{b.level && <span>{b.level}</span>}{b.format && <span>{b.format}</span>}</span>
+                {b.priceNow && <span class="pr"><b>{b.priceNow}</b>{b.early && <em>early bird</em>}{b.club && <small>Club members {b.club}</small>}</span>}
+              </span>
+            </a>
+          ))}
+        </div>
+      </div>
+    </section>
+  )}
+
+  <!-- 8. reviews -->
+  <section class="revs">
+    <div class="wrap">
+      <h2 class="h">What members say</h2>
+      <div class="rev-grid">
+        {reviews.map((r, i) => <figure class={"rev" + (i === 0 ? " big" : "")}><blockquote>{r.text}</blockquote><figcaption><span class="av">{r.name[0]}</span><span><b>{r.name}</b>{r.from} · Club member</span></figcaption></figure>)}
+      </div>
+    </div>
+  </section>
+
+  <!-- 9. blog -->
+  <section class="sec">
+    <div class="wrap">
+      <div class="rowhead"><div><h2 class="h left">Fresh from the blog</h2><p class="sub left">Culture, slang and the Chinese you actually hear in China and Taiwan.</p></div><a class="more" href="/blog">All articles →</a></div>
+      <div class="grid">{latest.map((p) => <PostCard p={p} />)}</div>
+    </div>
+  </section>
+
+  <!-- 10. free tools -->
+  <section class="tools">
+    <div class="wrap">
+      <h2 class="h">Free tools for learners</h2>
+      <p class="sub">No sign-up needed.</p>
+      <div class="tool-grid">
+        {TOOLS.slice(0, 8).map(([t, h, z]) => <a class="tool" href={h} {...ext(h)}><span class="zh">{z}</span>{t}</a>)}
+      </div>
+    </div>
+  </section>
+
+  <!-- 11. final call -->
+  <section class="final">
+    <div class="wrap final-in">
+      <img src="/img/home/mascot-writing.webp" alt="" width="284" height="500" loading="lazy" />
+      <div>
+        <h2>Start today. Your first week is on us.</h2>
+        <p>Open the app, pick your level and read your first story today. No card needed.</p>
+        <div class="ctas"><a class="btn big" href={L.app} target="_blank" rel="noopener">Start your 7-day free trial</a><a class="btn ghost light big" href={L.guide} {...ext(L.guide)}>Get the free beginner guide</a></div>
+      </div>
+    </div>
+  </section>
 </Base>

@@ -1,16 +1,19 @@
 ---
 // Page shell for the new mandarinzest.com: SEO tags, header, footer, analytics (consent mode, same GA property).
 import "../styles/site.css";
+import { L, TOOLS, ext } from "../lib/links";
+// PREVIEW=1 (the preview address before the switch): hidden from Google, no analytics, a small "preview" tag.
+const PREVIEW = !!(import.meta.env.PREVIEW || process.env.PREVIEW);
 interface Props { title: string; description: string; path?: string; image?: string; noindex?: boolean; jsonld?: object[]; type?: string; bare?: boolean; nav?: string }
 const { title, description, path, image, noindex = false, jsonld = [], type = "website", bare = false, nav = "" } = Astro.props;
 const site = "https://www.mandarinzest.com";
 const canon = path ? new URL(path, site).href : undefined;
 const og = image ? new URL(image, site).href : `${site}/img/logo-wordmark.png`;
-const GA = (import.meta.env.PUBLIC_GA_ID || "G-Y4ESTYK0D6").replace(/^off$/, "");
+const GA = PREVIEW ? "" : (import.meta.env.PUBLIC_GA_ID || "G-Y4ESTYK0D6").replace(/^off$/, "");
 const SB_URL = import.meta.env.PUBLIC_SUPABASE_URL || "https://eypehvhcqzhwssydvrhn.supabase.co";
 const SB_KEY = import.meta.env.PUBLIC_SUPABASE_KEY || "sb_publishable_sFnX5WLyN96IvLDDRY96mw_6dJaG6BG";
 const APP = "https://app.mandarinzest.com/";
-const links = [["Blog", "/blog", "blog"], ["Dictionary", "https://dictionary.mandarinzest.com/", "dict"], ["Club", "https://www.mandarinzest.com/club", "club"], ["Bootcamps", "https://www.mandarinzest.com/bootcamps", "boot"], ["About", "https://www.mandarinzest.com/about-us", "about"]];
+const links = [["The app", L.appPage, "app"], ["The Club", L.club, "club"], ["Bootcamps", L.bootcamps, "boot"], ["Blog", L.blog, "blog"], ["About", L.about, "about"]];
 ---
 <!doctype html>
 <html lang="en">
@@ -20,7 +23,7 @@ const links = [["Blog", "/blog", "blog"], ["Dictionary", "https://dictionary.man
   <title>{title}</title>
   <meta name="description" content={description} />
   {canon && <link rel="canonical" href={canon} />}
-  {noindex && <meta name="robots" content="noindex, nofollow" />}
+  {(noindex || PREVIEW) && <meta name="robots" content="noindex, nofollow" />}
   <meta property="og:type" content={type} />
   <meta property="og:site_name" content="Mandarin Zest" />
   <meta property="og:title" content={title} />
@@ -57,12 +60,18 @@ const links = [["Blog", "/blog", "blog"], ["Dictionary", "https://dictionary.man
         <a class="logo" href="/" aria-label="Mandarin Zest home"><img src="/img/logo-wordmark.png" alt="Mandarin Zest" width="226" height="40" /></a>
         <button class="menu" type="button" aria-expanded="false" aria-controls="nav">Menu</button>
         <nav class="nav" id="nav" aria-label="Main">
-          {links.map(([t, h, k]) => <a href={h} aria-current={nav === k ? "page" : undefined}>{t}</a>)}
+          {links.slice(0, 3).map(([t, h, k]) => <a href={h} {...ext(h)} aria-current={nav === k ? "page" : undefined}>{t}</a>)}
+          <div class="dd">
+            <button type="button" class="ddb" aria-expanded="false">Free tools <span aria-hidden="true">▾</span></button>
+            <div class="ddm">{TOOLS.map(([t, h, z]) => <a href={h} {...ext(h)}><span class="zh">{z}</span>{t}</a>)}</div>
+          </div>
+          {links.slice(3).map(([t, h, k]) => <a href={h} {...ext(h)} aria-current={nav === k ? "page" : undefined}>{t}</a>)}
           <a class="btn" href={APP} target="_blank" rel="noopener">Try the app free</a>
         </nav>
       </div>
     </header>
   )}
+  {PREVIEW && <div class="pvtag" title="This is the preview of the new website. Google doesn't see it.">Preview</div>}
   <main id="main"><slot /></main>
   {!bare && (
     <footer class="foot">
@@ -70,9 +79,9 @@ const links = [["Blog", "/blog", "blog"], ["Dictionary", "https://dictionary.man
         <div class="cols">
           <div><img src="/img/logo-wordmark.png" alt="Mandarin Zest" width="170" height="38" style="filter:brightness(0) invert(1);height:34px;width:auto" />
             <p style="margin:12px 0 0;max-width:340px">Learn Mandarin with real conversations, graded readers and a friendly community. Made by learners, for learners.</p></div>
-          <div><h4>Learn</h4><a href={APP} target="_blank" rel="noopener">The app</a><a href="/blog">Blog</a><a href="https://dictionary.mandarinzest.com/" target="_blank" rel="noopener">Dictionary</a></div>
-          <div><h4>Free resources</h4><a href="/blog/category/free-resources">Free PDFs</a><a href="https://www.mandarinzest.com/the-new-hsk-vocabulary-lists-2026" target="_blank" rel="noopener">HSK lists</a><a href="https://www.mandarinzest.com/your-zodiac-sign" target="_blank" rel="noopener">Zodiac checker</a></div>
-          <div><h4>Follow</h4><a href="https://www.instagram.com/chinese_mandarin_zest/" target="_blank" rel="noopener">Instagram</a><a href="https://chinesemandarinzest.substack.com/" target="_blank" rel="noopener">Substack</a><a href="mailto:contact@mandarinzest.com">contact@mandarinzest.com</a></div>
+          <div><h4>Learn</h4><a href={APP} target="_blank" rel="noopener">The app</a><a href={L.club} {...ext(L.club)}>The Club</a><a href={L.bootcamps} {...ext(L.bootcamps)}>Bootcamps</a><a href={L.classes} {...ext(L.classes)}>1-on-1 classes</a><a href="/blog">Blog</a></div>
+          <div><h4>Free resources</h4><a href={L.guide} {...ext(L.guide)}>Beginner guide</a><a href={L.dictionary} target="_blank" rel="noopener">Dictionary</a>{TOOLS.slice(0, 2).map(([t, h]) => <a href={h} {...ext(h)}>{t}</a>)}<a href="/blog/category/free-resources">Free PDFs</a></div>
+          <div><h4>Follow</h4><a href="https://www.instagram.com/chinese_mandarin_zest/" target="_blank" rel="noopener">Instagram</a><a href="https://chinesemandarinzest.substack.com/" target="_blank" rel="noopener">Substack</a><a href="https://www.linkedin.com/company/mandarin-zest/" target="_blank" rel="noopener">LinkedIn</a><a href={L.about} {...ext(L.about)}>About us</a><a href="mailto:contact@mandarinzest.com">contact@mandarinzest.com</a></div>
         </div>
         <p class="small">© {new Date().getFullYear()} Mandarin Zest 中文皮</p>
       </div>

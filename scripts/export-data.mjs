@@ -33,3 +33,12 @@ if (URL_ && KEY) {
   save("categories", read("categories.json"));
   save("dict-words", []); save("dict-chars", []);
 }
+
+// Homepage data from the widgets repo (the same files the current site's widgets read): bootcamps and Club hosts.
+const RAW = "https://raw.githubusercontent.com/antoinesjc/Mandarin-Zest-Class-Calendar/main/";
+for (const f of ["bootcamps", "hosts"]) {
+  let data;
+  if (!process.env.OFFLINE) { try { const r = await fetch(RAW + f + ".json"); if (r.ok) data = await r.json(); } catch {} }
+  if (!data) data = JSON.parse(fs.readFileSync(path.join(process.cwd(), "data", f + ".json"), "utf8"));
+  fs.writeFileSync(path.join(OUT, f + ".json"), JSON.stringify(data)); console.log(f, "ok");
+}

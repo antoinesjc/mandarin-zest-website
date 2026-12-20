@@ -38,3 +38,11 @@ if (w.gtag && !choice && !location.pathname.startsWith("/admin")) {
   });
   document.body.appendChild(bar);
 }
+
+// "Free tools" dropdown: click to open, click outside or Escape to close
+document.querySelectorAll<HTMLElement>(".dd").forEach((dd) => {
+  const b = dd.querySelector("button")!;
+  b.addEventListener("click", (e) => { e.stopPropagation(); const o = dd.classList.toggle("open"); b.setAttribute("aria-expanded", String(o)); });
+  document.addEventListener("click", (e) => { if (!dd.contains(e.target as Node)) { dd.classList.remove("open"); b.setAttribute("aria-expanded", "false"); } });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") { dd.classList.remove("open"); b.setAttribute("aria-expanded", "false"); } });
+});
