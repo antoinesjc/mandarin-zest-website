@@ -47,11 +47,12 @@ a:focus-visible, button:focus-visible, input:focus-visible, summary:focus-visibl
 
 /* footer */
 .foot { background:var(--gdd); color:#d8ead3; margin-top:72px; padding:44px 0 28px; font-size:15px; }
-.foot .cols { display:grid; grid-template-columns:2fr 1fr 1fr 1fr 1fr; gap:28px; }
+.foot .cols { display:grid; grid-template-columns:1.7fr 1fr 1.1fr 1fr 1.3fr; gap:28px; }
 .foot a[href^="mailto"] { overflow-wrap:anywhere; }
+@media (max-width:420px) { .foot .cols > :nth-child(4), .foot .cols > :last-child { grid-column:1/-1; } }
 .foot a.soc { display:flex; align-items:center; gap:9px; }
-.socrow { display:flex; gap:10px; margin-top:18px; }
-.foot .socrow a { display:grid; place-items:center; width:40px; height:40px; padding:0; border-radius:50%; background:rgba(255,255,255,.1); color:#fff; transition:background .15s, transform .15s; }
+.socrow { display:flex; flex-wrap:wrap; gap:8px; margin-top:4px; }
+.foot .socrow a { display:grid; place-items:center; width:36px; height:36px; padding:0; border-radius:50%; background:rgba(255,255,255,.1); color:#fff; transition:background .15s, transform .15s; }
 .foot .socrow a:hover { background:var(--or); transform:translateY(-2px); text-decoration:none; }
 .foot h4 { color:#fff; margin:0 0 10px; font-size:15px; }
 .foot a { color:#d8ead3; text-decoration:none; display:block; padding:3px 0; } .foot a:hover { color:#fff; text-decoration:underline; }
