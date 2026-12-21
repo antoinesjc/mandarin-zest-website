@@ -119,8 +119,7 @@ iframe.wl { display:block; width:100%; border:0; margin-top:16px; }
 [data-bc][hidden], .wlbox[hidden] { display:none !important; }
 
 /* ---- round 2 ---- */
-.bt-in { grid-template-columns:1fr 400px; }
-.btm { width:390px; }
+@media (min-width:1001px) { .bt-in { grid-template-columns:1fr 400px; } .btm { width:390px; } }
 .books .cl { opacity:.15; }
 /* glance */
 .gbox { padding:22px 0 8px; } .gbox .eyebrow, .gbox dl { padding:0 24px; } .gbox dl { padding:0; }

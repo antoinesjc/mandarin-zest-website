@@ -141,26 +141,16 @@ const logos = [["thinkchinese", "ThinkChinese"], ["asiaglot", "Asiaglot"], ["pol
     </div>
   </section>
 
-  <!-- 7. our name -->
-  <section class="sec">
-    <div class="wrap">
-      <div class="namecard">
-        <div class="nchars zh" aria-hidden="true"><span>中</span><span>文</span><span class="o">皮</span></div>
-        <div>
-          <p class="eyebrow">Our Chinese name</p>
-          <h2>中文皮 <small>zhōngwén pí</small></h2>
-          <p>中文皮 is simply Mandarin Zest in Chinese. The idea behind both names: we want to be your daily zest of Mandarin Chinese.</p>
-        </div>
-      </div>
-    </div>
-  </section>
-
   <!-- 8. featured in -->
   <section class="sec abpress">
     <div class="wrap">
       <p class="eyebrow center">Featured in and invited by</p>
       <div class="plogos">{logos.map(([f, a]) => <img src={`/img/logos/${f}.png`} alt={a} height="44" loading="lazy" />)}</div>
-      <p class="fine">Press, schools and partners: write to us at <a href="mailto:contact@mandarinzest.com">contact@mandarinzest.com</a>.</p>
+      <div class="partner">
+        <img src="/img/about/mz-wave.webp" alt="" width="263" height="386" loading="lazy" />
+        <div><b>Let's work together</b><span>Press, schools, universities and partners: we'd love to hear from you.</span></div>
+        <a class="btn big" href="mailto:contact@mandarinzest.com">contact@mandarinzest.com</a>
+      </div>
     </div>
   </section>
 
