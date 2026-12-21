@@ -13,7 +13,8 @@ window.addEventListener("message", (e) => {
   const d = e.data;
   if (!d || d.mz !== "height" || typeof d.h !== "number") return;
   for (const f of document.querySelectorAll<HTMLIFrameElement>("iframe")) {
-    if (f.contentWindow === e.source) { f.style.height = Math.ceil(d.h) + "px"; break; }
+    // the free tools measure their own frame (see [tool].astro): their reports would make it grow forever
+    if (f.contentWindow === e.source) { if (!f.closest(".tframe")) f.style.height = Math.ceil(d.h) + "px"; break; }
   }
 });
 
