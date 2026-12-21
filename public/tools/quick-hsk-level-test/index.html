@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What's your HSK level? · Mandarin Zest</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #1f2a24; --muted: #5f6b64; --soft: #8a7d74; --line: #e6ddd5;
+    --orange: #ec7a36; --orange-d: #d9602e; --peach: #fdf1ea; --peach2: #fbe3d6;
+    --green: #2b8a3e; --green-d: #173f17; --mint: #e4f1e1; --cream: #fffaf5;
+    --zh: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--cream); }
+  body { font-family: 'Nunito', system-ui, sans-serif; color: var(--ink); }
+  .app { max-width: 760px; margin: 0 auto; padding: 26px 20px 30px; }
+  .zh { font-family: var(--zh); }
+  button { font-family: inherit; }
+  button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid #4f7a94; outline-offset: 2px; }
+  .screen { display: none; animation: in .35s ease-out; }
+  .screen.on { display: block; }
+  @keyframes in { from { opacity: 0; transform: translateY(8px); } }
+  .eyebrow { font-size: 12.5px; font-weight: 800; letter-spacing: .12em; color: #a8431a; }
+  .btn { border: 0; border-radius: 999px; font-weight: 800; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 8px; transition: background .15s, transform .15s; }
+  .btn.big { font-size: 18px; padding: 17px 34px; }
+  .btn.orange { background: var(--orange); color: var(--ink); } .btn.orange:hover { background: var(--orange-d); }
+  .btn.green { background: var(--green); color: #fff; } .btn.green:hover { background: #145514; }
+  .btn.dark { background: var(--ink); color: #fff; } .btn.dark:hover { background: #000; }
+  .btn.white { background: #fff; color: var(--ink); }
+  .btn.ghost { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 2px var(--ink); }
+  .btn:active { transform: scale(.97); }
+
+  /* ---------- start ---------- */
+  .hero { display: flex; gap: 22px; align-items: center; }
+  .hero-text { flex: 1; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  h1 { margin: 0; font-size: 44px; line-height: 1.04; font-weight: 800; }
+  .lead { margin: 0; font-size: 17px; line-height: 1.5; color: #4a3c34; }
+  .mascot-wrap { position: relative; flex: none; width: 190px; padding-top: 50px; }
+  .mascot-wrap img { width: 150px; display: block; margin: 0 auto; animation: bob 3.4s ease-in-out infinite; }
+  @keyframes bob { 0%,100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-6px) rotate(2deg); } }
+  .say { position: absolute; top: 0; left: 0; background: #fff; border-radius: 16px 16px 16px 4px; padding: 8px 12px; box-shadow: 0 8px 18px rgba(42,36,32,.14); font-weight: 700; }
+  .say .zh { font-size: 19px; display: block; }
+  .say small { font-size: 12px; color: #c4521f; }
+  .kinds { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 22px 0 18px; }
+  .kind { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 14px; display: flex; gap: 12px; align-items: center; }
+  .kind .zh { font-size: 24px; font-weight: 700; color: #c4521f; width: 42px; height: 42px; flex: none; border-radius: 12px; background: var(--peach); display: flex; align-items: center; justify-content: center; }
+  .kind b { display: block; font-size: 15px; } .kind span { font-size: 13px; color: #6b5a50; }
+  .start-row { display: flex; gap: 14px 18px; align-items: center; flex-wrap: wrap; }
+  .toggle { display: inline-flex; gap: 8px; align-items: center; font-size: 14px; color: var(--muted); cursor: pointer; }
+  .toggle input { width: 18px; height: 18px; accent-color: var(--orange); }
+  .fine { font-size: 13px; color: var(--soft); margin-top: 12px; }
+
+  /* ---------- quiz ---------- */
+  .bar { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+  .track { flex: 1; height: 10px; border-radius: 5px; background: #f1e3da; overflow: hidden; }
+  .fill { height: 100%; width: 0; background: linear-gradient(90deg, var(--orange), var(--green)); transition: width .4s ease; }
+  .count { font-size: 14px; font-weight: 800; white-space: nowrap; }
+  .streak { font-size: 14px; font-weight: 800; color: #c4521f; white-space: nowrap; min-width: 44px; text-align: right; }
+  .streak.pop { animation: pop .4s cubic-bezier(.3,1.6,.5,1); }
+  @keyframes pop { 50% { transform: scale(1.4); } }
+  .quiz { display: flex; gap: 18px; }
+  .qmain { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 14px; }
+  .tags { display: flex; gap: 8px; flex-wrap: wrap; }
+  .tag { font-size: 12.5px; font-weight: 800; border-radius: 999px; padding: 5px 12px; }
+  .tag.type { background: var(--ink); color: #fff; }
+  .tag.lvl { background: var(--peach); color: #a8431a; }
+  .prompt { background: #fff; border-radius: 22px; box-shadow: 0 10px 30px rgba(42,36,32,.08); padding: 26px 22px; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; min-height: 190px; justify-content: center; }
+  .prompt .hanzi { font-family: var(--zh); font-size: 64px; font-weight: 700; line-height: 1.1; }
+  .prompt .hanzi.long { font-size: 46px; }
+  .prompt .pinyin { font-size: 19px; color: #a8431a; font-weight: 600; }
+  .prompt .meaning { font-size: 30px; font-weight: 800; }
+  .prompt .sentence { font-family: var(--zh); font-size: 30px; font-weight: 500; line-height: 1.5; }
+  .prompt .sentence .gap { display: inline-block; min-width: 2.4em; border-bottom: 3px solid var(--orange); margin: 0 4px; color: var(--green); font-weight: 700; }
+  .prompt .hint { font-size: 14.5px; color: #6b5a50; }
+  .play { width: 96px; height: 96px; border-radius: 50%; border: 0; background: var(--orange); color: var(--ink); cursor: pointer; box-shadow: 0 0 0 12px var(--peach); display: flex; align-items: center; justify-content: center; transition: transform .15s; }
+  .play:hover { transform: scale(1.05); } .play svg { width: 40px; height: 40px; }
+  .play.speaking { animation: ring 1s ease-out infinite; }
+  @keyframes ring { 0% { box-shadow: 0 0 0 0 rgba(243,122,72,.5), 0 0 0 12px var(--peach); } 100% { box-shadow: 0 0 0 26px rgba(243,122,72,0), 0 0 0 12px var(--peach); } }
+  .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .choice {
+    text-align: left; display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 16px; border: 2px solid var(--line);
+    background: #fff; cursor: pointer; font-size: 17px; font-weight: 600; color: var(--ink); transition: border-color .15s, background .15s, transform .15s; min-height: 62px;
+  }
+  .choice:hover:not(:disabled) { border-color: var(--orange); transform: translateY(-2px); }
+  .choice .k { width: 30px; height: 30px; flex: none; border-radius: 50%; background: var(--peach); color: #a8431a; font-weight: 800; font-size: 14px; display: flex; align-items: center; justify-content: center; }
+  .choice .zh { font-size: 26px; font-weight: 700; }
+  .choice.ok { border-color: var(--green); background: var(--mint); }
+  .choice.ok .k { background: var(--green); color: #fff; }
+  .choice.bad { border-color: #d8483b; background: #fdecea; }
+  .choice.bad .k { background: #d8483b; color: #fff; }
+  .choice:disabled { cursor: default; }
+  .feedback { display: none; border-radius: 16px; padding: 12px 14px; gap: 12px; align-items: center; }
+  .feedback.on { display: flex; animation: in .25s ease-out; }
+  .feedback.good { background: var(--mint); } .feedback.miss { background: var(--peach); }
+  .feedback img { width: 44px; flex: none; }
+  .feedback .ft { flex: 1; min-width: 0; }
+  .feedback .ft b { display: block; font-size: 16px; }
+  .feedback.good .ft b { color: var(--green-d); } .feedback.miss .ft b { color: #7c3010; }
+  .feedback .ft span { font-size: 14px; color: var(--muted); }
+  .skip { align-self: center; background: none; border: 0; color: var(--soft); font-size: 13.5px; cursor: pointer; text-decoration: underline; }
+  .ladder { width: 98px; flex: none; background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 14px 12px; display: flex; flex-direction: column; gap: 11px; align-self: flex-start; }
+  .ladder .t { font-size: 11px; font-weight: 800; letter-spacing: .08em; color: var(--soft); }
+  .rung { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 800; color: #c9bcb3; transition: color .3s; }
+  .rung i { width: 10px; height: 10px; border-radius: 50%; background: #e6ddd6; transition: background .3s, transform .3s; flex: none; }
+  .rung.done { color: var(--muted); } .rung.done i { background: var(--green); }
+  .rung.here { color: var(--ink); } .rung.here i { background: var(--orange); transform: scale(1.4); }
+
+  /* ---------- result ---------- */
+  .res-top { display: flex; gap: 22px; align-items: center; }
+  .badge { width: 156px; height: 156px; flex: none; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: conic-gradient(var(--orange) 0 var(--p, 50%), #f1e3da 0); animation: spin-in .9s ease-out; }
+  @keyframes spin-in { from { transform: rotate(-90deg) scale(.7); opacity: 0; } }
+  .badge > div { width: 126px; height: 126px; border-radius: 50%; background: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+  .badge small { font-size: 11.5px; font-weight: 800; letter-spacing: .1em; color: var(--soft); }
+  .badge strong { font-size: 36px; font-weight: 800; line-height: 1; }
+  .badge strong.long { font-size: 30px; }
+  .badge em { font-style: normal; font-size: 12.5px; font-weight: 700; color: #a8431a; margin-top: 2px; }
+  .res-head { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+  h2 { margin: 0; font-size: 29px; font-weight: 800; line-height: 1.12; }
+  .cando { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
+  .cando li { display: flex; gap: 8px; font-size: 14.5px; line-height: 1.4; }
+  .cando li::before { content: "✓"; color: var(--green); font-weight: 800; }
+  .grid2 { display: grid; grid-template-columns: 1.15fr 1fr; gap: 14px; margin-top: 18px; }
+  .panel { border-radius: 18px; padding: 18px; display: flex; flex-direction: column; gap: 9px; }
+  .panel.white { background: #fff; border: 1px solid var(--line); }
+  .panel .t { font-size: 12px; font-weight: 800; letter-spacing: .08em; color: var(--soft); }
+  .skill { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+  .skill span:first-child { width: 82px; font-weight: 700; }
+  .skill .tr { flex: 1; height: 10px; border-radius: 5px; background: #f1e3da; overflow: hidden; }
+  .skill .tr i { display: block; height: 100%; width: 0; border-radius: 5px; transition: width 1s ease .3s; }
+  .skill b { width: 40px; text-align: right; }
+  .note { font-size: 13px; color: #6b5a50; }
+  .panel.share { background: var(--ink); color: #fff; align-items: center; text-align: center; }
+  .panel.share .t { color: #f8a77f; }
+  .panel.share canvas { width: 140px; height: 175px; border-radius: 10px; display: block; }
+  .share-btns { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+  .share-btns .btn { font-size: 14px; padding: 10px 16px; }
+  .copied { font-size: 12.5px; color: #9fd89f; min-height: 16px; }
+  .next { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
+  .offer { border-radius: 18px; padding: 18px; display: flex; flex-direction: column; gap: 7px; }
+  .offer.club { background: var(--mint); } .offer.shop { background: var(--peach); } .offer.start { background: #fff3d6; }
+  .offer .t { font-size: 12px; font-weight: 800; letter-spacing: .08em; }
+  .offer.club .t { color: var(--green); } .offer.shop .t { color: #a8431a; } .offer.start .t { color: #6b4900; }
+  .offer h3 { margin: 0; font-size: 19px; font-weight: 800; line-height: 1.2; }
+  .offer.club h3 { color: var(--green-d); }
+  .offer p { margin: 0; font-size: 14px; line-height: 1.45; color: var(--muted); }
+  .offer.club p { color: #2c4a2c; }
+  .offer .btn { align-self: flex-start; margin-top: 4px; font-size: 15px; padding: 11px 18px; }
+  .code { font-weight: 800; background: #fff; border-radius: 6px; padding: 1px 6px; color: var(--ink); }
+  .mail { margin-top: 14px; background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; }
+  .mail .row { display: flex; gap: 10px; flex-wrap: wrap; }
+  .mail input[type=email] { flex: 1; min-width: 200px; font-family: inherit; font-size: 15px; padding: 11px 13px; border: 1.5px solid #e3d3c9; border-radius: 12px; }
+  .mail input[type=email]:focus { border-color: var(--orange); outline: none; }
+  .mail label.c { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; color: var(--muted); line-height: 1.4; cursor: pointer; }
+  .mail label.c input { width: 17px; height: 17px; margin: 1px 0 0; flex: none; accent-color: var(--orange); }
+  .mail .msg { font-size: 13.5px; font-weight: 700; color: var(--green); min-height: 0; }
+  .mail .err { color: #b3261e; }
+  .links { display: flex; gap: 18px; justify-content: center; margin-top: 16px; font-size: 14px; font-weight: 700; }
+  .links button { background: none; border: 0; color: #a8431a; cursor: pointer; font-size: 14px; font-weight: 700; text-decoration: underline; }
+  .review { display: none; margin-top: 12px; background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 8px 16px; }
+  .review.on { display: block; }
+  .rv { display: flex; gap: 10px; align-items: center; padding: 9px 0; border-bottom: 1px solid #f4ebe5; font-size: 14px; }
+  .rv:last-child { border-bottom: 0; }
+  .rv .m { width: 22px; font-weight: 800; flex: none; }
+  .rv .m.y { color: var(--green); } .rv .m.n { color: #d8483b; } .rv .m.s { color: var(--soft); }
+  .rv .q { flex: 1; min-width: 0; }
+  .rv .q .zh { font-weight: 700; }
+  .rv .l { font-size: 12px; font-weight: 800; color: var(--soft); white-space: nowrap; }
+
+  @media (max-width: 640px) {
+    .app { padding: 18px 14px 24px; }
+    h1 { font-size: 34px; } .lead { font-size: 16px; }
+    .hero { gap: 8px; } .mascot-wrap { width: 118px; padding-top: 58px; } .mascot-wrap img { width: 100px; }
+    .say { left: -10px; } .say .zh { font-size: 16px; }
+    .kinds { grid-template-columns: 1fr 1fr; gap: 8px; } .kind { padding: 10px; gap: 9px; } .kind .zh { width: 34px; height: 34px; font-size: 19px; } .kind span { display: none; }
+    .ladder { display: none; }
+    .prompt { padding: 20px 14px; min-height: 160px; } .prompt .hanzi { font-size: 54px; } .prompt .sentence { font-size: 24px; } .prompt .meaning { font-size: 25px; }
+    .choices { gap: 8px; } .choice { padding: 12px; font-size: 15.5px; gap: 9px; } .choice .zh { font-size: 22px; } .choice .k { width: 26px; height: 26px; }
+    .res-top { flex-direction: column; text-align: center; } .cando { align-items: center; }
+    .grid2, .next { grid-template-columns: 1fr; }
+  }
+  @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&family=Nunito:ital,wght@0,400;0,600;0,700;0,800;0,900;1,400&display=swap" rel="stylesheet">
+<style id="mz-brand">
+/* added by the website: brand fonts. Headings and buttons in Montserrat, text in Nunito. */
+body { font-family:'Nunito',system-ui,sans-serif; }
+h1, h2, h3, h4, button, .btn, .eyebrow, .eb { font-family:'Montserrat','Noto Sans SC',system-ui,sans-serif !important; }
+h1 { letter-spacing:-.4px; }
+.zh, [lang^="zh"] { font-family:'Noto Sans SC','Noto Sans TC','PingFang SC',sans-serif; }
+</style>
+<script id="mz-links">
+document.addEventListener("click", function (e) {
+  var a = e.target.closest && e.target.closest("a[href]"); if (!a || a.target === "_blank" || a.hasAttribute("download")) return;
+  var h = a.getAttribute("href"); if (!h || h.charAt(0) === "#" || /^(javascript|mailto|tel|blob|data):/i.test(h)) return;
+  var u; try { u = new URL(h, location.href); } catch (x) { return; }
+  if (u.origin !== location.origin) { a.target = "_blank"; a.rel = "noopener"; }
+  else if (!u.pathname.startsWith("/tools/")) { e.preventDefault(); window.top.location.href = u.href; }
+}, true);
+</script>
+<meta name="robots" content="noindex">
+</head>
+<body>
+<div class="app">
+
+  <!-- START -->
+  <section class="screen on" id="sStart">
+    <div class="hero">
+      <div class="hero-text">
+        <div class="eyebrow">FREE · ABOUT 5 MINUTES · NO SIGN-UP</div>
+        <h1>What's your HSK level?</h1>
+        <p class="lead">25 quick questions that adapt to you, from your first <span class="zh">你好</span> all the way to HSK 7–9. Get your level, your strengths and a card to share.</p>
+      </div>
+      <div class="mascot-wrap" aria-hidden="true">
+        <div class="say"><span class="zh">准备好了吗？</span><small>Ready?</small></div>
+        <img src="mascot-reading.png" alt="">
+      </div>
+    </div>
+    <div class="kinds">
+      <div class="kind"><span class="zh" aria-hidden="true">字</span><div><b>Vocabulary</b><span>Pick the meaning of a word</span></div></div>
+      <div class="kind"><span class="zh" aria-hidden="true">听</span><div><b>Listening</b><span>Hear it, find the word</span></div></div>
+      <div class="kind"><span class="zh" aria-hidden="true">读</span><div><b>Reading</b><span>Find the characters for a meaning</span></div></div>
+      <div class="kind"><span class="zh" aria-hidden="true">句</span><div><b>Grammar</b><span>Complete a real sentence</span></div></div>
+    </div>
+    <div class="start-row">
+      <button class="btn big orange" id="startBtn" type="button">Start the test <span aria-hidden="true">→</span></button>
+      <label class="toggle"><input type="checkbox" id="pinyinToggle" checked> Show pinyin</label>
+    </div>
+    <div class="fine">Don't know an answer? Skip it: guessing makes your result less accurate. Turn your sound on for the listening questions.</div>
+  </section>
+
+  <!-- QUIZ -->
+  <section class="screen" id="sQuiz">
+    <div class="bar">
+      <div class="track" aria-hidden="true"><div class="fill" id="fill"></div></div>
+      <span class="count" id="count">1 / 25</span>
+      <span class="streak" id="streak" aria-label="Streak"></span>
+    </div>
+    <div class="quiz">
+      <div class="qmain">
+        <div class="tags"><span class="tag type" id="qType"></span><span class="tag lvl" id="qLvl"></span></div>
+        <div class="prompt" id="prompt" aria-live="polite"></div>
+        <div class="choices" id="choices"></div>
+        <div class="feedback" id="feedback" role="status">
+          <img src="mascot-reading.png" alt="">
+          <div class="ft"><b id="fbTitle"></b><span id="fbText"></span></div>
+          <button class="btn green" type="button" id="nextBtn" style="padding:11px 20px;font-size:15px">Next →</button>
+        </div>
+        <button class="skip" type="button" id="skipBtn">I don't know, skip</button>
+      </div>
+      <div class="ladder" aria-hidden="true"><div class="t">CLIMBING</div><div id="ladder"></div></div>
+    </div>
+  </section>
+
+  <!-- RESULT -->
+  <section class="screen" id="sResult">
+    <div class="res-top">
+      <div class="badge" id="badge"><div><small>YOUR LEVEL</small><strong id="rLevel">HSK 3</strong><em id="rClose"></em></div></div>
+      <div class="res-head">
+        <h2 id="rHead"></h2>
+        <ul class="cando" id="rCando"></ul>
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div class="panel white">
+        <div class="t">YOUR SKILLS</div>
+        <div id="rSkills"></div>
+        <div class="note" id="rSkillNote"></div>
+      </div>
+      <div class="panel share">
+        <div class="t">SHARE YOUR LEVEL</div>
+        <canvas id="card" width="1080" height="1350" aria-label="Your shareable result card"></canvas>
+        <div class="share-btns">
+          <button class="btn orange" type="button" id="shareBtn">Share</button>
+          <button class="btn white" type="button" id="saveBtn">Save image</button>
+        </div>
+        <div class="copied" id="copied" aria-live="polite"></div>
+      </div>
+    </div>
+
+    <div class="next" id="rOffers"></div>
+
+    <form class="mail" id="mail" novalidate>
+      <div style="font-weight:800" id="mailTitle">Get study tips for your level</div>
+      <div class="row">
+        <input type="email" id="mailEmail" placeholder="you@example.com" autocomplete="email" aria-label="Email">
+        <button class="btn dark" type="submit" style="padding:11px 20px;font-size:15px">Send me tips</button>
+      </div>
+      <label class="c"><input type="checkbox" id="mailOk">I agree to receive emails from Mandarin Zest (tips, new materials and offers). I can unsubscribe at any time.</label>
+      <div class="msg" id="mailMsg" role="status"></div>
+    </form>
+
+    <div class="links">
+      <button type="button" id="reviewBtn">See my answers</button>
+      <button type="button" id="againBtn">Take the test again</button>
+    </div>
+    <div class="review" id="review"></div>
+  </section>
+</div>
+
+<script src="words.js"></script>
+<script>
+/* ═══════════════════════ SETTINGS ═══════════════════════ */
+const TOTAL = 25;            // questions per test
+const START_LEVEL = 2;       // everyone starts here
+const LINKS = {
+  club: "/club",
+  startHere: "https://www.mandarinzest.com/new-to-chinese-start-here",
+  hsk1Bundle: "https://www.mandarinzest.com/shop/hsk-1-complete-learning-bundle-16",
+  shop: "https://www.mandarinzest.com/shop",
+  test: "mandarinzest.com/quick-hsk-level-test"
+};
+// Shop tag numbers for each HSK level (from the shop filters).
+const SHOP_TAG = { 1: 1, 2: 6, 3: 2, 4: 3, 5: 4, 6: 5, 7: 5 };
+// Emails go to the same Google Sheet as the Start Here form, tagged with the level.
+const SHEET_URL = "https://script.google.com/macros/s/AKfycbwPWbx4dg8r7HWMa_uMV-2ZH6Xis7VnzEWvUgVc8G3AUzY4lnrtaooCZGgsDrwHZ9VMYg/exec";
+
+/* Grammar: fill the gap. a = right answer, d = wrong options, e = English. */
+const GRAMMAR = {
+  1: [
+    { s: "我___中国人。", a: "是", d: ["有", "在", "去"], e: "I am Chinese." },
+    { s: "你叫___名字？", a: "什么", d: ["哪儿", "几", "谁"], e: "What's your name?" },
+    { s: "这是我___书。", a: "的", d: ["了", "吗", "呢"], e: "This is my book." },
+    { s: "我妈妈___家里。", a: "在", d: ["是", "有", "叫"], e: "My mum is at home." },
+    { s: "你好___？", a: "吗", d: ["的", "了", "什么"], e: "How are you?" }
+  ],
+  2: [
+    { s: "我___去过中国。", a: "没", d: ["不", "别", "很"], e: "I've never been to China." },
+    { s: "他___我高。", a: "比", d: ["跟", "对", "给"], e: "He is taller than me." },
+    { s: "因为下雨，___我没去。", a: "所以", d: ["但是", "虽然", "如果"], e: "Because it rained, I didn't go." },
+    { s: "我们一___去吧！", a: "起", d: ["样", "点", "共"], e: "Let's go together!" },
+    { s: "你吃饭___吗？", a: "了", d: ["的", "过来", "着呢"], e: "Have you eaten?" }
+  ],
+  3: [
+    { s: "虽然很累，___他还是去上班了。", a: "但是", d: ["所以", "因为", "而且"], e: "Although he was tired, he still went to work." },
+    { s: "我把作业___完了。", a: "做", d: ["被", "让", "给"], e: "I've finished my homework." },
+    { s: "他跑___很快。", a: "得", d: ["的", "地", "了"], e: "He runs fast." },
+    { s: "如果明天下雨，我们___不去公园了。", a: "就", d: ["才", "把", "被"], e: "If it rains tomorrow, we won't go to the park." },
+    { s: "我___吃过北京烤鸭。", a: "从来没", d: ["一直不", "马上没", "已经不"], e: "I've never eaten Peking duck." }
+  ],
+  4: [
+    { s: "这件事___你来决定吧。", a: "由", d: ["被", "把", "对"], e: "Let's leave this decision to you." },
+    { s: "他不但会说中文，___会说日语。", a: "而且", d: ["但是", "所以", "或者"], e: "He speaks not only Chinese but also Japanese." },
+    { s: "无论天气怎么样，他___会去跑步。", a: "都", d: ["才", "就", "再"], e: "Whatever the weather, he always goes running." },
+    { s: "他对中国文化很感___。", a: "兴趣", d: ["意思", "关系", "味道"], e: "He's very interested in Chinese culture." },
+    { s: "我们要按___计划完成工作。", a: "照", d: ["着", "到", "过"], e: "We need to finish the work according to plan." }
+  ],
+  5: [
+    { s: "他宁可自己吃亏，___不愿意麻烦别人。", a: "也", d: ["才", "就", "还"], e: "He'd rather lose out himself than trouble others." },
+    { s: "与其在家里等，___自己去找他。", a: "不如", d: ["不但", "即使", "只有"], e: "Rather than wait at home, you'd better go and find him." },
+    { s: "即使失败了，我们___不能放弃。", a: "也", d: ["才", "就", "再"], e: "Even if we fail, we can't give up." },
+    { s: "这次比赛，他___拿了第一名。", a: "居然", d: ["果然", "既然", "虽然"], e: "He actually won first place this time (surprisingly)." },
+    { s: "他说话很___，大家都喜欢听。", a: "幽默", d: ["沉默", "默契", "默默"], e: "He speaks with humour; everyone likes listening to him." }
+  ],
+  6: [
+    { s: "面对困难，我们应该迎难而___。", a: "上", d: ["下", "进", "去"], e: "We should face difficulties head-on." },
+    { s: "他做事一向小心谨慎，从不___。", a: "马虎", d: ["仔细", "认真", "耐心"], e: "He's always careful and never sloppy." },
+    { s: "这部电影的情节扣人___。", a: "心弦", d: ["心事", "心情", "心思"], e: "The plot of this film is gripping." },
+    { s: "听了他的解释，大家恍然大___。", a: "悟", d: ["误", "物", "务"], e: "After his explanation, everyone suddenly understood." },
+    { s: "这个问题非常复杂，不能一___而论。", a: "概", d: ["切", "样", "般"], e: "This problem is complex; it can't be generalised." }
+  ],
+  7: [
+    { s: "这篇文章观点鲜明，论证___。", a: "严密", d: ["紧密", "亲密", "秘密"], e: "The essay has a clear position and rigorous argument." },
+    { s: "他做事总是瞻前___后。", a: "顾", d: ["看", "望", "思"], e: "He's always overly cautious." },
+    { s: "双方经过反复___，终于达成了协议。", a: "磋商", d: ["蹉跎", "搓揉", "挫折"], e: "After repeated consultations, both sides reached an agreement." },
+    { s: "这项改革措施可谓恰逢其___。", a: "时", d: ["事", "实", "势"], e: "This reform came at just the right time." },
+    { s: "他的演讲引经据___，令人信服。", a: "典", d: ["点", "电", "店"], e: "His speech, full of classical references, was convincing." }
+  ]
+};
+
+/* What you can do at each level */
+const LEVELS = {
+  1: { name: "HSK 1", head: "You've started your Chinese journey! 加油！", can: ["Say hello, thank you and goodbye", "Introduce yourself in a few words", "Recognise the most common characters"] },
+  2: { name: "HSK 2", head: "You can have simple conversations!", can: ["Talk about yourself, your family and your day", "Order food and ask for directions", "Read short, simple messages"] },
+  3: { name: "HSK 3", head: "You can hold a real conversation! 太棒了", can: ["Chat about daily life, work and travel", "Read short texts on familiar topics", "Follow slow, clear conversations"] },
+  4: { name: "HSK 4", head: "You can talk about almost anything! 厉害", can: ["Discuss a wide range of topics with native speakers", "Read articles and graded readers", "Follow shows with Chinese subtitles"] },
+  5: { name: "HSK 5", head: "You're an advanced learner! 了不起", can: ["Read newspapers and longer texts", "Watch Chinese TV and films", "Give a short, structured talk"] },
+  6: { name: "HSK 6", head: "You've got near-fluent Chinese! 佩服", can: ["Understand almost everything you hear or read", "Express yourself fluently in writing and speech", "Pick up idioms and nuance"] },
+  7: { name: "HSK 7–9", head: "Elite level. Very few learners get here! 牛", can: ["Read academic and literary Chinese", "Handle professional and formal situations", "Use 成语 and classical references naturally"] }
+};
+const TYPES = {
+  v: { label: "字 VOCABULARY", skill: "Vocabulary" },
+  l: { label: "听 LISTENING", skill: "Listening" },
+  r: { label: "读 READING", skill: "Reading" },
+  g: { label: "句 GRAMMAR", skill: "Grammar" }
+};
+const PRAISE = [["太棒了！", "Awesome!"], ["对了！", "Correct!"], ["很好！", "Very good!"], ["厉害！", "Impressive!"], ["没错！", "Exactly!"]];
+const COMFORT = [["没关系！", "No worries!"], ["加油！", "Keep going!"], ["差一点！", "So close!"]];
+/* ═══════════════════════════════════════════════════════ */
+
+const $ = id => document.getElementById(id);
+const rnd = n => Math.floor(Math.random() * n);
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const levelName = l => LEVELS[l].name;
+
+/* ---------- speech (listening) ---------- */
+let zhVoice = null;
+function findVoice() {
+  if (!("speechSynthesis" in window)) return;
+  const vs = speechSynthesis.getVoices();
+  zhVoice = vs.find(v => /zh[-_]CN/i.test(v.lang)) || vs.find(v => /^zh/i.test(v.lang)) || vs.find(v => /cmn/i.test(v.lang)) || null;
+}
+if ("speechSynthesis" in window) { findVoice(); speechSynthesis.onvoiceschanged = findVoice; }
+const canListen = () => !!zhVoice;
+function speak(text, btn) {
+  if (!canListen()) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.voice = zhVoice; u.lang = zhVoice.lang; u.rate = 0.8;
+  if (btn) { btn.classList.add("speaking"); u.onend = u.onerror = () => btn.classList.remove("speaking"); }
+  speechSynthesis.speak(u);
+}
+
+/* ---------- state ---------- */
+let S;
+function reset() {
+  S = { lvl: START_LEVEL, up: 0, n: 0, streak: 0, best: 0, log: [], used: {}, gUsed: {}, cur: null, answered: false };
+}
+
+function pickWord(l, avoid) {
+  const pool = BANK[l]; S.used[l] = S.used[l] || new Set();
+  let idx = shuffle(pool.map((_, i) => i)).filter(i => !S.used[l].has(i) && !(avoid && avoid.has(pool[i].h)));
+  if (!idx.length) { S.used[l] = new Set(); idx = pool.map((_, i) => i); }
+  const i = idx[0]; S.used[l].add(i); return pool[i];
+}
+// three other words of the same level, preferably the same length, all different from the answer
+function wordDistractors(l, w) {
+  const same = BANK[l].filter(x => x.h !== w.h && x.m !== w.m);
+  const byLen = shuffle(same.filter(x => x.h.length === w.h.length));
+  const rest = shuffle(same.filter(x => x.h.length !== w.h.length));
+  const out = [], seen = new Set([w.h]);
+  for (const x of byLen.concat(rest)) { if (!seen.has(x.h)) { out.push(x); seen.add(x.h); } if (out.length === 3) break; }
+  return out;
+}
+
+function nextType() {
+  // a fixed rhythm with a little randomness: vocab, listening, reading, grammar
+  const pattern = ["v", "l", "r", "v", "g"];
+  let t = pattern[S.n % pattern.length];
+  if (S.n > 4 && Math.random() < .25) t = ["v", "l", "r", "g"][rnd(4)];
+  if (t === "l" && !canListen()) t = "r";
+  if (t === "g") { S.gUsed[S.lvl] = S.gUsed[S.lvl] || 0; if (S.gUsed[S.lvl] >= GRAMMAR[S.lvl].length) t = "v"; }
+  return t;
+}
+
+function buildQuestion() {
+  const l = S.lvl, t = nextType();
+  if (t === "g") {
+    const pool = GRAMMAR[l], g = pool[S.gUsed[l]++ % pool.length];
+    return { t, l, prompt: g, answer: g.a, options: shuffle([g.a, ...g.d]), zhOpts: true, show: g.s.replace("___", g.a), meaning: g.e };
+  }
+  const w = pickWord(l);
+  if (t === "v") return { t, l, w, answer: w.m, options: shuffle([w.m, ...w.d]), zhOpts: false, show: w.h, meaning: w.m };
+  const ds = wordDistractors(l, w);
+  return { t, l, w, answer: w.h, options: shuffle([w.h, ...ds.map(x => x.h)]), zhOpts: true, show: w.h, meaning: w.m };
+}
+
+/* ---------- screens ---------- */
+function show(id) { document.querySelectorAll(".screen").forEach(s => s.classList.toggle("on", s.id === id)); window.scrollTo(0, 0); }
+
+function renderLadder() {
+  $("ladder").innerHTML = [7, 6, 5, 4, 3, 2, 1].map(l =>
+    `<div class="rung ${l === S.lvl ? "here" : l < S.lvl ? "done" : ""}"><i></i>${levelName(l)}</div>`).join("");
+}
+
+function loadQuestion() {
+  S.answered = false;
+  const q = S.cur = buildQuestion();
+  $("count").textContent = `${S.n + 1} / ${TOTAL}`;
+  $("fill").style.width = (S.n / TOTAL * 100) + "%";
+  $("qType").textContent = TYPES[q.t].label;
+  $("qLvl").textContent = levelName(q.l) + (q.t === "g" ? " sentence" : " word");
+  renderLadder();
+  const pin = $("pinyinToggle").checked;
+  let h = "";
+  if (q.t === "v") {
+    h = `<div class="hanzi ${q.w.h.length > 3 ? "long" : ""}">${esc(q.w.h)}</div>` + (pin ? `<div class="pinyin">${esc(q.w.p)}</div>` : "") + `<div class="hint">What does this mean?</div>`;
+  } else if (q.t === "r") {
+    h = `<div class="meaning">“${esc(q.w.m)}”</div><div class="hint">Which one means this?</div>`;
+  } else if (q.t === "l") {
+    h = `<button class="play" type="button" id="playBtn" aria-label="Play the word"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></button><div class="hint">Listen, then pick the word you heard. Tap to hear it again.</div>`;
+  } else {
+    h = `<div class="sentence">${esc(q.prompt.s).replace("___", '<span class="gap" id="gap">？</span>')}</div><div class="hint">Which word completes the sentence?</div>`;
+  }
+  $("prompt").innerHTML = h;
+  $("choices").innerHTML = q.options.map((o, i) =>
+    `<button class="choice" type="button" data-o="${esc(o)}"><span class="k">${"ABCD"[i]}</span><span class="${q.zhOpts ? "zh" : ""}">${esc(o)}</span></button>`).join("");
+  $("feedback").className = "feedback";
+  $("skipBtn").style.visibility = "visible";
+  if (q.t === "l") {
+    const pb = $("playBtn"); pb.onclick = () => speak(q.w.h, pb);
+    setTimeout(() => speak(q.w.h, pb), 350);
+  }
+}
+
+function answer(choice, skipped) {
+  if (S.answered) return;
+  S.answered = true;
+  const q = S.cur, ok = !skipped && choice === q.answer;
+  S.log.push({ t: q.t, l: q.l, ok, skipped: !!skipped, q: q.t === "g" ? q.prompt.s : (q.t === "r" ? q.w.m : q.w.h), right: q.answer, chosen: choice, meaning: q.meaning, show: q.show });
+  document.querySelectorAll(".choice").forEach(b => {
+    b.disabled = true;
+    if (b.dataset.o === q.answer) b.classList.add("ok");
+    else if (b.dataset.o === choice) b.classList.add("bad");
+  });
+  if (q.t === "g" && $("gap")) $("gap").textContent = q.answer;
+  // adapt: two right in a row → harder; a miss → easier
+  if (ok) {
+    S.streak++; S.best = Math.max(S.best, S.streak); S.up++;
+    if (S.up >= 2 && S.lvl < 7) { S.lvl++; S.up = 0; }
+  } else { S.streak = 0; S.up = 0; if (S.lvl > 1) S.lvl--; }
+  const st = $("streak"); st.textContent = S.streak >= 2 ? "🔥 " + S.streak : ""; st.classList.remove("pop"); void st.offsetWidth; if (S.streak >= 2) st.classList.add("pop");
+  const fb = $("feedback"), [zh, en] = (ok ? PRAISE : COMFORT)[rnd((ok ? PRAISE : COMFORT).length)];
+  fb.className = "feedback on " + (ok ? "good" : "miss");
+  $("fbTitle").innerHTML = `<span class="zh">${zh}</span> ${en}`;
+  const detail = q.t === "g"
+    ? `<span class="zh">${esc(q.show)}</span> · ${esc(q.meaning)}`
+    : `<span class="zh">${esc(q.w.h)}</span> ${esc(q.w.p)} · ${esc(q.w.m)}`;
+  $("fbText").innerHTML = (ok ? "" : "The answer: ") + detail;
+  S.n++;
+  $("nextBtn").textContent = S.n >= TOTAL ? "See my level →" : "Next →";
+  $("skipBtn").style.visibility = "hidden";
+  $("fill").style.width = (S.n / TOTAL * 100) + "%";
+  $("nextBtn").focus({ preventScroll: true });
+}
+
+/* ---------- scoring ---------- */
+function estimate() {
+  const by = {}; for (let l = 1; l <= 7; l++) by[l] = { c: 0, t: 0 };
+  S.log.forEach(x => { by[x.l].t++; if (x.ok) by[x.l].c++; });
+  let lv = 1;
+  for (let l = 1; l <= 7; l++) if (by[l].t >= 2 && by[l].c / by[l].t >= 0.6) lv = l;
+  // a single strong answer at a level above counts if the level below is solid
+  for (let l = 2; l <= 7; l++) if (by[l].t === 1 && by[l].c === 1 && lv === l - 1) lv = l;
+  const nxt = by[lv + 1];
+  const close = lv < 7 && nxt && nxt.t >= 1 && nxt.c / nxt.t >= 0.4;
+  // progress within the level for the badge ring
+  const p = lv === 7 ? 100 : Math.round(40 + (close ? 45 : 20) + Math.min(15, (by[lv].c / Math.max(1, by[lv].t)) * 15));
+  return { lv, close, p };
+}
+function skills() {
+  const out = {};
+  Object.keys(TYPES).forEach(k => {
+    const xs = S.log.filter(x => x.t === k);
+    if (!xs.length) return;
+    // weight harder levels more, so a right answer at HSK 5 counts more than at HSK 1
+    const got = xs.reduce((a, x) => a + (x.ok ? x.l : 0), 0), max = xs.reduce((a, x) => a + x.l, 0);
+    const acc = xs.filter(x => x.ok).length / xs.length;
+    out[TYPES[k].skill] = Math.round(100 * (0.5 * acc + 0.5 * got / max));
+  });
+  return out;
+}
+
+/* ---------- result ---------- */
+let R;
+// Google Analytics: tell the Odoo page what happened (no personal data). The page's <head> listener sends it to GA.
+function mzGA(name, params) { try { window.top.postMessage({ mz: "track", ga: { event: name, params: params || {} } }, "*"); } catch (e) {} }
+function showResult() {
+  const est = estimate(), sk = skills(), info = LEVELS[est.lv];
+  R = { ...est, sk, score: S.log.filter(x => x.ok).length };
+  mzGA("hsk_test_complete", { hsk_level: info.name, score: R.score });
+  show("sResult");
+  $("badge").style.setProperty("--p", est.p + "%");
+  $("rLevel").textContent = info.name; $("rLevel").className = info.name.length > 5 ? "long" : "";
+  $("rClose").textContent = est.close ? "close to " + levelName(est.lv + 1) : (est.lv === 7 ? "top level" : "");
+  $("rHead").innerHTML = esc(info.head).replace(/([一-鿿！]+)/g, '<span class="zh">$1</span>');
+  $("rCando").innerHTML = info.can.map(c => `<li>${esc(c)}</li>`).join("");
+  const colors = { Vocabulary: "#ec7a36", Listening: "#4f7a94", Reading: "#2b8a3e", Grammar: "#7d5a8c" };
+  const names = Object.keys(sk);
+  $("rSkills").innerHTML = names.map(n => `<div class="skill"><span>${n}</span><div class="tr"><i style="background:${colors[n]}" data-w="${sk[n]}"></i></div><b>${sk[n]}%</b></div>`).join("");
+  setTimeout(() => document.querySelectorAll("#rSkills i").forEach(i => i.style.width = i.dataset.w + "%"), 50);
+  if (names.length > 1) {
+    const sorted = names.slice().sort((a, b) => sk[b] - sk[a]);
+    $("rSkillNote").textContent = `Strongest: ${sorted[0].toLowerCase()} · Work on: ${sorted[sorted.length - 1].toLowerCase()}`;
+  }
+  // offers
+  const tagUrl = `${LINKS.shop}?tags=${SHOP_TAG[est.lv]}`;
+  const club = `<div class="offer club"><div class="t">YOUR NEXT STEP · 7 DAYS FREE</div><h3>Learn and speak with the Mandarin Zest app</h3><p>Every HSK word, flashcards and graded readers at your level, plus live speaking sessions with the Club. No card needed.</p><a class="btn green" href="https://app.mandarinzest.com" target="_blank" rel="noopener">Try the app free ↗</a></div>`;
+  const start = `<div class="offer start"><div class="t">START HERE</div><h3>Free beginner roadmap &amp; workbook</h3><p>A clear 90-day plan for your first steps, plus a workbook to practise your first characters.</p><a class="btn dark" href="${LINKS.startHere}" target="_blank" rel="noopener">Get them free ↗</a></div>`;
+  const shopName = est.lv === 7 ? "Advanced materials" : `${info.name} textbooks &amp; readers`;
+  const shop = `<div class="offer shop"><div class="t">MADE FOR YOUR LEVEL</div><h3>${shopName}</h3><p>Everything in our shop for ${est.lv === 7 ? "advanced learners" : info.name}. 10% off your first order with <span class="code">WELCOME01</span>.</p><a class="btn orange" href="${est.lv === 1 ? LINKS.hsk1Bundle : tagUrl}" target="_blank" rel="noopener">${est.lv === 1 ? "See the HSK 1 bundle" : "Shop " + (est.lv === 7 ? "advanced" : info.name)} ↗</a></div>`;
+  $("rOffers").innerHTML = est.lv >= 2 ? club + shop : start + shop;
+  $("mailTitle").textContent = `Get study tips for ${info.name} by email`;
+  $("mailMsg").textContent = ""; $("mail").reset();
+  $("review").classList.remove("on"); $("reviewBtn").textContent = "See my answers";
+  drawCard();
+}
+
+/* ---------- share card (1080 × 1350) ---------- */
+const mascotImg = new Image(); mascotImg.src = "mascot-reading.png";
+function rr(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+async function drawCard() {
+  try { await Promise.all([document.fonts.load("800 100px Montserrat"), document.fonts.load("600 30px Montserrat"), document.fonts.load("700 40px 'Noto Sans SC'")]); } catch (e) {}
+  if (!mascotImg.complete) await new Promise(r => { mascotImg.onload = mascotImg.onerror = r; });
+  const c = $("card"), x = c.getContext("2d"), info = LEVELS[R.lv];
+  x.clearRect(0, 0, 1080, 1350);
+  x.fillStyle = "#fdf1ea"; x.fillRect(0, 0, 1080, 1350);
+  x.fillStyle = "#fbe3d6"; x.beginPath(); x.arc(980, 120, 300, 0, Math.PI * 2); x.fill();
+  x.fillStyle = "#e4f1e1"; x.beginPath(); x.arc(60, 1330, 220, 0, Math.PI * 2); x.fill();
+  x.fillStyle = "#a8431a"; x.font = "800 34px Montserrat"; x.fillText("MY CHINESE LEVEL", 80, 150);
+  x.fillStyle = "#1f2a24"; x.font = "700 28px Montserrat"; x.textAlign = "right"; x.fillText("Mandarin Zest", 1000, 90); x.textAlign = "left";
+  x.fillStyle = "#1f2a24"; x.font = `800 ${info.name.length > 5 ? 190 : 240}px Montserrat`; x.fillText(info.name, 70, 380);
+  if (R.close) { x.fillStyle = "#c4521f"; x.font = "700 40px Montserrat"; x.fillText("and close to " + levelName(R.lv + 1), 82, 450); }
+  // skills
+  const colors = { Vocabulary: "#ec7a36", Listening: "#4f7a94", Reading: "#2b8a3e", Grammar: "#7d5a8c" };
+  let y = 545;
+  Object.keys(R.sk).forEach(n => {
+    x.fillStyle = "#1f2a24"; x.font = "700 34px Montserrat"; x.fillText(n, 80, y);
+    x.fillStyle = "#f1e3da"; rr(x, 330, y - 26, 300, 26, 13); x.fill();
+    x.fillStyle = colors[n]; rr(x, 330, y - 26, Math.max(26, 3 * R.sk[n]), 26, 13); x.fill();
+    x.fillStyle = "#1f2a24"; x.font = "800 32px Montserrat"; x.fillText(R.sk[n] + "%", 650, y);
+    y += 62;
+  });
+  // what I can do
+  x.fillStyle = "#1f2a24"; x.font = "800 28px Montserrat"; x.fillText("I CAN…", 80, y + 30);
+  let cy = y + 84;
+  info.can.slice(0, 2).forEach(line => {
+    x.fillStyle = "#2b8a3e"; x.font = "800 32px Montserrat"; x.fillText("✓", 80, cy);
+    x.fillStyle = "#1f2a24"; x.font = "600 32px Montserrat";
+    const words = line.split(" "); let cur = "";
+    words.forEach(wd => { const t = cur ? cur + " " + wd : wd; if (x.measureText(t).width > 540 && cur) { x.fillText(cur, 126, cy); cy += 42; cur = wd; } else cur = t; });
+    x.fillText(cur, 126, cy); cy += 58;
+  });
+  // mascot + bubble
+  if (mascotImg.naturalWidth) { const h = 520, w = h * mascotImg.naturalWidth / mascotImg.naturalHeight; x.drawImage(mascotImg, 1080 - w - 60, 1350 - h - 210, w, h); }
+  // footer
+  x.fillStyle = "#1f2a24"; rr(x, 60, 1150, 960, 140, 36); x.fill();
+  x.fillStyle = "#fff"; x.font = "800 40px Montserrat"; x.fillText("What's your level? Take the free test", 100, 1210);
+  x.fillStyle = "#f8a77f"; x.font = "600 34px Montserrat"; x.fillText(LINKS.test, 100, 1260);
+}
+function cardBlob() { return new Promise(r => $("card").toBlob(r, "image/png")); }
+$("saveBtn").onclick = async () => {
+  const b = await cardBlob(); const a = document.createElement("a");
+  a.href = URL.createObjectURL(b); a.download = `my-chinese-level-${LEVELS[R.lv].name.replace(/\W+/g, "")}.png`;
+  document.body.appendChild(a); a.click(); a.remove();
+  $("copied").textContent = "Saved! Post it on your story ✨";
+};
+$("shareBtn").onclick = async () => {
+  const text = `My Chinese level is ${LEVELS[R.lv].name}! What's yours? Take the free test: https://www.${LINKS.test}`;
+  try {
+    const b = await cardBlob(); const file = new File([b], "my-chinese-level.png", { type: "image/png" });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], text }); return; }
+    if (navigator.share) { await navigator.share({ text }); return; }
+  } catch (e) { if (e && e.name === "AbortError") return; }
+  try { await navigator.clipboard.writeText(text); $("copied").textContent = "Text copied! Save the image to post it too."; }
+  catch (e) { $("copied").textContent = "Save the image and share it with: " + LINKS.test; }
+};
+
+/* ---------- email ---------- */
+$("mail").addEventListener("submit", e => {
+  e.preventDefault();
+  const email = $("mailEmail").value.trim(), m = $("mailMsg");
+  m.className = "msg";
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { m.className = "msg err"; m.textContent = "Please check your email address."; return; }
+  if (!$("mailOk").checked) { m.className = "msg err"; m.textContent = "Please tick the box so we can email you."; return; }
+  try {
+    fetch(SHEET_URL, { method: "POST", mode: "no-cors", keepalive: true, headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ email, source: `hsk-test | ${LEVELS[R.lv].name} | ${R.score}/${TOTAL}`, timestamp: new Date().toISOString() }) }).catch(() => {});
+  } catch (err) {}
+  mzGA("generate_lead", { lead_source: "hsk-test", hsk_level: LEVELS[R.lv].name });
+  m.textContent = "You're in! Tips for your level are on their way.";
+  $("mail").querySelector("button").disabled = true;
+});
+
+/* ---------- review ---------- */
+$("reviewBtn").onclick = () => {
+  const r = $("review"), on = !r.classList.contains("on");
+  r.classList.toggle("on", on); $("reviewBtn").textContent = on ? "Hide my answers" : "See my answers";
+  if (!on) return;
+  r.innerHTML = S.log.map(x => {
+    const mark = x.skipped ? '<span class="m s">–</span>' : x.ok ? '<span class="m y">✓</span>' : '<span class="m n">✗</span>';
+    const q = x.t === "g" ? `<span class="zh">${esc(x.show)}</span> <span style="color:#6b5a50">· ${esc(x.meaning)}</span>`
+      : `<span class="zh">${esc(x.show)}</span> · ${esc(x.meaning)}` + (!x.ok && !x.skipped ? ` <span style="color:#b3261e">(you chose: ${x.t === "v" ? esc(x.chosen) : '<span class="zh">' + esc(x.chosen) + "</span>"})</span>` : "");
+    return `<div class="rv">${mark}<div class="q">${q}</div><span class="l">${TYPES[x.t].skill} · ${levelName(x.l)}</span></div>`;
+  }).join("");
+};
+
+/* ---------- wiring ---------- */
+$("startBtn").onclick = () => {
+  reset(); show("sQuiz"); loadQuestion();
+  if ("speechSynthesis" in window) { try { speechSynthesis.speak(new SpeechSynthesisUtterance("")); } catch (e) {} } // unlock audio on iPhone
+};
+$("choices").addEventListener("click", e => { const b = e.target.closest(".choice"); if (b && !b.disabled) answer(b.dataset.o); });
+$("skipBtn").onclick = () => answer(null, true);
+$("nextBtn").onclick = () => { if (S.n >= TOTAL) showResult(); else loadQuestion(); };
+$("againBtn").onclick = () => { show("sStart"); };
+document.addEventListener("keydown", e => {
+  if (!$("sQuiz").classList.contains("on")) return;
+  if (!S.answered && /^[1-4a-dA-D]$/.test(e.key)) { const i = "1234".indexOf(e.key) > -1 ? "1234".indexOf(e.key) : "abcd".indexOf(e.key.toLowerCase()); const b = document.querySelectorAll(".choice")[i]; if (b) b.click(); }
+  else if (S.answered && e.key === "Enter") { e.preventDefault(); $("nextBtn").click(); }
+});
+</script>
+</body>
+</html>

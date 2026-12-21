@@ -1,0 +1,109 @@
+// Copies the free tools from their own repos into public/tools/<slug>/ and restyles them to the website's brand
+// (Montserrat + Nunito, the new greens and orange, white-outlined mascots). Run it by hand after a tool changes:
+//   WIDGETS=../Mandarin-Zest-Class-Calendar TOOLS_SRC=../tools-src node scripts/import-tools.mjs
+// TOOLS_SRC holds clones of: mandarin-zest-hsk-test, writing-sheets, pinyin, learn-bopomofo, stroke_order_finaly,
+// chinese_learning_calculator. Files that stay in the widgets repo (PDF downloads, word lists, images) are linked
+// to its GitHub Pages address, which keeps working after the move.
+import fs from "node:fs";
+import path from "node:path";
+import { execSync } from "node:child_process";
+
+const WIDGETS = process.env.WIDGETS || "/home/claude/mandarin-zest-class-calendar";
+const SRC = process.env.TOOLS_SRC || "/home/claude/tools-src";
+const OUT = path.join(process.cwd(), "public/tools");
+const GHP = "https://antoinesjc.github.io/Mandarin-Zest-Class-Calendar/";
+
+// slug: [source folder, entry file, copy the whole folder?]
+const TOOLS = {
+  "quick-hsk-level-test": [`${SRC}/mandarin-zest-hsk-test`, "index.html", true],
+  "hsk-level-checker-for-texts": [WIDGETS, "hsk-checker.html", false],
+  "chinese-learning-calculator": [`${SRC}/chinese_learning_calculator`, "chinese_learning_calculator.html", true],
+  "the-new-hsk-vocabulary-lists-2026": [WIDGETS, "hsk-levels.html", false],
+  "hsk-words-map": [WIDGETS, "hskmap.html", false],
+  "tocfl-vocab-lists-pdf": [WIDGETS, "tocfl-levels.html", false],
+  "learn-pinyin": [`${SRC}/pinyin`, "pinyin.html", true],
+  "learn-bopomofo-zhuyin": [`${SRC}/learn-bopomofo`, "index.html", true],
+  "stroke-order-information": [`${SRC}/stroke_order_finaly`, "stroke_order_finaly.html", true],
+  "character-practice-sheets-generator": [`${SRC}/writing-sheets`, "index.html", true],
+  "chinese-number-converter": [WIDGETS, "number-converter.html", false],
+  "your-zodiac-sign": [WIDGETS, "zodiac-checker.html", false],
+  "china-travel-checklist": [`${WIDGETS}/china-checklist`, "index.html", true],
+};
+
+// old brand → new brand
+const COLORS = {
+  "#f37a48": "#ec7a36", "#e2632f": "#d9602e", "#f07d1a": "#ec7a36", "#d96a0c": "#d9602e",
+  "#1b6f1b": "#2b8a3e", "#e0f4e0": "#e4f1e1", "#e6f1e1": "#e4f1e1", "#eef8ea": "#f3f9f2", "#e3f5de": "#e4f1e1",
+  "#fffaf6": "#fffaf5", "#2a2420": "#1f2a24", "#5c4f47": "#5f6b64", "#ecdcd2": "#e6ddd5", "#efe2d9": "#e6ddd5", "#f8dacd": "#fbe3d6",
+};
+// links to pages that now live on this site
+const LINKS = [
+  [/https:\/\/www\.mandarinzest\.com\/mandarin-zest-app\b/g, "/app"],
+  [/https:\/\/www\.mandarinzest\.com\/mandarin-zest-club\b/g, "/club"],
+  [/https:\/\/www\.mandarinzest\.com\/(quick-hsk-level-test|hsk-level-checker-for-texts|chinese-learning-calculator|the-new-hsk-vocabulary-lists-2026|hsk-words-map|tocfl-vocab-lists-pdf|learn-pinyin|learn-bopomofo-zhuyin|stroke-order-information|character-practice-sheets-generator|chinese-number-converter|your-zodiac-sign)\b/g, "/$1"],
+  [/https:\/\/antoinesjc\.github\.io\/Mandarin-Zest-Class-Calendar\/china-checklist\/?/g, "/china-travel-checklist"],
+];
+const FONTS = `<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&family=Nunito:ital,wght@0,400;0,600;0,700;0,800;0,900;1,400&display=swap" rel="stylesheet">`;
+const BRAND = `<style id="mz-brand">
+/* added by the website: brand fonts. Headings and buttons in Montserrat, text in Nunito. */
+body { font-family:'Nunito',system-ui,sans-serif; }
+h1, h2, h3, h4, button, .btn, .eyebrow, .eb { font-family:'Montserrat','Noto Sans SC',system-ui,sans-serif !important; }
+h1 { letter-spacing:-.4px; }
+.zh, [lang^="zh"] { font-family:'Noto Sans SC','Noto Sans TC','PingFang SC',sans-serif; }
+</style>`;
+// links: other sites open in a new tab, pages of this site replace the whole page (not just the frame)
+const LINKJS = `<script id="mz-links">
+document.addEventListener("click", function (e) {
+  var a = e.target.closest && e.target.closest("a[href]"); if (!a || a.target === "_blank" || a.hasAttribute("download")) return;
+  var h = a.getAttribute("href"); if (!h || h.charAt(0) === "#" || /^(javascript|mailto|tel|blob|data):/i.test(h)) return;
+  var u; try { u = new URL(h, location.href); } catch (x) { return; }
+  if (u.origin !== location.origin) { a.target = "_blank"; a.rel = "noopener"; }
+  else if (!u.pathname.startsWith("/tools/")) { e.preventDefault(); window.top.location.href = u.href; }
+}, true);
+</script>`;
+
+function restyle(html, fromWidgets) {
+  for (const [a, b] of Object.entries(COLORS)) html = html.replace(new RegExp(a, "gi"), b);
+  html = html.replace(/'Outfit'/g, "'Nunito'").replace(/"Outfit"/g, '"Nunito"').replace(/\bOutfit,/g, "Nunito,")
+    .replace(/'Nunito Sans'/g, "'Nunito'").replace(/'Baloo 2'/g, "'Montserrat'")
+    .replace(/family=Outfit:wght@[0-9;]+&?/g, "").replace(/px Outfit\b/g, "px Montserrat");
+  for (const [re, to] of LINKS) html = html.replace(re, to);
+  if (fromWidgets) html = html.replace(/(["'(`])(downloads|zodiac|numbers|app|hskmap|img|banners)\//g, `$1${GHP}$2/`);
+  if (!html.includes('id="mz-brand"')) html = html.replace(/<\/head>/i, `${FONTS}\n${BRAND}\n${LINKJS}\n<meta name="robots" content="noindex">\n</head>`);
+  return html;
+}
+
+// a white outline around the mascots, like the website's illustrations
+function outline(file) {
+  try {
+    execSync(`python3 - "${file}" <<'EOF'
+import sys
+from PIL import Image, ImageFilter
+p=sys.argv[1]; im=Image.open(p).convert('RGBA'); r=max(4, round(min(im.size)/60)); pad=r+3
+big=Image.new('RGBA',(im.width+2*pad,im.height+2*pad),(0,0,0,0)); big.paste(im,(pad,pad),im)
+a=big.split()[3].point(lambda v:255 if v>40 else 0)
+for _ in range(r): a=a.filter(ImageFilter.MaxFilter(3))
+a=a.filter(ImageFilter.GaussianBlur(0.8)); w=Image.new('RGBA',big.size,(255,255,255,0)); w.putalpha(a); w.alpha_composite(big)
+w=w.resize((im.width, round(im.width*w.height/w.width)), Image.LANCZOS); w.save(p, optimize=False)
+EOF`, { stdio: "ignore" });
+  } catch {}
+}
+
+fs.rmSync(OUT, { recursive: true, force: true });
+for (const [slug, [dir, entry, whole]] of Object.entries(TOOLS)) {
+  const dest = path.join(OUT, slug); fs.mkdirSync(dest, { recursive: true });
+  if (whole) {
+    for (const f of fs.readdirSync(dir)) {
+      if ([".git", "README.md", "apps-script", "_config.yml", ".nojekyll", "build_guides.py"].includes(f)) continue;
+      fs.cpSync(path.join(dir, f), path.join(dest, f === entry ? "index.html" : f), { recursive: true });
+    }
+  } else fs.copyFileSync(path.join(dir, entry), path.join(dest, "index.html"));
+  // restyle every page of the tool (the China checklist has guide pages and a shared style.css)
+  const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]));
+  for (const f of walk(dest)) {
+    if (f.endsWith(".html")) fs.writeFileSync(f, restyle(fs.readFileSync(f, "utf8"), !whole));
+    else if (f.endsWith(".css")) { let c = fs.readFileSync(f, "utf8"); for (const [a, b] of Object.entries(COLORS)) c = c.replace(new RegExp(a, "gi"), b); fs.writeFileSync(f, c.replace(/'Outfit'/g, "'Nunito'")); }
+    else if (/mascot[^/]*\.png$/.test(f)) outline(f);
+  }
+  console.log("tool", slug);
+}

@@ -1,7 +1,8 @@
 ---
 // Page shell for the new mandarinzest.com: SEO tags, header, footer, analytics (consent mode, same GA property).
 import "../styles/site.css";
-import { L, TOOLS, ext } from "../lib/links";
+import { L, ext } from "../lib/links";
+import { TOOL_CATS, toolHref } from "../lib/tools";
 // PREVIEW=1 (the preview address before the switch): hidden from Google, no analytics, a small "preview" tag.
 const PREVIEW = !!(import.meta.env.PREVIEW || process.env.PREVIEW);
 interface Props { title: string; description: string; path?: string; image?: string; noindex?: boolean; jsonld?: object[]; type?: string; bare?: boolean; nav?: string }
@@ -69,7 +70,10 @@ const SOCIAL: [string, string, string][] = [
           {links.slice(0, 3).map(([t, h, k]) => <a href={h} {...ext(h)} aria-current={nav === k ? "page" : undefined}>{t}</a>)}
           <div class="dd">
             <button type="button" class="ddb" aria-expanded="false">Free tools <span aria-hidden="true">▾</span></button>
-            <div class="ddm">{TOOLS.map(([t, h, z]) => <a href={h} {...ext(h)}><span class="zh">{z}</span>{t}</a>)}</div>
+            <div class="ddm">
+              {TOOL_CATS.map((c) => <div class="ddc"><p class="ddh">{c.name}</p>{c.tools.map((t) => <a href={toolHref(t)} {...ext(toolHref(t))}><span class="zh">{t.zh}</span>{t.title}</a>)}</div>)}
+              <a class="ddall" href="/tools">See all free tools →</a>
+            </div>
           </div>
           {links.slice(3).map(([t, h, k]) => <a href={h} {...ext(h)} aria-current={nav === k ? "page" : undefined}>{t}</a>)}
           <a class="btn" href={APP} target="_blank" rel="noopener">Try the app free</a>
@@ -87,7 +91,7 @@ const SOCIAL: [string, string, string][] = [
             <p style="margin:12px 0 0;max-width:340px">Learn Mandarin with real conversations, graded readers and a friendly community. Made by learners, for learners.</p>
             <div class="socrow">{SOCIAL.map(([n, h, d]) => <a href={h} target="_blank" rel="noopener" aria-label={n} title={n}><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d={d} fill="currentColor" /></svg></a>)}</div></div>
           <div><h4>Learn</h4><a href={APP} target="_blank" rel="noopener">The app</a><a href={L.club} {...ext(L.club)}>The Club</a><a href={L.bootcamps} {...ext(L.bootcamps)}>Bootcamps</a><a href="/blog">Blog</a></div>
-          <div><h4>Free resources</h4><a href={L.dictionary} target="_blank" rel="noopener">Dictionary</a>{TOOLS.slice(0, 2).map(([t, h]) => <a href={h} {...ext(h)}>{t}</a>)}<a href="/blog/category/free-resources">Free PDFs</a></div>
+          <div><h4>Free resources</h4><a href="/tools">Free tools</a><a href="/quick-hsk-level-test">Test your HSK level</a><a href="/the-new-hsk-vocabulary-lists-2026">The new HSK vocabulary lists</a><a href={L.dictionary} target="_blank" rel="noopener">Dictionary</a><a href="/blog/category/free-resources">Free PDFs</a></div>
           <div><h4>Mandarin Zest</h4><a href={L.about} {...ext(L.about)}>About us</a><a href="mailto:contact@mandarinzest.com">contact@mandarinzest.com</a></div>
         </div>
         <p class="small">© {new Date().getFullYear()} Mandarin Zest 中文皮</p>

@@ -1,0 +1,59 @@
+---
+// One page per free tool, at the same address as on Odoo (e.g. /learn-pinyin). The tool itself is in
+// public/tools/<slug>/ (see scripts/import-tools.mjs) and shows in a frame that grows with its content.
+import Base from "../layouts/Base.astro";
+import { PAGE_TOOLS, ALL_TOOLS, toolHref, type Tool, type ToolCat } from "../lib/tools";
+import { EXTRA } from "../lib/tools-extra";
+import "../styles/tools.css";
+
+export function getStaticPaths() {
+  return PAGE_TOOLS.map((t) => ({ params: { tool: t.slug }, props: { t } }));
+}
+const { t } = Astro.props as { t: Tool & { cat: ToolCat } };
+const extra = EXTRA[t.slug];
+const more = [...t.cat.tools.filter((x) => x.slug !== t.slug), ...ALL_TOOLS.filter((x) => x.cat.key !== t.cat.key)].slice(0, 4);
+---
+<Base title={t.seoTitle || `${t.title} | Mandarin Zest`} description={t.seoDesc || t.blurb} path={`/${t.slug}`} nav="tools"
+  jsonld={[{ "@context": "https://schema.org", "@type": "WebApplication", name: t.title, description: t.seoDesc || t.blurb, applicationCategory: "EducationalApplication", operatingSystem: "Any", offers: { "@type": "Offer", price: "0", priceCurrency: "USD" }, provider: { "@type": "Organization", name: "Mandarin Zest" } }]}>
+  <nav class="tcrumb wrap" aria-label="Breadcrumb"><a href="/tools">Free tools</a><span>›</span><a href={`/tools#${t.cat.key}`}>{t.cat.name}</a></nav>
+
+  {extra?.top && <section class="textra wrap" set:html={extra.top} />}
+
+  <div class="tframe">
+    <iframe src={`/tools/${t.slug}/`} title={t.title} loading="eager" scrolling="no"></iframe>
+  </div>
+
+  {extra?.bottom && <section class="textra wrap" set:html={extra.bottom} />}
+
+  <section class="tmore">
+    <div class="wrap">
+      <h2>More free tools</h2>
+      <div class="tgrid">
+        {more.map((x) => (
+          <a class="tcard" href={toolHref(x)} {...(x.href ? { target: "_blank", rel: "noopener" } : {})}>
+            <span class="tz zh">{x.zh}</span><span><b>{x.title}</b><small>{x.blurb}</small></span>
+          </a>
+        ))}
+      </div>
+      <p class="tall"><a href="/tools">See all free tools →</a></p>
+      <a class="tapp" href="/app">
+        <img src="/img/home/mascot-flashcards.webp" alt="" width="160" height="200" loading="lazy" />
+        <span><b>Keep going in the Mandarin Zest app</b><small>HSK textbooks, flashcards, graded readers and games in one place. 7 days free, no card needed.</small></span>
+        <em class="btn">See the app</em>
+      </a>
+    </div>
+  </section>
+
+  <script>
+    // grow the frame with the tool (same site, so the page can measure it directly)
+    const f = document.querySelector<HTMLIFrameElement>(".tframe iframe")!;
+    let ro: ResizeObserver | null = null, loads = 0;
+    const fit = () => { try { const d = f.contentDocument!; const h = Math.max(d.body.scrollHeight, d.documentElement.offsetHeight); if (Math.abs(f.offsetHeight - h) > 2) f.style.height = h + "px"; } catch {} };
+    f.addEventListener("load", () => {
+      ro?.disconnect();
+      try { const d = f.contentDocument!; d.documentElement.style.overflow = "hidden"; ro = new ResizeObserver(fit); ro.observe(d.body); fit(); setTimeout(fit, 400); setTimeout(fit, 1500); } catch {}
+      // a new page inside the tool (the China checklist's guides): show it from the top
+      if (loads++ > 0) f.scrollIntoView({ block: "start" });
+    });
+  </script>
+</Base>

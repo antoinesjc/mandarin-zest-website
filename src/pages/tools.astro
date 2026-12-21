@@ -1,0 +1,47 @@
+---
+// All the free tools, by category (also the "Free tools" menu).
+import Base from "../layouts/Base.astro";
+import { TOOL_CATS, toolHref } from "../lib/tools";
+import "../styles/app.css";
+import "../styles/tools.css";
+---
+<Base title="Free Chinese Learning Tools: HSK Test, Vocabulary Lists, Pinyin and More | Mandarin Zest"
+  description="Free tools to learn Chinese: test your HSK level, HSK and TOCFL vocabulary lists, pinyin and zhuyin with audio, stroke order, practice sheets, a number converter and more."
+  path="/tools" nav="tools">
+  <section class="ahero thero">
+    <div class="clouds" aria-hidden="true">
+      <img class="cl c1" src="/img/home/cloud1.webp" alt="" /><img class="cl c2" src="/img/home/cloud3.webp" alt="" /><img class="cl c3" src="/img/home/cloud2.webp" alt="" />
+      <img class="cl c4" src="/img/home/cloud1.webp" alt="" /><img class="cl c5" src="/img/home/cloud2.webp" alt="" /><img class="cl c6" src="/img/home/cloud3.webp" alt="" />
+    </div>
+    <div class="wrap th-in">
+      <div>
+        <p class="eyebrow">Free tools</p>
+        <h1>Free tools to learn Chinese, <em>no sign-up.</em></h1>
+        <p class="lead">Find your level, get the vocabulary lists, master pinyin and characters, and prepare for life in China and Taiwan. All free, made by learners and teachers.</p>
+        <nav class="tjump" aria-label="Categories">{TOOL_CATS.map((c) => <a href={`#${c.key}`}><span class="zh">{c.zh}</span>{c.name}</a>)}</nav>
+      </div>
+      <img class="thm" src="/img/home/mascot-flashcards.webp" alt="" width="320" height="400" />
+    </div>
+  </section>
+  {TOOL_CATS.map((c) => (
+    <section class="tcat" id={c.key}>
+      <div class="wrap">
+        <h2><span class="zh">{c.zh}</span>{c.name}</h2>
+        <div class="tgrid">
+          {c.tools.map((x) => (
+            <a class="tcard" href={toolHref(x)} {...(x.href ? { target: "_blank", rel: "noopener" } : {})}>
+              <span class="tz zh">{x.zh}</span><span><b>{x.title}</b><small>{x.blurb}</small></span>
+            </a>
+          ))}
+        </div>
+      </div>
+    </section>
+  ))}
+  <section class="tmore"><div class="wrap">
+    <a class="tapp" href="/app">
+      <img src="/img/home/mascot-flashcards.webp" alt="" width="160" height="200" loading="lazy" />
+      <span><b>Ready for more than tools?</b><small>The Mandarin Zest app has HSK textbooks, flashcards, graded readers and games in one place. 7 days free, no card needed.</small></span>
+      <em class="btn">See the app</em>
+    </a>
+  </div></section>
+</Base>

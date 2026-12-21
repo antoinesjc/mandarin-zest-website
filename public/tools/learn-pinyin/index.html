@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Learn Pinyin · Mandarin Zest</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  /* Mandarin Zest pinyin practice. Recordings are in audio/ (s-<sound>.mp3, y-<syllable>.mp3; ü is written v).
+     Full-page embed (no inner scroll), see README for the height. */
+  :root {
+    --orange:#ec7a36; --orange-d:#d9602e; --peach:#fdf1ea; --peach2:#fbe3d6;
+    --green:#2b8a3e; --green-d:#173f17; --mint:#e4f1e1; --mint2:#b9dfb9;
+    --ink:#1f2a24; --muted:#5f6b64; --cream:#fffaf5; --line:#e6ddd5; --soft:#d9e8d9;
+  }
+  * { box-sizing:border-box; }
+  html, body { margin:0; }
+  body { background:var(--cream); color:var(--ink); font-family:'Nunito','Noto Sans SC',system-ui,sans-serif; -webkit-font-smoothing:antialiased; }
+  button { font-family:inherit; color:inherit; }
+  button:focus-visible, input:focus-visible, a:focus-visible { outline:3px solid #4f7a94; outline-offset:2px; }
+  .app { max-width:1060px; margin:0 auto; padding:20px 18px 28px; display:flex; flex-direction:column; gap:18px; }
+  .eyebrow { font-size:12.5px; font-weight:800; letter-spacing:.12em; color:#a8431a; text-transform:uppercase; }
+  .btn { display:inline-flex; align-items:center; justify-content:center; gap:6px; border:0; border-radius:999px; background:var(--orange); color:var(--ink); font-weight:800; font-size:15px; padding:11px 20px; cursor:pointer; text-decoration:none; white-space:nowrap; transition:background .15s, transform .15s; }
+  .btn:hover { background:var(--orange-d); } .btn:active { transform:scale(.97); }
+  .btn.line { background:transparent; color:#fff; box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.35); }
+  .btn.line:hover { background:rgba(255,255,255,.08); }
+  .btn.ghost { background:#fff; box-shadow:inset 0 0 0 1.5px var(--line); }
+  .btn.ghost:hover { background:var(--peach); }
+  .btn.done { background:var(--mint); color:var(--green); }
+
+  /* hero */
+  .hero { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:16px; background:var(--peach); border-radius:28px; padding:24px 28px; }
+  .hero h1 { margin:6px 0 8px; font-size:clamp(28px,4.2vw,42px); line-height:1.06; font-weight:800; }
+  .hero h1 em { font-style:normal; color:var(--orange-d); }
+  .hero p { margin:0; color:var(--muted); font-size:16px; line-height:1.45; max-width:540px; }
+  .mascot { position:relative; width:170px; height:140px; }
+  .mascot img { position:absolute; right:0; bottom:0; width:128px; animation:bob 3s ease-in-out infinite; cursor:pointer; }
+  .bubble { position:absolute; left:-34px; top:0; background:#fff; border-radius:16px; padding:8px 12px; font-size:16px; font-weight:800; box-shadow:0 6px 16px rgba(42,36,32,.08); white-space:nowrap; }
+  @keyframes bob { 50% { transform:translateY(-5px); } }
+
+  /* tabs + progress */
+  .bar { display:flex; align-items:center; gap:14px; }
+  .tabs { flex:1; display:flex; background:var(--peach); border-radius:999px; padding:4px; gap:4px; }
+  .tab { flex:1; border:0; background:transparent; border-radius:999px; padding:11px; font-weight:800; font-size:15px; color:var(--muted); cursor:pointer; }
+  .tab.on { background:#fff; color:var(--ink); box-shadow:0 2px 8px rgba(42,36,32,.08); }
+  .prog { display:flex; align-items:center; gap:10px; font-size:14px; font-weight:700; white-space:nowrap; margin-bottom:14px; }
+  .sec-head { margin:6px 0 14px; }
+  .sec-head h2 { font-size:24px; }
+  .prog .track { flex:1; max-width:260px; height:8px; border-radius:8px; background:var(--peach2); overflow:hidden; }
+  .prog .track i { display:block; height:100%; background:var(--green); width:0; transition:width .4s; }
+
+  @keyframes fade { from { opacity:0; transform:translateY(6px); } }
+
+  /* sounds */
+  .sounds { display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,1fr); gap:18px; align-items:start; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:24px; padding:20px; }
+  h2 { margin:0 0 4px; font-size:20px; font-weight:800; }
+  h2 small { font-size:14px; color:var(--muted); font-weight:600; }
+  .lead { margin:0 0 14px; font-size:14px; color:var(--muted); }
+  .grp { display:flex; justify-content:space-between; gap:10px; font-size:13.5px; font-weight:800; color:var(--green); margin:0 0 8px; }
+  .grp span { color:var(--muted); font-weight:600; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px; }
+  .s { position:relative; width:64px; height:64px; border-radius:16px; background:var(--cream); border:1.5px solid var(--line); font-size:24px; font-weight:800; cursor:pointer; transition:transform .15s, border-color .15s, background .15s; }
+  .s:hover { transform:translateY(-2px); border-color:var(--orange); }
+  .s.k { background:var(--mint); border-color:var(--mint2); }
+  .s.k::after { content:"✓"; position:absolute; top:3px; right:6px; font-size:11px; color:var(--green); }
+  .s.sel { background:var(--orange); border-color:var(--orange); }
+  .s.sel::after { color:var(--ink); }
+  .s.playing { animation:pulse .5s ease; }
+  @keyframes pulse { 40% { transform:scale(1.1); } }
+  .reset { border:0; background:none; color:var(--muted); font-size:13px; text-decoration:underline; cursor:pointer; padding:0; }
+
+  .detail { background:var(--green-d); color:#fff; border-radius:24px; padding:22px; transition:margin-top .25s ease; }
+  .row + .detail { margin:0 0 16px; }
+  .detail .eyebrow { color:#ffb48f; }
+  .d-top { display:flex; align-items:center; gap:16px; margin:10px 0 8px; }
+  .d-big { font-size:76px; font-weight:800; line-height:1; min-width:60px; }
+  .playbig { width:58px; height:58px; border-radius:50%; border:0; background:var(--orange); font-size:22px; cursor:pointer; flex:none; transition:transform .15s; }
+  .playbig:hover { transform:scale(1.06); }
+  .d-src { font-size:12.5px; color:var(--soft); line-height:1.35; }
+  .d-tip { font-size:15.5px; color:var(--soft); line-height:1.5; margin:0 0 14px; }
+  .d-tip b { color:#fff; }
+  .d-lbl { font-size:12px; font-weight:800; letter-spacing:.1em; color:#ffb48f; margin-bottom:8px; }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px; }
+  .chip { border:1px solid rgba(255,255,255,.2); background:rgba(255,255,255,.1); color:#fff; border-radius:12px; padding:8px 12px; font-size:15px; font-weight:700; cursor:pointer; }
+  .chip:hover { background:rgba(255,255,255,.18); }
+  .chip small { font-size:12px; color:var(--soft); font-weight:600; margin-left:2px; }
+  .mix { background:rgba(255,255,255,.08); border-radius:14px; padding:10px 12px; font-size:14px; color:var(--soft); margin-bottom:16px; line-height:1.6; }
+  .mix b { color:#fff; }
+  .d-actions { display:flex; gap:8px; }
+  .d-actions .btn:first-child { flex:1; }
+
+  /* practice */
+  .practice { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:18px; align-items:start; }
+  .game { text-align:center; padding:24px; }
+  .modes { display:flex; gap:6px; justify-content:center; margin-bottom:16px; flex-wrap:wrap; }
+  .mode { border:1.5px solid var(--line); background:var(--cream); border-radius:999px; padding:8px 14px; font-size:14px; font-weight:700; cursor:pointer; color:var(--muted); }
+  .mode.on { background:var(--orange); border-color:var(--orange); color:var(--ink); }
+  .g-meta { display:flex; justify-content:space-between; font-size:13.5px; font-weight:700; color:var(--muted); margin-bottom:6px; }
+  .g-track { height:6px; border-radius:6px; background:var(--peach2); margin-bottom:22px; overflow:hidden; }
+  .g-track i { display:block; height:100%; background:var(--orange); width:0; transition:width .3s; }
+  .speaker { width:100px; height:100px; border-radius:50%; border:0; background:var(--orange); font-size:36px; cursor:pointer; margin:0 auto 10px; display:block; transition:transform .15s; }
+  .speaker:hover { transform:scale(1.05); }
+  .speaker.ring { animation:pulse .5s ease; }
+  .g-q { font-size:15px; color:var(--muted); margin-bottom:18px; }
+  .opts { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .opt { border:2px solid var(--line); background:var(--cream); border-radius:14px; padding:14px; font-size:24px; font-weight:800; cursor:pointer; transition:border-color .15s, background .15s; }
+  .opt:hover:not(:disabled) { border-color:var(--orange); }
+  .opt:disabled { cursor:default; }
+  .opt.right { border-color:var(--green); background:var(--mint); color:var(--green); }
+  .opt.wrong { border-color:#c4521f; background:#fff3ee; color:#a8431a; }
+  .g-fb { min-height:22px; margin-top:14px; font-size:14.5px; font-weight:700; }
+  .g-fb.ok { color:var(--green); } .g-fb.bad { color:#a8431a; }
+  .g-start { padding:20px 0 6px; }
+  .g-start p { color:var(--muted); font-size:15px; margin:0 0 16px; }
+  .side { display:flex; flex-direction:column; gap:18px; }
+  .result { background:var(--green-d); color:#fff; border-radius:24px; padding:22px; }
+  .result .eyebrow { color:#ffb48f; }
+  .r-score { font-size:46px; font-weight:800; margin:8px 0 2px; }
+  .result p { font-size:15px; color:var(--soft); margin:0 0 12px; line-height:1.45; }
+  .result .chips { margin-bottom:16px; }
+  .r-actions { display:flex; gap:8px; flex-wrap:wrap; }
+  .howto { font-size:14.5px; color:#4a3c34; line-height:1.5; }
+  .howto h3 { margin:0 0 8px; font-size:17px; }
+  .howto ol { margin:0; padding-left:20px; }
+  .howto li { margin-bottom:6px; }
+
+  /* bottom */
+  .bottom { display:grid; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr); gap:18px; }
+  .promo { background:var(--green-d); color:#fff; border-radius:26px; padding:24px; position:relative; overflow:hidden; }
+  .promo::before { content:"拼"; position:absolute; right:-6px; bottom:-52px; font-family:'Noto Sans SC',sans-serif; font-size:190px; font-weight:700; color:rgba(255,255,255,.05); pointer-events:none; }
+  .promo > * { position:relative; }
+  .promo .eyebrow { color:#ffb48f; }
+  .promo h3 { margin:6px 0; font-size:23px; font-weight:800; }
+  .promo p { margin:0 0 14px; color:var(--soft); font-size:14.5px; line-height:1.45; max-width:430px; }
+  .kinds { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:16px; }
+  .kinds span { background:rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.18); border-radius:10px; padding:7px 10px; font-size:13px; font-weight:700; }
+  .promo-row { display:flex; align-items:center; gap:12px; flex-wrap:wrap; font-size:13.5px; color:var(--soft); }
+  .promo-row a.sub { color:#fff; font-weight:700; }
+  .code { border:1px dashed rgba(255,255,255,.4); background:rgba(255,255,255,.12); border-radius:8px; padding:2px 8px; color:#fff; font-weight:800; letter-spacing:.04em; }
+  .mail { background:var(--peach); border-radius:26px; padding:22px; display:flex; flex-direction:column; gap:10px; }
+  .mail h3 { margin:0; font-size:20px; font-weight:800; line-height:1.2; }
+  .mail p { margin:0; font-size:14.5px; color:var(--muted); line-height:1.45; }
+  .mailrow { display:flex; gap:8px; }
+  .mailrow input { flex:1; min-width:0; font-family:inherit; font-size:15px; padding:11px 14px; border:1.5px solid var(--peach2); border-radius:999px; background:#fff; }
+  .mailrow input:focus { outline:none; border-color:var(--orange); }
+  .consent { display:flex; gap:8px; align-items:flex-start; font-size:12.5px; line-height:1.4; color:#4a3c34; cursor:pointer; }
+  .consent input { width:17px; height:17px; margin:1px 0 0; flex:none; accent-color:var(--orange); }
+  .mailmsg { font-size:13.5px; min-height:18px; color:#a8431a; font-weight:600; }
+  .mailmsg.ok { color:var(--green); }
+  .foot { text-align:center; font-size:12.5px; color:var(--muted); line-height:1.5; }
+  .foot a { color:var(--muted); }
+
+  @media (max-width:600px) {
+    .sounds, .practice, .bottom { grid-template-columns:minmax(0,1fr); }
+  }
+  @media (max-width:600px) {
+    .app { padding:12px 12px 20px; gap:14px; }
+    .hero { grid-template-columns:minmax(0,1fr); padding:18px; border-radius:22px; position:relative; }
+    .hero > div:first-child { padding-right:72px; }
+    .mascot { position:absolute; right:10px; top:12px; width:64px; height:64px; }
+    .mascot img { width:64px; }
+    .bubble { display:none; }
+    .hero p { font-size:14.5px; }
+    .card, .detail { padding:16px; border-radius:20px; }
+    .s { width:56px; height:56px; font-size:21px; border-radius:14px; }
+    .d-big { font-size:60px; }
+    .mailrow { flex-direction:column; }
+    .opt { font-size:21px; padding:12px; }
+  }
+  @media (prefers-reduced-motion:reduce) { *, *::before, *::after { animation:none !important; transition:none !important; } }
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&family=Nunito:ital,wght@0,400;0,600;0,700;0,800;0,900;1,400&display=swap" rel="stylesheet">
+<style id="mz-brand">
+/* added by the website: brand fonts. Headings and buttons in Montserrat, text in Nunito. */
+body { font-family:'Nunito',system-ui,sans-serif; }
+h1, h2, h3, h4, button, .btn, .eyebrow, .eb { font-family:'Montserrat','Noto Sans SC',system-ui,sans-serif !important; }
+h1 { letter-spacing:-.4px; }
+.zh, [lang^="zh"] { font-family:'Noto Sans SC','Noto Sans TC','PingFang SC',sans-serif; }
+</style>
+<script id="mz-links">
+document.addEventListener("click", function (e) {
+  var a = e.target.closest && e.target.closest("a[href]"); if (!a || a.target === "_blank" || a.hasAttribute("download")) return;
+  var h = a.getAttribute("href"); if (!h || h.charAt(0) === "#" || /^(javascript|mailto|tel|blob|data):/i.test(h)) return;
+  var u; try { u = new URL(h, location.href); } catch (x) { return; }
+  if (u.origin !== location.origin) { a.target = "_blank"; a.rel = "noopener"; }
+  else if (!u.pathname.startsWith("/tools/")) { e.preventDefault(); window.top.location.href = u.href; }
+}, true);
+</script>
+<meta name="robots" content="noindex">
+</head>
+<body>
+<div class="app">
+
+  <section class="hero">
+    <div>
+      <div class="eyebrow">Free tool · 拼音</div>
+      <h1>Learn pinyin, <em>hear every sound</em></h1>
+      <p>All 45 pinyin sounds recorded by native speakers, with tips in plain English and quick games to train your ear.</p>
+    </div>
+    <div class="mascot"><div class="bubble">b p m f 🎵</div><img src="mascot-head.png" alt="" id="mascot"></div>
+  </section>
+
+  <section id="viewSounds">
+    <div class="sounds">
+      <div class="card">
+        <div class="prog" title="Sounds you marked as known"><span class="track"><i id="progBar"></i></span><span id="progText">0 / 45 sounds</span></div>
+        <h2>Initials <small>· the start of a syllable (21)</small></h2>
+        <p class="lead">Grouped by where your mouth goes. Tap any sound to hear it.</p>
+        <div id="initials"></div>
+        <h2 style="margin-top:4px">Finals <small>· the end of a syllable (24)</small></h2>
+        <p class="lead">Every syllable is an initial + a final, like <b>m</b> + <b>a</b> = <b>ma</b>.</p>
+        <div id="finals"></div>
+        <button class="reset" id="resetBtn" type="button">Reset my progress</button>
+      </div>
+      <aside class="detail" id="detail" aria-live="polite">
+        <div class="eyebrow" id="dKind"></div>
+        <div class="d-top">
+          <div class="d-big" id="dBig"></div>
+          <button class="playbig" id="dPlay" type="button" aria-label="Play">▶</button>
+          <div class="d-src">Real recording<br>from Taiwan</div>
+        </div>
+        <p class="d-tip" id="dTip"></p>
+        <div class="d-lbl" id="dSylLbl">HEAR IT IN SYLLABLES</div>
+        <div class="chips" id="dSyl"></div>
+        <div class="mix" id="dMix"></div>
+        <div class="d-actions">
+          <button class="btn" id="dKnow" type="button">✓ I know this one</button>
+          <button class="btn line" id="dNext" type="button">Next ›</button>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <section id="viewPractice">
+    <div class="sec-head"><h2>Test your ear</h2><p class="lead" style="margin:0">Two quick games, 10 questions each. Use headphones if you can.</p></div>
+    <div class="practice">
+      <div class="card game">
+        <div class="modes">
+          <button class="mode on" data-mode="sound" type="button">🔤 Sounds</button>
+          <button class="mode" data-mode="syl" type="button">🧩 Syllables</button>
+        </div>
+        <div id="gStart" class="g-start">
+          <button class="speaker" type="button" id="startBtn" aria-label="Start">▶</button>
+          <p id="gIntro">Listen to a sound and pick how it's spelled. 10 questions.</p>
+          <button class="btn" type="button" id="startBtn2">Start</button>
+        </div>
+        <div id="gPlay" hidden>
+          <div class="g-meta"><span id="gCount">Question 1 / 10</span><span id="gStreak"></span></div>
+          <div class="g-track"><i id="gBar"></i></div>
+          <button class="speaker" id="gSpeaker" type="button" aria-label="Play again">🔊</button>
+          <div class="g-q" id="gQ">Tap the spelling you hear</div>
+          <div class="opts" id="gOpts"></div>
+          <div class="g-fb" id="gFb" aria-live="polite"></div>
+        </div>
+      </div>
+      <div class="side">
+        <div class="result" id="gResult" hidden>
+          <div class="eyebrow">Your round</div>
+          <div class="r-score" id="rScore"></div>
+          <p id="rText"></p>
+          <div class="chips" id="rMix"></div>
+          <div class="r-actions">
+            <button class="btn" id="rAgain" type="button">Play again</button>
+            <button class="btn line" id="rReview" type="button">Review these sounds</button>
+          </div>
+        </div>
+        <div class="card howto" id="howto">
+          <h3>How to practise</h3>
+          <ol>
+            <li><b>Sounds</b>: hear one initial or final, pick its spelling.</li>
+            <li><b>Syllables</b>: hear a full syllable like <b>xiao</b> and pick it from look-alikes.</li>
+            <li>Tap 🔊 as often as you like. Wrong answers are collected so you can review them.</li>
+          </ol>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="bottom">
+    <div class="promo">
+      <div class="eyebrow">Ready for real words?</div>
+      <h3>Start with HSK 1</h3>
+      <p>Our beginner textbooks, workbooks and readers use pinyin from page one, so everything you practised here turns into real Chinese.</p>
+      <div class="kinds"><span>📘 Textbooks</span><span>✍️ Workbooks</span><span>📖 Graded readers</span></div>
+      <div class="promo-row">
+        <a class="btn" href="https://www.mandarinzest.com/shop?tags=1" target="_blank" rel="noopener">Shop HSK 1 materials ↗</a>
+        <span>10% off with <span class="code">WELCOME01</span></span>
+      </div>
+    </div>
+    <form class="mail" id="mailForm" novalidate>
+      <div class="eyebrow">Free, every week</div>
+      <h3>Sound more natural, one tip at a time</h3>
+      <p>Pronunciation tips, beginner lessons and new materials in your inbox. No spam.</p>
+      <div class="mailrow">
+        <input id="mailInput" type="email" placeholder="Your email" autocomplete="email" aria-label="Your email" maxlength="120">
+        <button class="btn" type="submit">Subscribe</button>
+      </div>
+      <label class="consent"><input type="checkbox" id="mailOk">I agree to receive emails from Mandarin Zest. I can unsubscribe at any time.</label>
+      <div class="mailmsg" id="mailMsg" aria-live="polite"></div>
+    </form>
+  </section>
+
+  <p class="foot">Recordings courtesy of Taiwan's Ministry of Digital Affairs, CNS11643 全字庫 (<a href="https://www.cns11643.gov.tw" target="_blank" rel="noopener">cns11643.gov.tw</a>), used under the Government Open Data License.</p>
+</div>
+
+<script>
+// ── Settings ──────────────────────────────────────────────────
+// Emails go to the same Google Sheet as "Start here" and the other tools.
+const SHEET_URL = "https://script.google.com/macros/s/AKfycbwPWbx4dg8r7HWMa_uMV-2ZH6Xis7VnzEWvUgVc8G3AUzY4lnrtaooCZGgsDrwHZ9VMYg/exec";
+const ROUND = 10;
+
+// ── Sounds ────────────────────────────────────────────────────
+// g = group, t = tip, x = sounds it gets mixed up with
+const INITIALS = [
+  { g: "Lips", items: {
+    b: { z: "ㄅ", t: "Like a soft <b>p</b>, with no puff of air (like the p in “spin”).", x: ["p"] },
+    p: { z: "ㄆ", t: "Like <b>p</b> in “pie”, with a strong puff of air.", x: ["b"] },
+    m: { z: "ㄇ", t: "Like <b>m</b> in “me”.", x: ["n"] },
+    f: { z: "ㄈ", t: "Like <b>f</b> in “fun”.", x: ["h"] } } },
+  { g: "Tongue tip", items: {
+    d: { z: "ㄉ", t: "Like the <b>t</b> in “stop”: no puff of air.", x: ["t"] },
+    t: { z: "ㄊ", t: "Like <b>t</b> in “top”, with a puff of air.", x: ["d"] },
+    n: { z: "ㄋ", t: "Like <b>n</b> in “no”.", x: ["l", "m"] },
+    l: { z: "ㄌ", t: "Like <b>l</b> in “love”.", x: ["n", "r"] } } },
+  { g: "Back of the throat", items: {
+    g: { z: "ㄍ", t: "Like the <b>k</b> in “skip”: no puff of air.", x: ["k"] },
+    k: { z: "ㄎ", t: "Like <b>k</b> in “kite”, with a puff of air.", x: ["g", "h"] },
+    h: { z: "ㄏ", t: "Rougher than English h, like <b>ch</b> in Scottish “loch”.", x: ["k", "f"] } } },
+  { g: "Flat tongue, big smile", tip: "The tricky ones", items: {
+    j: { z: "ㄐ", t: "Like <b>j</b> in “jeep”, with the tip of your tongue behind your lower teeth and lips in a smile.", x: ["zh", "q"] },
+    q: { z: "ㄑ", t: "Like <b>ch</b> in “cheese”, smiling, with a puff of air. <b>Not</b> like the q in “queen”.", x: ["ch", "j"] },
+    x: { z: "ㄒ", t: "Like <b>sh</b> in “sheep”, with a big smile. <b>Not</b> like the x in “box”.", x: ["sh", "s"] } } },
+  { g: "Tongue curled back", items: {
+    zh: { z: "ㄓ", t: "Like <b>j</b> in “jar”, with the tip of your tongue curled back.", x: ["z", "j"] },
+    ch: { z: "ㄔ", t: "Like <b>ch</b> in “church”, tongue curled back, with a puff of air.", x: ["c", "q"] },
+    sh: { z: "ㄕ", t: "Like <b>sh</b> in “shirt”, tongue curled back.", x: ["s", "x"] },
+    r: { z: "ㄖ", t: "Between the <b>r</b> in “run” and the <b>s</b> in “pleasure”.", x: ["l"] } } },
+  { g: "Teeth together", items: {
+    z: { z: "ㄗ", t: "Like <b>ds</b> in “beds”. <b>Not</b> like the z in “zoo”.", x: ["zh", "c"] },
+    c: { z: "ㄘ", t: "Like <b>ts</b> in “cats”, with a puff of air. <b>Not</b> like a k or s.", x: ["ch", "z"] },
+    s: { z: "ㄙ", t: "Like <b>s</b> in “sun”.", x: ["sh", "x"] } } },
+];
+const FINALS = [
+  { g: "Simple", items: {
+    a: { z: "ㄚ", t: "Like <b>a</b> in “father”.", x: ["e"] },
+    o: { z: "ㄛ", t: "Like <b>aw</b> in “law”, with rounded lips.", x: ["ou"] },
+    e: { z: "ㄜ", t: "An “uh” from the back of the throat. No English match, so listen closely.", x: ["a", "er"] },
+    i: { z: "ㄧ", t: "Like <b>ee</b> in “see”.", x: ["ü"] },
+    u: { z: "ㄨ", t: "Like <b>oo</b> in “food”.", x: ["ü"] },
+    "ü": { z: "ㄩ", t: "Say “ee” and round your lips like “oo” (like French u or German ü). After j, q, x it's written <b>u</b>.", x: ["u", "i"] },
+    er: { z: "ㄦ", t: "Like American “are”, with the tongue curled back.", x: ["e"] } } },
+  { g: "Two vowels", items: {
+    ai: { z: "ㄞ", t: "Like <b>eye</b>.", x: ["ei"] },
+    ei: { z: "ㄟ", t: "Like <b>ay</b> in “hey”.", x: ["ai"] },
+    ao: { z: "ㄠ", t: "Like <b>ow</b> in “cow”.", x: ["ou"] },
+    ou: { z: "ㄡ", t: "Like <b>oh</b> in “go”.", x: ["ao"] },
+    ie: { z: "ㄧㄝ", t: "Like <b>ye</b> in “yes”.", x: ["üe"] },
+    "üe": { z: "ㄩㄝ", t: "ü followed by the <b>e</b> in “yet”. After j, q, x it's written <b>ue</b>.", x: ["ie"] },
+    iu: { z: "ㄧㄡ", t: "Like <b>yo</b> in “yo-yo” (short for iou).", x: ["ou"] },
+    ui: { z: "ㄨㄟ", t: "Like <b>way</b> (short for uei).", x: ["ei"] } } },
+  { g: "Ending in -n / -ng", items: {
+    an: { z: "ㄢ", t: "Like <b>ahn</b>, an open a with n.", x: ["ang"] },
+    en: { z: "ㄣ", t: "Like <b>en</b> in “taken”.", x: ["eng"] },
+    in: { z: "ㄧㄣ", t: "Like <b>een</b> in “seen”.", x: ["ing"] },
+    un: { z: "ㄨㄣ", t: "Like <b>won</b> in “wonder” (short for uen).", x: ["ün"] },
+    "ün": { z: "ㄩㄣ", t: "ü followed by n. After j, q, x it's written <b>un</b>.", x: ["un", "in"] },
+    ang: { z: "ㄤ", t: "Like <b>ahng</b>: an open a with ng.", x: ["an"] },
+    eng: { z: "ㄥ", t: "Like <b>ung</b> in “sung”.", x: ["en"] },
+    ing: { z: "ㄧㄥ", t: "Like <b>ing</b> in “sing”.", x: ["in"] },
+    ong: { z: "ㄨㄥ", t: "Like <b>oong</b>, with rounded lips.", x: ["eng"] } } },
+];
+const SYLLABLES = [{"z":"ㄅㄚ","p":"ba"},{"z":"ㄅㄛ","p":"bo"},{"z":"ㄅㄞ","p":"bai"},{"z":"ㄅㄟ","p":"bei"},{"z":"ㄅㄠ","p":"bao"},{"z":"ㄅㄢ","p":"ban"},{"z":"ㄅㄣ","p":"ben"},{"z":"ㄅㄤ","p":"bang"},{"z":"ㄅㄧ","p":"bi"},{"z":"ㄆㄚ","p":"pa"},{"z":"ㄆㄛ","p":"po"},{"z":"ㄆㄞ","p":"pai"},{"z":"ㄆㄟ","p":"pei"},{"z":"ㄆㄠ","p":"pao"},{"z":"ㄆㄢ","p":"pan"},{"z":"ㄆㄤ","p":"pang"},{"z":"ㄆㄧ","p":"pi"},{"z":"ㄇㄚ","p":"ma"},{"z":"ㄇㄛ","p":"mo"},{"z":"ㄇㄞ","p":"mai"},{"z":"ㄇㄥ","p":"meng"},{"z":"ㄇㄠ","p":"mao"},{"z":"ㄇㄢ","p":"man"},{"z":"ㄇㄣ","p":"men"},{"z":"ㄇㄧ","p":"mi"},{"z":"ㄈㄚ","p":"fa"},{"z":"ㄈㄡ","p":"fou"},{"z":"ㄈㄟ","p":"fei"},{"z":"ㄈㄢ","p":"fan"},{"z":"ㄈㄣ","p":"fen"},{"z":"ㄈㄤ","p":"fang"},{"z":"ㄉㄚ","p":"da"},{"z":"ㄉㄞ","p":"dai"},{"z":"ㄉㄨㄥ","p":"dong"},{"z":"ㄉㄠ","p":"dao"},{"z":"ㄉㄢ","p":"dan"},{"z":"ㄉㄤ","p":"dang"},{"z":"ㄉㄧ","p":"di"},{"z":"ㄉㄨ","p":"du"},{"z":"ㄊㄚ","p":"ta"},{"z":"ㄊㄞ","p":"tai"},{"z":"ㄊㄠ","p":"tao"},{"z":"ㄊㄢ","p":"tan"},{"z":"ㄊㄤ","p":"tang"},{"z":"ㄊㄧ","p":"ti"},{"z":"ㄊㄨ","p":"tu"},{"z":"ㄋㄚ","p":"na"},{"z":"ㄋㄧㄢ","p":"nian"},{"z":"ㄋㄧㄡ","p":"niu"},{"z":"ㄋㄠ","p":"nao"},{"z":"ㄋㄢ","p":"nan"},{"z":"ㄋㄧ","p":"ni"},{"z":"ㄋㄧㄝ","p":"nie"},{"z":"ㄌㄚ","p":"la"},{"z":"ㄌㄧㄡ","p":"liu"},{"z":"ㄌㄟ","p":"lei"},{"z":"ㄌㄠ","p":"lao"},{"z":"ㄌㄨㄥ","p":"long"},{"z":"ㄌㄤ","p":"lang"},{"z":"ㄌㄧ","p":"li"},{"z":"ㄌㄨ","p":"lu"},{"z":"ㄍㄚ","p":"ga"},{"z":"ㄍㄞ","p":"gai"},{"z":"ㄍㄡ","p":"gou"},{"z":"ㄍㄠ","p":"gao"},{"z":"ㄍㄢ","p":"gan"},{"z":"ㄍㄣ","p":"gen"},{"z":"ㄍㄤ","p":"gang"},{"z":"ㄍㄨ","p":"gu"},{"z":"ㄎㄚ","p":"ka"},{"z":"ㄎㄞ","p":"kai"},{"z":"ㄎㄠ","p":"kao"},{"z":"ㄎㄢ","p":"kan"},{"z":"ㄎㄣ","p":"ken"},{"z":"ㄎㄤ","p":"kang"},{"z":"ㄎㄨ","p":"ku"},{"z":"ㄏㄚ","p":"ha"},{"z":"ㄏㄞ","p":"hai"},{"z":"ㄏㄟ","p":"hei"},{"z":"ㄏㄠ","p":"hao"},{"z":"ㄏㄢ","p":"han"},{"z":"ㄏㄣ","p":"hen"},{"z":"ㄏㄤ","p":"hang"},{"z":"ㄏㄨ","p":"hu"},{"z":"ㄐㄧ","p":"ji"},{"z":"ㄐㄧㄚ","p":"jia"},{"z":"ㄐㄧㄤ","p":"jiang"},{"z":"ㄐㄧㄠ","p":"jiao"},{"z":"ㄐㄧㄢ","p":"jian"},{"z":"ㄐㄩ","p":"ju"},{"z":"ㄑㄧ","p":"qi"},{"z":"ㄑㄧㄚ","p":"qia"},{"z":"ㄑㄧㄠ","p":"qiao"},{"z":"ㄑㄧㄢ","p":"qian"},{"z":"ㄑㄩ","p":"qu"},{"z":"ㄒㄧ","p":"xi"},{"z":"ㄒㄧㄚ","p":"xia"},{"z":"ㄒㄧㄠ","p":"xiao"},{"z":"ㄒㄧㄢ","p":"xian"},{"z":"ㄒㄩ","p":"xu"},{"z":"ㄓㄚ","p":"zha"},{"z":"ㄓㄞ","p":"zhai"},{"z":"ㄓㄠ","p":"zhao"},{"z":"ㄓㄢ","p":"zhan"},{"z":"ㄓㄨ","p":"zhu"},{"z":"ㄔㄚ","p":"cha"},{"z":"ㄔㄞ","p":"chai"},{"z":"ㄔㄠ","p":"chao"},{"z":"ㄔㄢ","p":"chan"},{"z":"ㄔㄨ","p":"chu"},{"z":"ㄕㄚ","p":"sha"},{"z":"ㄕㄞ","p":"shai"},{"z":"ㄕㄠ","p":"shao"},{"z":"ㄕㄢ","p":"shan"},{"z":"ㄕㄨ","p":"shu"},{"z":"ㄖㄤ","p":"rang"},{"z":"ㄖㄥ","p":"reng"},{"z":"ㄗㄚ","p":"za"},{"z":"ㄗㄞ","p":"zai"},{"z":"ㄗㄠ","p":"zao"},{"z":"ㄗㄢ","p":"zan"},{"z":"ㄗㄨ","p":"zu"},{"z":"ㄘㄚ","p":"ca"},{"z":"ㄘㄞ","p":"cai"},{"z":"ㄘㄠ","p":"cao"},{"z":"ㄘㄢ","p":"can"},{"z":"ㄘㄨ","p":"cu"},{"z":"ㄙㄚ","p":"sa"},{"z":"ㄙㄞ","p":"sai"},{"z":"ㄙㄠ","p":"sao"},{"z":"ㄙㄢ","p":"san"},{"z":"ㄙㄨ","p":"su"}];
+
+const ALL = [];
+const BY = {};
+[["Initial", INITIALS], ["Final", FINALS]].forEach(([kind, groups]) => groups.forEach(gr => Object.entries(gr.items).forEach(([p, d]) => {
+  const o = { p, kind, group: gr.g, ...d }; ALL.push(o); BY[p] = o;
+})));
+const INIT_BY_ZHU = {}; ALL.filter(s => s.kind === "Initial").forEach(s => INIT_BY_ZHU[s.z] = s.p);
+SYLLABLES.forEach(s => {
+  const first = s.z[0];
+  s.ini = INIT_BY_ZHU[first] || "";
+  s.finZ = s.ini ? s.z.slice(1) : s.z;
+});
+const FIN_BY_ZHU = {}; ALL.filter(s => s.kind === "Final").forEach(s => FIN_BY_ZHU[s.z] = s.p);
+SYLLABLES.forEach(s => s.fin = FIN_BY_ZHU[s.finZ] || "");
+
+const $ = id => document.getElementById(id);
+const fname = p => p.replace(/ü/g, "v");
+
+// ── Audio (loaded on demand, cached) ──────────────────────────
+let actx = null; const buf = {};
+async function play(file) {
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === "suspended") await actx.resume();
+    if (!buf[file]) {
+      const r = await fetch("audio/" + file + ".mp3");
+      buf[file] = await actx.decodeAudioData(await r.arrayBuffer());
+    }
+    const src = actx.createBufferSource(); src.buffer = buf[file]; src.connect(actx.destination); src.start(0);
+  } catch (e) { console.warn("audio", file, e); }
+}
+const playSound = p => play("s-" + fname(p));
+const playSyl = p => play("y-" + fname(p));
+
+// ── Progress (remembered in this browser) ─────────────────────
+let known = new Set();
+try { known = new Set(JSON.parse(localStorage.getItem("mzPinyinKnown") || "[]")); } catch (e) {}
+function saveKnown() { try { localStorage.setItem("mzPinyinKnown", JSON.stringify([...known])); } catch (e) {} }
+function renderProgress() {
+  const n = [...known].filter(p => BY[p]).length;
+  $("progBar").style.width = (n / ALL.length * 100) + "%";
+  $("progText").textContent = `${n} / ${ALL.length} sounds`;
+}
+
+// ── Sounds view ───────────────────────────────────────────────
+let current = "b";
+function renderGrid() {
+  const d = $("detail"); if (d.parentNode !== home) home.appendChild(d);
+  const block = groups => groups.map(gr => `<div class="grp">${gr.g}${gr.tip ? `<span>${gr.tip}</span>` : ""}</div><div class="row">` +
+    Object.keys(gr.items).map(p => `<button type="button" class="s${known.has(p) ? " k" : ""}${p === current ? " sel" : ""}" data-p="${p}" aria-label="${p}${known.has(p) ? ", known" : ""}">${p}</button>`).join("") + `</div>`).join("");
+  $("initials").innerHTML = block(INITIALS);
+  $("finals").innerHTML = block(FINALS);
+}
+document.querySelector(".sounds").addEventListener("click", e => {
+  const b = e.target.closest(".s"); if (!b) return;
+  select(b.dataset.p, true);
+  b.classList.add("playing"); setTimeout(() => b.classList.remove("playing"), 500);
+});
+function select(p, sound) {
+  current = p; const s = BY[p];
+  document.querySelectorAll(".s").forEach(el => el.classList.toggle("sel", el.dataset.p === p));
+  $("dKind").textContent = s.kind + " · " + s.group.toLowerCase();
+  $("dBig").textContent = p;
+  $("dTip").innerHTML = s.t;
+  const syl = SYLLABLES.filter(y => s.kind === "Initial" ? y.ini === p : y.fin === p).slice(0, 5);
+  $("dSylLbl").style.display = syl.length ? "" : "none";
+  $("dSyl").innerHTML = syl.map(y => `<button type="button" class="chip" data-syl="${y.p}">${y.p} ▶</button>`).join("");
+  const mixes = (s.x || []).filter(q => BY[q]);
+  $("dMix").innerHTML = mixes.length ? `⚠️ Often mixed up with ${mixes.map(q => `<b>${q}</b>`).join(" and ")}. Compare: ` +
+    [p, ...mixes].map(q => `<button type="button" class="chip" data-snd="${q}" style="padding:4px 10px;font-size:14px">${q} ▶</button>`).join(" ") : "";
+  $("dMix").style.display = mixes.length ? "" : "none";
+  renderKnowBtn();
+  placeDetail(document.querySelector(`.s[data-p="${CSS.escape(p)}"]`));
+  if (sound) playSound(p);
+}
+function renderKnowBtn() {
+  const k = known.has(current);
+  $("dKnow").textContent = k ? "✓ Known · tap to undo" : "✓ I know this one";
+  $("dKnow").classList.toggle("done", k);
+}
+$("dPlay").onclick = () => playSound(current);
+$("detail").addEventListener("click", e => {
+  const a = e.target.closest("[data-syl]"); if (a) return playSyl(a.dataset.syl);
+  const b = e.target.closest("[data-snd]"); if (b) return playSound(b.dataset.snd);
+});
+$("dKnow").onclick = () => {
+  if (known.has(current)) known.delete(current); else known.add(current);
+  saveKnown(); renderProgress(); renderGrid(); renderKnowBtn();
+  placeDetail(document.querySelector(".s.sel"));
+};
+$("dNext").onclick = () => { const i = ALL.findIndex(s => s.p === current); select(ALL[(i + 1) % ALL.length].p, true); };
+$("resetBtn").onclick = () => { known.clear(); saveKnown(); renderProgress(); renderGrid(); renderKnowBtn(); placeDetail(document.querySelector(".s.sel")); };
+$("mascot").onclick = () => { const s = ALL[Math.floor(Math.random() * ALL.length)]; showTab("sounds"); select(s.p, true); };
+
+// ── Keep the detail panel next to the sound you tapped ───────
+// (the page is embedded full height, so a sticky panel would stay at the top)
+const narrow = () => matchMedia("(max-width:600px)").matches;
+const home = $("detail").parentNode;
+function placeDetail(btn) {
+  const d = $("detail");
+  if (narrow()) {                       // phones: open the panel right under the tapped row
+    const row = btn && btn.closest(".row");
+    if (row && row.nextElementSibling !== d) row.after(d);
+    d.style.marginTop = "";
+    return;
+  }
+  if (d.parentNode !== home) home.appendChild(d);
+  if (!btn) { d.style.marginTop = "0px"; return; }
+  const grid = document.querySelector(".sounds > .card");
+  const top = btn.getBoundingClientRect().top - grid.getBoundingClientRect().top - 60;
+  const max = grid.offsetHeight - d.offsetHeight;
+  d.style.marginTop = Math.max(0, Math.min(top, max)) + "px";
+}
+window.addEventListener("resize", () => placeDetail(document.querySelector(".s.sel")));
+function showTab() {}
+
+// ── Practice ──────────────────────────────────────────────────
+let mode = "sound", G = null;
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+document.querySelector(".modes").addEventListener("click", e => {
+  const b = e.target.closest(".mode"); if (!b) return;
+  mode = b.dataset.mode;
+  document.querySelectorAll(".mode").forEach(m => m.classList.toggle("on", m === b));
+  $("gIntro").textContent = mode === "sound" ? "Listen to a sound and pick how it's spelled. 10 questions." : "Listen to a full syllable and pick it from look-alikes. 10 questions.";
+  $("gStart").hidden = false; $("gPlay").hidden = true; G = null;
+});
+function startRound(focus) {
+  const pool = mode === "sound" ? ALL.map(s => s.p) : SYLLABLES.map(s => s.p);
+  let qs = shuffle(pool.slice());
+  if (focus && focus.length) qs = shuffle(focus.slice()).concat(qs.filter(q => !focus.includes(q)));
+  G = { qs: qs.slice(0, ROUND), i: 0, right: 0, streak: 0, best: 0, missed: [] };
+  $("gStart").hidden = true; $("gPlay").hidden = false; $("gResult").hidden = true; $("howto").hidden = false;
+  ask();
+}
+$("startBtn").onclick = $("startBtn2").onclick = () => startRound();
+function options(ans) {
+  if (mode === "sound") {
+    const near = (BY[ans].x || []).filter(q => BY[q]);
+    const same = ALL.filter(s => s.kind === BY[ans].kind && s.p !== ans && !near.includes(s.p)).map(s => s.p);
+    return shuffle([ans, ...near.slice(0, 2), ...shuffle(same)].slice(0, 4));
+  }
+  const y = SYLLABLES.find(s => s.p === ans);
+  const alt = [];
+  // same final, a confusable initial
+  (BY[y.ini] && BY[y.ini].x || []).forEach(q => { const c = SYLLABLES.find(s => s.ini === q && s.fin === y.fin); if (c) alt.push(c.p); });
+  // same initial, a confusable final
+  (BY[y.fin] && BY[y.fin].x || []).forEach(q => { const c = SYLLABLES.find(s => s.fin === q && s.ini === y.ini); if (c) alt.push(c.p); });
+  shuffle(SYLLABLES.filter(s => s.p !== ans && (s.ini === y.ini || s.fin === y.fin))).forEach(s => alt.push(s.p));
+  shuffle(SYLLABLES.slice()).forEach(s => alt.push(s.p));
+  return shuffle([ans, ...[...new Set(alt)].filter(p => p !== ans).slice(0, 3)]);
+}
+function ask() {
+  const ans = G.qs[G.i];
+  $("gCount").textContent = `Question ${G.i + 1} / ${G.qs.length}`;
+  $("gStreak").textContent = G.streak >= 2 ? `🔥 ${G.streak} in a row` : "";
+  $("gBar").style.width = (G.i / G.qs.length * 100) + "%";
+  $("gQ").textContent = mode === "sound" ? "Tap the spelling you hear" : "Tap the syllable you hear";
+  $("gFb").textContent = ""; $("gFb").className = "g-fb";
+  $("gOpts").innerHTML = options(ans).map(o => `<button type="button" class="opt" data-o="${o}">${o}</button>`).join("");
+  hear();
+}
+function hear() { const a = G.qs[G.i]; $("gSpeaker").classList.remove("ring"); void $("gSpeaker").offsetWidth; $("gSpeaker").classList.add("ring"); mode === "sound" ? playSound(a) : playSyl(a); }
+$("gSpeaker").onclick = hear;
+$("gOpts").addEventListener("click", e => {
+  const b = e.target.closest(".opt"); if (!b || b.disabled) return;
+  const ans = G.qs[G.i], ok = b.dataset.o === ans;
+  $("gOpts").querySelectorAll(".opt").forEach(o => { o.disabled = true; if (o.dataset.o === ans) o.classList.add("right"); });
+  if (ok) {
+    G.right++; G.streak++; G.best = Math.max(G.best, G.streak);
+    $("gFb").className = "g-fb ok"; $("gFb").textContent = ["✓ Yes!", "✓ Nice ear!", "✓ 对！", "✓ Exactly."][Math.floor(Math.random() * 4)];
+  } else {
+    b.classList.add("wrong"); G.streak = 0; G.missed.push({ ans, picked: b.dataset.o });
+    $("gFb").className = "g-fb bad"; $("gFb").innerHTML = `It was <b>${ans}</b>. Listen again: tap 🔊`;
+  }
+  $("gStreak").textContent = G.streak >= 2 ? `🔥 ${G.streak} in a row` : "";
+  setTimeout(() => { G.i++; if (G.i < G.qs.length) ask(); else finish(); }, ok ? 900 : 1700);
+});
+function finish() {
+  $("gBar").style.width = "100%";
+  const n = G.qs.length, r = G.right;
+  $("rScore").textContent = `${r} / ${n} ${r === n ? "🏆" : r >= 8 ? "🎉" : r >= 5 ? "👍" : "💪"}`;
+  $("rText").textContent = r === n ? "Perfect round! Try the other game, or another round." :
+    G.missed.length ? "You mixed these up. Tap to hear them again:" : "";
+  const pairs = []; G.missed.forEach(m => { const k = m.ans + "|" + m.picked; if (!pairs.includes(k)) pairs.push(k); });
+  $("rMix").innerHTML = pairs.slice(0, 6).map(k => { const [a, p] = k.split("|"); return `<button type="button" class="chip" data-a="${a}" data-b="${p}">${a} / ${p} ▶</button>`; }).join("");
+  $("rReview").hidden = !G.missed.length;
+  $("gResult").hidden = false; $("howto").hidden = true;
+  $("gStart").hidden = false; $("gPlay").hidden = true;
+  $("gIntro").textContent = "Ready for another round?";
+}
+$("rMix").addEventListener("click", e => {
+  const b = e.target.closest("[data-a]"); if (!b) return;
+  const f = mode === "sound" ? playSound : playSyl;
+  f(b.dataset.a); setTimeout(() => f(b.dataset.b), 900);
+});
+$("rAgain").onclick = () => startRound(G && G.missed.map(m => m.ans));
+$("rReview").onclick = () => {
+  const first = G.missed[0]; if (!first) return;
+  const p = mode === "sound" ? first.ans : (SYLLABLES.find(s => s.p === first.ans) || {}).ini || "b";
+  select(p, true); try { $("detail").scrollIntoView({ behavior: "smooth", block: "center" }); } catch (e) {}
+};
+
+// ── Email ─────────────────────────────────────────────────────
+$("mailForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const email = $("mailInput").value.trim(), m = $("mailMsg");
+  m.className = "mailmsg";
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { m.textContent = "Please check your email address."; return; }
+  if (!$("mailOk").checked) { m.textContent = "Please tick the box so we can email you."; return; }
+  try {
+    fetch(SHEET_URL, { method: "POST", mode: "no-cors", keepalive: true, headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ email, source: `pinyin | ${known.size}/${ALL.length} known`, timestamp: new Date().toISOString() }) }).catch(() => {});
+    // Google Analytics: tell the Odoo page about the sign-up (no personal data); its <head> listener sends it to GA.
+    try { window.top.postMessage({ mz: "track", ga: { event: "generate_lead", params: { lead_source: "pinyin" } } }, "*"); } catch (e) {}
+  } catch (err) {}
+  m.className = "mailmsg ok"; m.textContent = "You're in! Your first email is on its way.";
+  $("mailForm").querySelector("button").disabled = true;
+});
+
+renderGrid(); renderProgress(); select("b", false);
+</script>
+</body>
+</html>
