@@ -44,6 +44,17 @@ const MASCOTS = {
   // the words map had no illustration: add the orange with a map between the intro and the start panel
   "hsk-words-map": [['    <div class="start">', '    <img class="mascot mapm" src="/img/tools/mz-map.webp" alt="" aria-hidden="true">\n    <div class="start">']],
 };
+// paid PDFs and books are not sold on the new site: take every shop offer out of the tools
+const NO_SHOP = {
+  "quick-hsk-level-test": [['$("rOffers").innerHTML = est.lv >= 2 ? club + shop : start + shop;', '$("rOffers").innerHTML = est.lv >= 2 ? club : start + club;']],
+  "tocfl-vocab-lists-pdf": [
+    ["(l.buy ? '<span class=\"paid\">PDF ' + l.buy.price + '</span>' : '')", "''"],
+    ['(l.buy ? ", paid list" : ", free list")', '(l.buy ? "" : ", free list")'],
+    ["'<a class=\"btn\" href=\"' + l.buy.url + '\" target=\"_blank\" rel=\"noopener\">Get the ' + l.name + ' list · ' + l.buy.price + ' ↗</a>' +\n      '<div class=\"small\">Instant PDF download from our shop. Want to start for free? Novice 1 to Level 4 are free above.</div>'",
+     "'<div class=\"small\">The ' + l.name + ' list is not available as a download. Novice 1 to Level 4 are free above.</div>'"],
+  ],
+};
+const NO_SHOP_CSS = "section.bottom > .shop, section.bottom > .promo, section.bottom > a.book { display:none !important; } section.bottom { grid-template-columns:minmax(0,1fr) !important; }";
 const EXTRA_CSS = {
   // the new illustration already says 准备好了吗?
   "quick-hsk-level-test": ".mascot-wrap .say { display:none !important; } .mascot-wrap { padding-top:0 !important; }",
@@ -137,6 +148,8 @@ function restyle(html, fromWidgets, slug) {
   // no "Free tool · …" line above the titles
   html = html.replace(/<(div|p) class="(?:eyebrow|eb)"[^>]*>\s*(?:Free tool\b|FREE ·|Chinese zodiac ·)[\s\S]*?<\/\1>\s*/g, "");
   for (const [a, b] of MASCOTS[slug] || []) html = html.split(a).join(b);
+  for (const [a, b] of NO_SHOP[slug] || []) { if (!html.includes(a)) throw new Error(`${slug}: shop patch not found`); html = html.split(a).join(b); }
+  html = html.replace(/<\/head>/i, `<style id="mz-noshop">${NO_SHOP_CSS}</style>\n</head>`);
   if (EXTRA_CSS[slug]) html = html.replace(/<\/head>/i, `<style id="mz-tool">${EXTRA_CSS[slug]}</style>\n</head>`);
   for (const [a, b] of Object.entries(COLORS)) html = html.replace(new RegExp(a, "gi"), b);
   html = html.replace(/'Outfit'/g, "'Nunito'").replace(/"Outfit"/g, '"Nunito"').replace(/\bOutfit,/g, "Nunito,")

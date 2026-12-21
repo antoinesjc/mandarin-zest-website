@@ -101,6 +101,7 @@
   }
   @media (prefers-reduced-motion:reduce) { .bar span.b, .detail, .stack img { transition:none; } }
 </style>
+<style id="mz-noshop">section.bottom > .shop, section.bottom > .promo, section.bottom > a.book { display:none !important; } section.bottom { grid-template-columns:minmax(0,1fr) !important; }</style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&family=Nunito:ital,wght@0,400;0,600;0,700;0,800;0,900;1,400&display=swap" rel="stylesheet">
 <style id="mz-brand">
 /* added by the website: brand fonts. Headings and buttons in Montserrat, text in Nunito. */
@@ -246,7 +247,7 @@ document.addEventListener("click", function (e) {
       if (l.band !== last) { last = l.band; html += '<div class="band" style="color:' + COL[l.band][2] + '">' + BANDS[l.band].title + ' <b>' + BANDS[l.band].sub + '</b></div>'; }
       html += '<button type="button" class="row" role="option" data-i="' + i + '" style="--c0:' + COL[l.band][0] + ';--tint:' + COL[l.band][1] + '">' +
         '<span class="lvl"><b>' + l.name + '</b><span class="zh">' + (l.zs || l.zh.split(" · ")[0]) + '</span></span>' +
-        '<span class="bar"><span class="b"></span><span class="t"></span>' + (l.buy ? '<span class="paid">PDF ' + l.buy.price + '</span>' : '') + '</span></button>';
+        '<span class="bar"><span class="b"></span><span class="t"></span>' + '' + '</span></button>';
     });
     list.innerHTML = html;
   }
@@ -258,13 +259,12 @@ document.addEventListener("click", function (e) {
       r.querySelector(".b").style.width = (l[mode] / max * 62) + "%";
       r.querySelector(".t").textContent = (mode === "n" && i ? "+" : "") + fmt(l[mode]);
       r.setAttribute("aria-selected", i === sel ? "true" : "false");
-      r.setAttribute("aria-label", l.name + ": " + fmt(l.n) + " new words, " + fmt(l.t) + " in total" + (l.buy ? ", paid list" : ", free list"));
+      r.setAttribute("aria-label", l.name + ": " + fmt(l.n) + " new words, " + fmt(l.t) + " in total" + (l.buy ? "" : ", free list"));
     });
   }
 
   function action(l) {
-    if (l.buy) return '<a class="btn" href="' + l.buy.url + '" target="_blank" rel="noopener">Get the ' + l.name + ' list · ' + l.buy.price + ' ↗</a>' +
-      '<div class="small">Instant PDF download from our shop. Want to start for free? Novice 1 to Level 4 are free above.</div>';
+    if (l.buy) return '<div class="small">The ' + l.name + ' list is not available as a download. Novice 1 to Level 4 are free above.</div>';
     if (unlocked()) return '<a class="btn dark" href="' + l.file + '" download target="_blank" rel="noopener">Download the ' + l.name + ' PDF ↓</a>';
     return '<form class="gform" data-lvl="' + l.id + '" novalidate>' +
       '<div class="grow"><input type="email" placeholder="Your email" autocomplete="email" aria-label="Your email"><button class="btn" type="submit">Get the PDF ↓</button></div>' +

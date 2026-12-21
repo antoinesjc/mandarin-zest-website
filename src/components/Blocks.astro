@@ -2,7 +2,10 @@
 // Renders an article's blocks. The same block types are edited in /admin.
 import { type Block, anchor, dictUrl, fixLinks, postBySlug, excerpt, postUrl } from "../lib/data";
 interface Props { blocks: Block[] }
-const { blocks } = Astro.props;
+const { blocks: all } = Astro.props;
+// paid PDFs and books are not sold on the new site: never show their banners, even if an old block comes back
+const PAID = /zodiac-workbook|hsk79-pdf|mandarinzest\.com\/shop/;
+const blocks = all.filter((b: any) => !((b.t === "widget" || b.t === "html") && PAID.test(JSON.stringify(b))));
 const APP = "https://app.mandarinzest.com/";
 const esc = (s: string) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 // links to other sites open in a new tab

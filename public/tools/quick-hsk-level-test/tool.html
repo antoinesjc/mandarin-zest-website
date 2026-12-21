@@ -184,6 +184,7 @@
   }
   @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }
 </style>
+<style id="mz-noshop">section.bottom > .shop, section.bottom > .promo, section.bottom > a.book { display:none !important; } section.bottom { grid-template-columns:minmax(0,1fr) !important; }</style>
 <style id="mz-tool">.mascot-wrap .say { display:none !important; } .mascot-wrap { padding-top:0 !important; }</style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&family=Nunito:ital,wght@0,400;0,600;0,700;0,800;0,900;1,400&display=swap" rel="stylesheet">
 <style id="mz-brand">
@@ -632,7 +633,7 @@ function showResult() {
   const start = `<div class="offer start"><div class="t">START HERE</div><h3>Free beginner roadmap &amp; workbook</h3><p>A clear 90-day plan for your first steps, plus a workbook to practise your first characters.</p><a class="btn dark" href="${LINKS.startHere}" target="_blank" rel="noopener">Get them free ↗</a></div>`;
   const shopName = est.lv === 7 ? "Advanced materials" : `${info.name} textbooks &amp; readers`;
   const shop = `<div class="offer shop"><div class="t">MADE FOR YOUR LEVEL</div><h3>${shopName}</h3><p>Everything in our shop for ${est.lv === 7 ? "advanced learners" : info.name}. 10% off your first order with <span class="code">WELCOME01</span>.</p><a class="btn orange" href="${est.lv === 1 ? LINKS.hsk1Bundle : tagUrl}" target="_blank" rel="noopener">${est.lv === 1 ? "See the HSK 1 bundle" : "Shop " + (est.lv === 7 ? "advanced" : info.name)} ↗</a></div>`;
-  $("rOffers").innerHTML = est.lv >= 2 ? club + shop : start + shop;
+  $("rOffers").innerHTML = est.lv >= 2 ? club : start + club;
   $("mailTitle").textContent = `Get study tips for ${info.name} by email`;
   $("mailMsg").textContent = ""; $("mail").reset();
   $("review").classList.remove("on"); $("reviewBtn").textContent = "See my answers";
