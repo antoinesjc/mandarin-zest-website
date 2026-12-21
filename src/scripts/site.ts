@@ -47,3 +47,27 @@ document.querySelectorAll<HTMLElement>(".dd").forEach((dd) => {
   document.addEventListener("click", (e) => { if (!dd.contains(e.target as Node)) { dd.classList.remove("open"); b.setAttribute("aria-expanded", "false"); } });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") { dd.classList.remove("open"); b.setAttribute("aria-expanded", "false"); } });
 });
+
+// leaves drifting in the wind across the dark green town bands, in the open space above and below the content
+{
+  const cols = ["#7cbf55", "#5c9e3e", "#a6d46e", "#ec7a36", "#7cbf55", "#b9e08a", "#5c9e3e", "#f2a65a", "#a6d46e", "#7cbf55", "#ec7a36", "#8fcc60"];
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  document.querySelectorAll<HTMLElement>("[data-leaves]").forEach((band) => {
+    const setW = () => band.style.setProperty("--lw", band.offsetWidth + "px");
+    setW(); addEventListener("resize", setW);
+    const n = band.offsetWidth < 700 ? 8 : 12;
+    for (let i = 0; i < n; i++) {
+      const d = document.createElement("div");
+      d.className = "leaf"; d.setAttribute("aria-hidden", "true");
+      const s = 20 + Math.random() * 14;
+      d.style.width = d.style.height = s + "px";
+      const top = i % 2 ? 2 + Math.random() * 9 : 88 + Math.random() * 8;
+      d.style.top = top + "%";
+      if (still) d.style.left = Math.random() * 95 + "%";
+      d.style.animationDuration = 14 + Math.random() * 10 + "s";
+      d.style.animationDelay = -Math.random() * 22 + "s";
+      d.innerHTML = `<svg viewBox="0 0 24 24" style="animation-duration:${(1.6 + Math.random() * 1.8).toFixed(2)}s"><path d="M3 21C3 11 10 3 21 3c0 11-8 18-18 18z" fill="${cols[i % cols.length]}"/><path d="M4 20L18 6" stroke="#173f17" stroke-opacity=".4" stroke-width="1.3" fill="none"/></svg>`;
+      band.appendChild(d);
+    }
+  });
+}

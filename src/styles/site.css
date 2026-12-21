@@ -154,3 +154,11 @@ a:focus-visible, button:focus-visible, input:focus-visible, summary:focus-visibl
 .c6 { width:150px; top:48%; animation-duration:66s;  animation-delay:-22s; }
 @keyframes drift { from { transform:translateX(-360px); } to { transform:translateX(calc(100vw + 40px)); } }
 @media (max-width:640px) { .c1 { width:150px; } .c3 { width:190px; } .c5 { width:110px; } }
+
+/* leaves drifting in the wind across the dark green town bands ([data-leaves], drawn by site.ts) */
+[data-leaves] > .wrap { position:relative; z-index:2; }
+.leaf { position:absolute; left:-50px; z-index:1; pointer-events:none; opacity:.5; animation:leafdrift linear infinite; }
+.leaf svg { display:block; width:100%; height:100%; animation:leafspin ease-in-out infinite alternate; }
+@keyframes leafdrift { 0% { transform:translate(0,0); } 25% { transform:translate(calc(var(--lw) * .25),18px); } 50% { transform:translate(calc(var(--lw) * .5),-10px); } 75% { transform:translate(calc(var(--lw) * .75),22px); } 100% { transform:translate(calc(var(--lw) + 100px),6px); } }
+@keyframes leafspin { from { transform:rotate(-40deg); } to { transform:rotate(60deg); } }
+@media (prefers-reduced-motion: reduce) { .leaf, .leaf svg { animation:none; } }
