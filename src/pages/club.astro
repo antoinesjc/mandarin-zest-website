@@ -74,10 +74,10 @@ const faq = [
         <div class="call" aria-label="A live Club session on video call">
           <div class="cbar"><span class="live">● LIVE</span><span>Conversation · HSK 2–3</span><span>45:00</span></div>
           <div class="cgrid">
-            <figure class="ct t1"><img src="/img/hosts/vanessa.webp" alt="" /><span class="bub zh">你好！今天聊什么？</span><figcaption>Vanessa · host</figcaption></figure>
-            <figure class="ct t2"><span class="fruit">🥝</span><span class="bub zh">我想说说周末。</span><figcaption>Kiwi</figcaption></figure>
-            <figure class="ct t3"><span class="fruit">🍑</span><span class="bub zh">我也是！</span><figcaption>Peach</figcaption></figure>
-            <figure class="ct t4 me"><span class="fruit">🍊</span><span class="bub zh">我周末去爬山了。</span><figcaption>You</figcaption></figure>
+            <figure class="ct t1"><img src="/img/hosts/vanessa.webp" alt="" /><span class="bub zh"></span><figcaption>Vanessa · host</figcaption></figure>
+            <figure class="ct t2"><span class="fruit">🥝</span><span class="bub zh"></span><figcaption>Kiwi</figcaption></figure>
+            <figure class="ct t3"><span class="fruit">🍑</span><span class="bub zh"></span><figcaption>Peach</figcaption></figure>
+            <figure class="ct t4 me"><span class="fruit">🍊</span><span class="bub zh"></span><figcaption>You</figcaption></figure>
           </div>
         </div>
         <img class="hmascot" src="/img/club/mz-login.webp" alt="" width="289" height="300" />
@@ -203,10 +203,26 @@ const faq = [
     </div>
   </section>
   <script>
-    // the call scene: a different person speaks every 2 seconds
-    const tiles = [...document.querySelectorAll<HTMLElement>(".ct")], order = [0, 1, 0, 3, 2, 3];
+    // the call scene: a short conversation about the weekend, one line every 2.4 seconds, then it starts again
+    const tiles = [...document.querySelectorAll<HTMLElement>(".ct")];
+    const talk: [number, string][] = [
+      [0, "大家好！今天聊周末。"],
+      [0, "你周末做了什么？"],
+      [3, "我去爬山了。"],
+      [0, "真好！累不累？"],
+      [3, "有点儿累，但很开心。"],
+      [1, "我也喜欢爬山！"],
+      [2, "我周末在家看书。"],
+      [0, "大家说得很好！"],
+    ];
     let k = 0;
-    const next = () => { tiles.forEach((t) => t.classList.remove("talk")); tiles[order[k++ % order.length]]?.classList.add("talk"); };
-    next(); if (!matchMedia("(prefers-reduced-motion: reduce)").matches) setInterval(next, 2200);
+    const next = () => {
+      const [i, line] = talk[k++ % talk.length];
+      tiles.forEach((t) => t.classList.remove("talk"));
+      const t = tiles[i]; if (!t) return;
+      t.querySelector(".bub")!.textContent = line;
+      void t.offsetWidth; t.classList.add("talk");
+    };
+    next(); if (!matchMedia("(prefers-reduced-motion: reduce)").matches) setInterval(next, 2400);
   </script>
 </Base>
