@@ -8,8 +8,8 @@
 .znow { background:#fde6d6; border-color:#f6c9a8; color:#8a3a12; }
 .zart { position:relative; display:grid; place-items:center; min-height:420px; }
 .zart::before { content:""; position:absolute; width:400px; height:400px; border-radius:50%; background:radial-gradient(circle, #fde6d6 0, #fbe3d6 60%, rgba(251,227,214,0) 70%); }
-.zbig { position:absolute; font-size:330px; line-height:1; color:rgba(236,122,54,.12); font-weight:700; }
-.zart img { position:relative; width:360px; height:auto; animation:zbob 5s ease-in-out infinite; }
+.zbig { position:absolute; font-size:330px; line-height:1; color:rgba(236,122,54,.22); font-weight:700; transform:translate(-40px,-30px); }
+.zart img { position:relative; width:210px; height:auto; animation:zbob 5s ease-in-out infinite; transform-origin:bottom center; translate:90px 95px; }
 @keyframes zbob { 50% { transform:translateY(-10px) rotate(-1.5deg); } }
 
 .zfacts { margin-top:-20px; position:relative; z-index:2; }
@@ -42,5 +42,5 @@
 .za.me { border:2.5px solid var(--or); background:#fff7f1; }
 .za.cur::after { content:"This year"; position:absolute; top:-9px; right:8px; background:var(--green); color:#fff; font:800 10.5px 'Montserrat',sans-serif; padding:2px 8px; border-radius:99px; }
 
-@media (max-width:900px) { .zh-in { grid-template-columns:1fr; } .zart { min-height:300px; order:-1; } .zart::before { width:280px; height:280px; } .zbig { font-size:230px; } .zart img { width:250px; } .zgrid { grid-template-columns:1fr 1fr; } .zrow { grid-template-columns:repeat(4,1fr); } }
+@media (max-width:900px) { .zh-in { grid-template-columns:1fr; } .zart { min-height:300px; order:-1; } .zart::before { width:280px; height:280px; } .zbig { font-size:230px; transform:translate(-30px,-20px); } .zart img { width:150px; translate:65px 70px; } .zgrid { grid-template-columns:1fr 1fr; } .zrow { grid-template-columns:repeat(4,1fr); } }
 @media (max-width:560px) { .zgrid { grid-template-columns:1fr; } .zrow { grid-template-columns:repeat(3,1fr); } .zfacts { margin-top:0; } }
