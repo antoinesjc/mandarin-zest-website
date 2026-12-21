@@ -14,6 +14,12 @@ const SB_URL = import.meta.env.PUBLIC_SUPABASE_URL || "https://eypehvhcqzhwssydv
 const SB_KEY = import.meta.env.PUBLIC_SUPABASE_KEY || "sb_publishable_sFnX5WLyN96IvLDDRY96mw_6dJaG6BG";
 const APP = "https://app.mandarinzest.com/";
 const links = [["The app", L.appPage, "app"], ["The Club", L.club, "club"], ["Bootcamps", L.bootcamps, "boot"], ["Blog", L.blog, "blog"], ["About", L.about, "about"]];
+const SOCIAL: [string, string, string][] = [
+  ["Instagram", "https://www.instagram.com/chinese_mandarin_zest/", "M12 2.2c3.2 0 3.6 0 4.8.1 1.2.1 1.8.3 2.2.4.6.2 1 .5 1.4.9.4.4.7.8.9 1.4.2.4.4 1 .4 2.2.1 1.3.1 1.6.1 4.8s0 3.6-.1 4.8c-.1 1.2-.3 1.8-.4 2.2-.2.6-.5 1-.9 1.4-.4.4-.8.7-1.4.9-.4.2-1 .4-2.2.4-1.3.1-1.6.1-4.8.1s-3.6 0-4.8-.1c-1.2-.1-1.8-.3-2.2-.4-.6-.2-1-.5-1.4-.9-.4-.4-.7-.8-.9-1.4-.2-.4-.4-1-.4-2.2C2.2 15.6 2.2 15.2 2.2 12s0-3.6.1-4.8c.1-1.2.3-1.8.4-2.2.2-.6.5-1 .9-1.4.4-.4.8-.7 1.4-.9.4-.2 1-.4 2.2-.4C8.4 2.2 8.8 2.2 12 2.2zm0 1.8c-3.1 0-3.5 0-4.7.1-1.1.1-1.7.2-2.1.4-.5.2-.9.4-1.2.8-.4.4-.6.7-.8 1.2-.2.4-.3 1-.4 2.1C2.7 9 2.7 9.4 2.7 12s0 3 .1 4.2c.1 1.1.2 1.7.4 2.1.2.5.4.9.8 1.2.4.4.7.6 1.2.8.4.2 1 .3 2.1.4 1.2.1 1.6.1 4.7.1s3.5 0 4.7-.1c1.1-.1 1.7-.2 2.1-.4.5-.2.9-.4 1.2-.8.4-.4.6-.7.8-1.2.2-.4.3-1 .4-2.1.1-1.2.1-1.6.1-4.2s0-3-.1-4.2c-.1-1.1-.2-1.7-.4-2.1-.2-.5-.4-.9-.8-1.2-.4-.4-.7-.6-1.2-.8-.4-.2-1-.3-2.1-.4C15.5 4 15.1 4 12 4zm0 3.1a4.9 4.9 0 1 1 0 9.8 4.9 4.9 0 0 1 0-9.8zm0 8.1a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4zm6.2-8.3a1.15 1.15 0 1 1-2.3 0 1.15 1.15 0 0 1 2.3 0z"],
+  ["YouTube", "https://www.youtube.com/@ChineseMandarinZest", "M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31.3 31.3 0 0 0 0 12a31.3 31.3 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31.3 31.3 0 0 0 24 12a31.3 31.3 0 0 0-.5-5.8zM9.6 15.6V8.4l6.3 3.6-6.3 3.6z"],
+  ["Substack", "https://chinesemandarinzest.substack.com/", "M22.5 5.4H1.5V2.6h21v2.8zM1.5 8.1v2.8h21V8.1h-21zm0 5.5V24L12 18.1 22.5 24V13.6h-21z"],
+  ["LinkedIn", "https://www.linkedin.com/company/mandarin-zest/", "M20.4 20.5h-3.6v-5.6c0-1.3 0-3-1.8-3s-2.1 1.4-2.1 2.9v5.7H9.3V9h3.4v1.6h.1c.5-.9 1.6-1.8 3.4-1.8 3.6 0 4.3 2.4 4.3 5.5v6.2zM5.3 7.4a2.1 2.1 0 1 1 0-4.2 2.1 2.1 0 0 1 0 4.2zM7.1 20.5H3.6V9h3.5v11.5zM22.2 0H1.8C.8 0 0 .8 0 1.7v20.6c0 .9.8 1.7 1.8 1.7h20.4c1 0 1.8-.8 1.8-1.7V1.7C24 .8 23.2 0 22.2 0z"],
+];
 ---
 <!doctype html>
 <html lang="en">
@@ -78,10 +84,12 @@ const links = [["The app", L.appPage, "app"], ["The Club", L.club, "club"], ["Bo
       <div class="wrap">
         <div class="cols">
           <div><img src="/img/logo-white.png" alt="Mandarin Zest" width="640" height="102" style="height:40px;width:auto" />
-            <p style="margin:12px 0 0;max-width:340px">Learn Mandarin with real conversations, graded readers and a friendly community. Made by learners, for learners.</p></div>
-          <div><h4>Learn</h4><a href={APP} target="_blank" rel="noopener">The app</a><a href={L.club} {...ext(L.club)}>The Club</a><a href={L.bootcamps} {...ext(L.bootcamps)}>Bootcamps</a><a href={L.classes} {...ext(L.classes)}>1-on-1 classes</a><a href="/blog">Blog</a></div>
+            <p style="margin:12px 0 0;max-width:340px">Learn Mandarin with real conversations, graded readers and a friendly community. Made by learners, for learners.</p>
+            <div class="socrow">{SOCIAL.map(([n, h, d]) => <a href={h} target="_blank" rel="noopener" aria-label={n} title={n}><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d={d} fill="currentColor" /></svg></a>)}</div></div>
+          <div><h4>Learn</h4><a href={APP} target="_blank" rel="noopener">The app</a><a href={L.club} {...ext(L.club)}>The Club</a><a href={L.bootcamps} {...ext(L.bootcamps)}>Bootcamps</a><a href="/blog">Blog</a></div>
           <div><h4>Free resources</h4><a href={L.dictionary} target="_blank" rel="noopener">Dictionary</a>{TOOLS.slice(0, 2).map(([t, h]) => <a href={h} {...ext(h)}>{t}</a>)}<a href="/blog/category/free-resources">Free PDFs</a></div>
-          <div><h4>Follow</h4><a href="https://www.instagram.com/chinese_mandarin_zest/" target="_blank" rel="noopener">Instagram</a><a href="https://chinesemandarinzest.substack.com/" target="_blank" rel="noopener">Substack</a><a href="https://www.linkedin.com/company/mandarin-zest/" target="_blank" rel="noopener">LinkedIn</a><a href={L.about} {...ext(L.about)}>About us</a><a href="mailto:contact@mandarinzest.com">contact@mandarinzest.com</a></div>
+          <div><h4>Follow us</h4>{SOCIAL.map(([n, h, d]) => <a class="soc" href={h} target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d={d} fill="currentColor" /></svg>{n}</a>)}</div>
+          <div><h4>Mandarin Zest</h4><a href={L.about} {...ext(L.about)}>About us</a><a href="mailto:contact@mandarinzest.com">contact@mandarinzest.com</a></div>
         </div>
         <p class="small">© {new Date().getFullYear()} Mandarin Zest 中文皮</p>
       </div>
