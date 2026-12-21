@@ -1,0 +1,6 @@
+---
+// A looping, silent screen recording of the app (public/video/app/<name>.mp4), with its poster.
+// Loads and plays only while on screen (see the script in pages/app.astro).
+const { name, label, cls = "" } = Astro.props;
+---
+<video class={"clip " + cls} data-src={`/video/app/${name}.mp4`} poster={`/video/app/${name}.webp`} muted loop playsinline preload="none" width="584" height="1264" aria-label={label}></video>

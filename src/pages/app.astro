@@ -1,54 +1,37 @@
 ---
-// The app page (was /mandarin-zest-app on Odoo, which now redirects here). About the Self-Study side of the app only:
-// the Club and its live sessions get one short section at the end, with a link to the Club page.
-// The screens are real screenshots of the app (club-app repo), taken with sample learning data.
+// The app page (was /mandarin-zest-app on Odoo, which now redirects here). About the Self-Study side of the app:
+// the Club and its live sessions only get one short section at the end, with a link to the Club page.
+// The screens and clips are real recordings of the app (club-app repo) with sample learning data.
 import Base from "../layouts/Base.astro";
+import Clip from "../components/Clip.astro";
 import { L } from "../lib/links";
 import "../styles/app.css";
 
 const S = (n: string) => `/img/app/screens/${n}.webp`;
-const core = [
-  {
-    id: "university", icon: "uni-hall", name: "Great Chinese University", zh: "中文大学",
-    title: "Our HSK textbooks, lesson by lesson",
-    text: "The New HSK 1 to 4 textbooks we write ourselves, inside the app: dialogues with recordings, vocabulary, pronunciation, grammar, characters and exercises in every unit. Prefer something shorter? Follow the learning path instead, in mini lessons of about 3 minutes.",
-    points: ["New HSK 1, 2, 3 and 4 textbooks, plus Business Chinese", "Learning paths of short mini lessons for each level", "Tap any word in a dialogue to see its meaning"],
-    shots: [["u-hsk1-u1", "An HSK 1 textbook lesson: the opening dialogue with pinyin and English"], ["u-hall", "The University's courses: learning paths and textbooks for HSK 1 to 4"]],
-  },
-  {
-    id: "pagoda", icon: "uni-pagoda", name: "Grammar Pagoda", zh: "语法塔",
-    title: "Every HSK grammar point, explained simply",
-    text: "287 grammar points, from HSK 1 to 6 and beyond, each one with its sentence pattern, a clear explanation and examples. Tick the ones you know, bookmark the tricky ones and review them like flashcards.",
-    points: ["Sentence patterns drawn out block by block", "Grouped by HSK level, with your progress", "A review mode for the points you're learning"],
-    shots: [["p-point", "A grammar point in the Grammar Pagoda: the 得 degree complement with its patterns"], ["p-hsk2", "The HSK 2 grammar points, ticked as known or still to learn"]],
-  },
-  {
-    id: "gong", icon: "uni-gong", name: "Pronunciation Gong", zh: "发音锣",
-    title: "Get the sounds and tones right from day one",
-    text: "Every sound of Chinese with its recording, in pinyin or in zhuyin (bopomofo). Learn them in short lessons, drill them with sound flashcards, then test your ear.",
-    points: ["Pinyin and zhuyin, with real recordings", "Mini lessons from the four tones to full syllables", "Listening tests for sounds and syllables"],
-    shots: [["g-sel", "A Pronunciation Gong lesson on the four tones: mā, má, mǎ, mà"], ["g-gong", "The Pronunciation Gong: mini lessons, sound flashcards and listening tests"]],
-  },
-];
 const practise = [
-  { icon: "house", name: "Flashcard Center", title: "Smart flashcards", text: "Words come back right before you'd forget them. Rate each card Again, Hard, Good or Easy, and listen to every word.", shot: "c-answer", alt: "A flashcard showing 作者 zuòzhě, author, with the Again, Hard, Good and Easy buttons" },
-  { icon: "temple", name: "HSK Temple", title: "Every New HSK word", text: "All 11,000 words from HSK 1 to 7–9, level by level. See which ones you know and add a whole level to your flashcards.", shot: "temple", alt: "The HSK Temple with the HSK 1 words, all learned" },
-  { icon: "library", name: "Library", title: "Graded readers", text: "Stories from HSK 1 to 6, written and illustrated by us. Turn pinyin on or off and tap any word for its meaning.", shot: "l-read-py", alt: "A chapter of The Bubble Tea Shop graded reader with pinyin above the characters" },
-  { icon: "callig", name: "Calligraphy School", title: "Write characters", text: "About 9,500 characters with their stroke order. Watch each stroke, then write it yourself with your finger or mouse.", shot: "k-play", alt: "The stroke order of 学 being drawn, stroke 4 of 8" },
-  { icon: "arcade", name: "Arcade", title: "Learn by playing", text: "Character Clash, Mahjong with China or Taiwan rules, Around the World, the Taipei Stamp Book and more.", shot: "a-mahjong", alt: "Mahjong in the Arcade: choose China-style or Taiwan-style rules" },
-  { icon: "post", name: "Post Office", title: "Letters in Chinese", text: "Write short letters to other learners and to our hosts, and get letters back. Real writing practice with real people.", shot: "o-post", alt: "The Post Office inbox with a new letter written in Chinese" },
+  { icon: "house", name: "Flashcard Center", title: "Smart flashcards", text: "Words come back right before you'd forget them. Rate each card Again, Hard, Good or Easy, and listen to every word.", clip: "flashcards", alt: "Reviewing HSK 4 flashcards in the app" },
+  { icon: "temple", name: "HSK Temple", title: "Every New HSK word", text: "All 11,000 words from HSK 1 to 7–9, level by level, coloured by how well you know them. Add a whole level to your flashcards in one tap.", clip: "temple", alt: "Switching levels in the HSK Temple" },
+  { icon: "library", name: "Library", title: "Graded readers", text: "Stories from HSK 1 to 6, written and illustrated by us. Turn pinyin on or off and tap any word for its meaning.", clip: "library", alt: "Opening a graded reader, turning on pinyin and tapping a word" },
+  { icon: "callig", name: "Calligraphy School", title: "Write characters", text: "About 9,500 characters with their stroke order. Watch each stroke, then write it yourself with your finger or mouse.", clip: "callig", alt: "The stroke order of 学 being drawn" },
+  { icon: "arcade", name: "Arcade", title: "Learn by playing", text: "Beat ink monsters in Character Clash, play Mahjong with China or Taiwan rules, collect stamps around Taipei, and more.", clip: "arcade", alt: "Playing a level of Character Clash" },
+];
+const added = [
+  ["arcade", "Mahjong", "China-style or Taiwan-style rules, against friendly bots"],
+  ["arcade", "The Taipei Stamp Book", "A new Arcade game around Taipei"],
+  ["library", "Mandarin Zest Magazine", "Our latest articles, in the Library"],
+  ["uni-hall", "New HSK 4 textbook", "With HSK 5 and 6 on the way"],
 ];
 const more = [
-  ["tree-5", "Streak tree", "Grows a little every day you learn"],
-  ["gallery", "Sticker gallery", "Stickers to collect and wear"],
-  ["fruit-orange", "XP and fruit avatars", "18 levels, each unlocks a new fruit"],
-  ["house", "Your own house", "Decorate it, adopt a pet"],
-  ["sign-forest", "Magical Forest", "See who's studying today"],
-  ["noticeboard", "Notice board", "Celebrate everyone's wins"],
+  ["/img/app/zt-tree-5.png", "Streak tree", "Grows a little every day you learn"],
+  ["/img/app/zt-gallery.png", "Sticker gallery", "Stickers to collect and wear"],
+  ["/img/app/zt-fruit-orange.png", "XP and fruit avatars", "18 levels, each unlocks a new fruit"],
+  ["/img/app/zt-house.png", "Your own house", "Decorate it, adopt a pet"],
+  ["/img/app/zt-noticeboard.png", "Notice board", "Celebrate everyone's wins"],
+  ["/img/home/library.png", "A dictionary everywhere", "One tap away on every screen"],
 ];
 ---
-<Base title="Chinese Learning App for HSK: Textbooks, Grammar, Flashcards & Readers | Mandarin Zest"
-  description="Learn Chinese with our HSK 1 to 4 textbooks, 287 grammar points, pronunciation lessons, smart flashcards, graded readers, character writing and games. Simplified or traditional, pinyin or zhuyin. Try it free for 7 days."
+<Base title="Chinese Learning App for HSK: Textbooks, Mini Lessons, Grammar, Flashcards & Readers | Mandarin Zest"
+  description="Learn Chinese with our HSK textbooks and mini lessons, 287 grammar points, smart flashcards, graded readers, character writing, games and a friendly community. Simplified or traditional, pinyin or zhuyin. 7 days free, no card needed."
   path="/app" nav="app"
   jsonld={[{ "@context": "https://schema.org", "@type": "SoftwareApplication", name: "Mandarin Zest", applicationCategory: "EducationalApplication", operatingSystem: "Web, iOS, Android", url: "https://app.mandarinzest.com/",
     offers: [{ "@type": "Offer", name: "Self-Study monthly", price: "10", priceCurrency: "USD" }, { "@type": "Offer", name: "Self-Study yearly", price: "99", priceCurrency: "USD" }] }]}>
@@ -58,7 +41,7 @@ const more = [
     <div class="wrap ahero-in">
       <div class="ahero-txt">
         <h1>Learn Chinese <em>from your first word to HSK 6</em>, in one app</h1>
-        <p class="lead">Our HSK textbooks, every grammar point, pronunciation lessons, flashcards, graded readers, character writing and games, all in one little pixel town. Made by advanced learners and native teachers from China and Taiwan.</p>
+        <p class="lead">Our HSK textbooks and mini lessons, every grammar point, flashcards, graded readers, character writing, games and a friendly community, all in one little pixel town. Made by advanced learners and native teachers from China and Taiwan.</p>
         <ul class="supports" aria-label="The app supports">
           <li><b class="zh">简体 · 繁體</b><span>Simplified or traditional</span></li>
           <li><b>pīnyīn · <span class="zh">ㄅㄆㄇ</span></b><span>Pinyin or zhuyin (bopomofo)</span></li>
@@ -66,11 +49,11 @@ const more = [
           <li><b>📱 💻</b><span>Phone and computer</span></li>
         </ul>
         <div class="ctas"><a class="btn big" href={L.app} target="_blank" rel="noopener">Start your 7-day free trial</a></div>
-        <p class="note">No card needed. Then US$10 a month, or US$99 a year.</p>
+        <ul class="nocard"><li>No card needed</li><li>No commitment</li><li>Cancel anytime</li></ul>
       </div>
       <div class="ahero-art">
         <div class="blob" aria-hidden="true"></div>
-        <figure class="phone p-back"><img src={S("u-hsk1-u1")} alt="An HSK 1 textbook lesson in the app" width="585" height="1266" /></figure>
+        <figure class="phone p-back"><Clip name="minilesson" label="A mini lesson in the app: picking the meaning of 家, then writing it" /></figure>
         <figure class="phone p-front"><img src={S("town")} alt="Zest Town, the app's home screen: the University, Flashcards, the HSK Temple and your house" width="585" height="1266" /></figure>
         <img class="hmascot" src="/img/app/mascot-phone-sit.webp" alt="" width="214" height="368" />
       </div>
@@ -82,21 +65,45 @@ const more = [
     <div class="wrap">
       <p class="eyebrow">The core lessons</p>
       <h2 class="h left">Preparing for the HSK? Start at the University</h2>
-      <p class="sub left">Three buildings at the top of Zest Town hold the lessons: our textbooks, the grammar and the pronunciation. Everything follows the New HSK 3.0.</p>
-      {core.map((c, i) => (
-        <article class={"crow" + (i % 2 ? " flip" : "")} id={c.id}>
-          <div class="ctxt">
-            <p class="bld"><img class="px" src={`/img/home/${c.icon}.png`} alt="" />{c.name} <span class="zh">{c.zh}</span></p>
-            <h3>{c.title}</h3>
-            <p>{c.text}</p>
-            <ul class="ticks">{c.points.map((p) => <li>{p}</li>)}</ul>
-          </div>
-          <div class="cshots">
-            <figure class="phone"><img src={S(c.shots[0][0])} alt={c.shots[0][1]} width="585" height="1266" loading="lazy" /></figure>
-            <figure class="phone small"><img src={S(c.shots[1][0])} alt={c.shots[1][1]} width="585" height="1266" loading="lazy" /></figure>
-          </div>
-        </article>
-      ))}
+      <p class="sub left">At the top of Zest Town, the University holds the lessons that take you from level to level, all based on the New HSK 3.0.</p>
+
+      <article class="crow" id="university">
+        <div class="ctxt">
+          <p class="bld"><img class="px" src="/img/home/uni-hall.png" alt="" />Great Chinese University <span class="zh">中文大学</span></p>
+          <h3>Our HSK textbooks, lesson by lesson</h3>
+          <p>The New HSK textbooks we write ourselves, inside the app: dialogues with recordings, vocabulary, grammar, characters and exercises in every unit. Tap any word in a dialogue to see what it means.</p>
+          <ul class="ticks">
+            <li>New HSK 1, 2, 3 and 4 textbooks, plus Business Chinese</li>
+            <li><b>HSK 5 and HSK 6 textbooks on the way</b></li>
+            <li>The pinyin and zhuyin basics before you start</li>
+          </ul>
+        </div>
+        <div class="cshots"><figure class="phone"><Clip name="textbook" label="An HSK 1 textbook lesson: the opening dialogue, tapping a word for its meaning" /></figure></div>
+      </article>
+
+      <article class="crow flip" id="mini">
+        <div class="ctxt">
+          <p class="bld"><img class="px" src="/img/home/uni-hall.png" alt="" />Mini lessons <span class="zh">学习路线</span></p>
+          <h3>Short on time? Learn in 3-minute mini lessons</h3>
+          <p>The learning path turns each HSK level into bite-sized lessons: pick the meaning, listen, write the character, move on. Each lesson unlocks the next one, so you always know what to do today.</p>
+          <ul class="ticks">
+            <li>Hundreds of mini lessons for HSK 1, 2, 3 and 4</li>
+            <li>Vocabulary, listening, characters and grammar mixed together</li>
+            <li>Every new word goes straight into your flashcards</li>
+          </ul>
+        </div>
+        <div class="cshots"><figure class="phone"><Clip name="minilesson" label="A mini lesson: answering four questions, then watching 家 being written" /></figure></div>
+      </article>
+
+      <article class="crow" id="pagoda">
+        <div class="ctxt">
+          <p class="bld"><img class="px" src="/img/home/uni-pagoda.png" alt="" />Grammar Pagoda <span class="zh">语法塔</span></p>
+          <h3>Every HSK grammar point, explained simply</h3>
+          <p>287 grammar points from HSK 1 to 6, each one with its sentence pattern, a clear explanation and examples. Tick the ones you know, bookmark the tricky ones and review them like flashcards.</p>
+          <ul class="ticks"><li>Sentence patterns drawn out block by block</li><li>Grouped by HSK level, with your progress</li><li>A review mode for the points you're learning</li></ul>
+        </div>
+        <div class="cshots"><figure class="phone"><Clip name="grammar" label="Opening the 得 degree complement in the Grammar Pagoda and reading its examples" /></figure></div>
+      </article>
     </div>
   </section>
 
@@ -108,7 +115,7 @@ const more = [
       <div class="tiles">
         {practise.map((t) => (
           <article class="tile">
-            <div class="tshot"><img src={S(t.shot)} alt={t.alt} width="585" height="1266" loading="lazy" /></div>
+            <div class="tshot"><div class="tphone"><Clip name={t.clip} label={t.alt} /></div></div>
             <div class="tt">
               <p class="bld"><img class="px" src={`/img/home/${t.icon}.png`} alt="" />{t.name}</p>
               <h3>{t.title}</h3>
@@ -123,7 +130,7 @@ const more = [
   <!-- 4. your day in Zest Town -->
   <section class="town">
     <div class="wrap town-in">
-      <figure class="phone"><img src={S("dash")} alt="The app's dashboard: a 35-day streak, the dictionary and today's 15-minute plan" width="585" height="1266" loading="lazy" /></figure>
+      <figure class="phone"><Clip name="dash" label="The app's dashboard: a 35-day streak, the dictionary, today's plan and your progress" /></figure>
       <div class="town-txt">
         <p class="eyebrow light">Zest Town</p>
         <h2>A few minutes a day, already planned for you</h2>
@@ -138,7 +145,35 @@ const more = [
     </div>
   </section>
 
-  <!-- 5. your Chinese, your way -->
+  <!-- 5. community -->
+  <section class="sec comm">
+    <div class="wrap">
+      <p class="eyebrow center">You're not learning alone</p>
+      <h2 class="h">A town full of learners</h2>
+      <p class="sub">Learners from all over the world study in Zest Town every day. Say hi, cheer each other on, and make friends who write back.</p>
+      <div class="commgrid">
+        <article class="cc">
+          <div class="ccshot"><div class="tphone"><Clip name="forest" label="The Magical Forest: fruits of the learners online, and a message from Mango" /></div></div>
+          <div class="tt"><p class="bld"><img class="px" src="/img/app/zt-sign-forest.png" alt="" />Magical Forest</p><h3>See who's studying right now</h3>
+            <p>Everyone who opened the app in the last hour hangs out in the forest as their fruit. Tap one to see their streak, read their message, or write to them.</p></div>
+        </article>
+        <article class="cc">
+          <div class="ccshot hb" aria-hidden="true">
+            <div class="hbcard"><span class="hbfrom">From Mango</span><span class="hbenv"><b class="zh">福</b></span><span class="hbxp">+30 XP</span><span class="hbmsg zh">加油！你可以的！</span></div>
+          </div>
+          <div class="tt"><p class="bld"><span class="hbico" aria-hidden="true">🧧</span>Hongbao <span class="tag">Club</span></p><h3>Cheer a friend up with a hongbao</h3>
+            <p>A red envelope with bonus XP, for a friend who's been working hard or needs a little push. They'll know it's from you.</p></div>
+        </article>
+        <article class="cc">
+          <div class="ccshot"><div class="tphone"><Clip name="post" label="Writing a letter in Chinese to Mango in the Post Office" /></div></div>
+          <div class="tt"><p class="bld"><img class="px" src="/img/home/post.png" alt="" />Post Office</p><h3>Letters to friends, or to complete strangers</h3>
+            <p>Write short letters in Chinese to people you know, or pick someone new by country and level. Real writing practice, with real people who write back.</p></div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. your Chinese, your way -->
   <section class="sec">
     <div class="wrap">
       <h2 class="h">Your Chinese, your way</h2>
@@ -151,28 +186,45 @@ const more = [
     </div>
   </section>
 
-  <!-- 6. and more -->
+  <!-- 7. always growing -->
   <section class="sec">
     <div class="wrap">
-      <h2 class="h">And many more little things</h2>
-      <div class="more">
-        {more.map(([i, t, d]) => <div class="mi"><img class="px" src={`/img/app/zt-${i}.png`} alt="" loading="lazy" /><span><b>{t}</b>{d}</span></div>)}
+      <div class="growing">
+        <div class="gtxt">
+          <p class="eyebrow">Always growing</p>
+          <h2>New things in Zest Town all the time</h2>
+          <p>We're a small team of learners and teachers, and we keep building: new books, new lessons, new games, new features. Many of them start as an idea from our community, so tell us what you'd like next. We read everything.</p>
+        </div>
+        <div class="glist">
+          <p class="gk">Recently added</p>
+          {added.map(([i, t, d]) => <div class="gi"><img class="px" src={`/img/home/${i}.png`} alt="" loading="lazy" /><span><b>{t}</b>{d}</span></div>)}
+        </div>
       </div>
     </div>
   </section>
 
-  <!-- 7. price -->
+  <!-- 8. and more -->
+  <section class="sec">
+    <div class="wrap">
+      <h2 class="h">And many more little things</h2>
+      <div class="more">
+        {more.map(([i, t, d]) => <div class="mi"><img class="px" src={i} alt="" loading="lazy" /><span><b>{t}</b>{d}</span></div>)}
+      </div>
+    </div>
+  </section>
+
+  <!-- 9. price -->
   <section class="sec" id="price">
     <div class="wrap">
       <div class="price">
         <img class="pmascot" src="/img/app/mascot-phone-learn.webp" alt="" width="246" height="361" loading="lazy" />
         <div class="ptxt">
           <p class="eyebrow">Self-Study plan</p>
-          <h2>The whole app, for less than a coffee a week</h2>
+          <h2>Try everything free for 7 days</h2>
           <ul class="ticks">
-            <li>Every building in Zest Town, every book and every course</li>
-            <li>New books, lessons and games as we add them</li>
-            <li>Cancel anytime</li>
+            <li><b>No card needed</b> to start your trial</li>
+            <li><b>No commitment:</b> if you don't pick a plan, the trial simply ends</li>
+            <li>Every building, book and course in Zest Town, plus everything new we add</li>
           </ul>
         </div>
         <div class="pbox">
@@ -180,13 +232,13 @@ const more = [
           <p class="pamt"><b>US$10</b>/month</p>
           <p class="pyr">or <b>US$99 a year</b> (2 months free)</p>
           <a class="btn big" href={L.app} target="_blank" rel="noopener">Start your free trial</a>
-          <small>No card needed to start</small>
+          <small>No card · no commitment · cancel anytime</small>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- 8. the Club, briefly -->
+  <!-- 10. the Club, briefly -->
   <section class="sec">
     <div class="wrap">
       <a class="clubteaser" href={L.club} target="_blank" rel="noopener">
@@ -200,4 +252,14 @@ const more = [
       </a>
     </div>
   </section>
+
+  <script>
+    // Clips load and play only while they're on screen (saves data on phones); still image if the visitor prefers less motion.
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const io = new IntersectionObserver((es) => es.forEach((e) => {
+      const v = e.target as HTMLVideoElement;
+      if (e.isIntersecting) { if (!v.src) v.src = v.dataset.src!; if (!still) v.play().catch(() => {}); } else v.pause();
+    }), { rootMargin: "200px 0px" });
+    document.querySelectorAll<HTMLVideoElement>("video.clip").forEach((v) => io.observe(v));
+  </script>
 </Base>
