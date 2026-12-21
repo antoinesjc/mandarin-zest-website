@@ -1,0 +1,90 @@
+---
+// The bootcamps overview (same address as on Odoo: /bootcamps). Cards come from site_bootcamps, edited in /admin#bootcamps.
+import Base from "../../layouts/Base.astro";
+import fs from "node:fs";
+import { tags, cardPrice, upcoming, type Bootcamp } from "../../lib/bootcamp";
+import { FAQ } from "../../lib/bootcamp-faq";
+import "../../styles/app.css";
+import "../../styles/bootcamps.css";
+
+const all: Bootcamp[] = JSON.parse(fs.readFileSync("data/build/site-bootcamps.json", "utf8"));
+const list = upcoming(all);
+const facts = [
+  ["Small groups", "6 people at most, so everyone speaks in every session. A cohort runs from 3 participants."],
+  ["Experienced teachers", "Native teachers from China and Taiwan who know where learners get stuck."],
+  ["15-day refund window", "Change of plans? Full refund up to 15 days before the start, 50% from 7 to 14 days."],
+  ["Club price", "Club members hear about new bootcamps first and get the lowest price."],
+];
+---
+<Base title="Chinese Bootcamps: Short Live Online Mandarin Courses in Small Groups | Mandarin Zest"
+  description="Short, focused Mandarin courses with live teachers and a group of 6 at most: complete beginners, HSK 1, Taiwanese Mandarin and more. See dates and prices."
+  path="/bootcamps" nav="boot"
+  jsonld={[{ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: FAQ.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) }]}>
+  <section class="ahero bthero">
+    <div class="clouds" aria-hidden="true">
+      <img class="cl c1" src="/img/home/cloud1.webp" alt="" /><img class="cl c2" src="/img/home/cloud3.webp" alt="" /><img class="cl c3" src="/img/home/cloud2.webp" alt="" />
+      <img class="cl c4" src="/img/home/cloud1.webp" alt="" /><img class="cl c5" src="/img/home/cloud2.webp" alt="" /><img class="cl c6" src="/img/home/cloud3.webp" alt="" />
+    </div>
+    <div class="wrap bt-in">
+      <div>
+        <p class="eyebrow">Mandarin Zest bootcamps</p>
+        <h1>Make a real jump in a few weeks, <em>not a few years.</em></h1>
+        <p class="lead">Short, focused courses with live teachers and a small group of motivated learners. Pick one skill, work on it hard, and come out speaking differently.</p>
+        <ul class="chips"><li>Small groups</li><li>Live, experienced teachers</li><li>Certificate of completion</li></ul>
+        <a class="btn big" href="#upcoming">See the bootcamps</a>
+      </div>
+      <img class="btm" src="/img/club/mz-notes.webp" alt="" width="284" height="305" />
+    </div>
+  </section>
+
+  <section class="sec" id="upcoming">
+    <div class="wrap">
+      <h2 class="h">Upcoming bootcamps</h2>
+      <div class="bcards">
+        {list.map((b) => (
+          <a class="bcard" href={`/bootcamps/${b.slug}`}>
+            <span class="bimg">{b.image && <img src={b.image} alt="" width="700" height="420" loading="lazy" />}</span>
+            <span class="bbody">
+              <span class="btags" data-bc={b.slug} data-f="tags" set:html={tags(b)} />
+              <b class="bt">{b.title}</b>
+              <span class="bs">{b.summary}</span>
+              <span class="bmeta">
+                <span><i>📅</i><span data-bc={b.slug} data-f="dates">{b.dates_label || "Dates to be announced"}</span></span>
+                <span><i>🎯</i><span data-bc={b.slug} data-f="level">{b.level}</span></span>
+                <span><i>💻</i><span data-bc={b.slug} data-f="format">{b.format}</span></span>
+              </span>
+              <span class="bfoot"><span data-bc={b.slug} data-f="cardprice" set:html={cardPrice(b)} /><em>See the bootcamp →</em></span>
+            </span>
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="wrap">
+      <div class="facts">{facts.map(([t, d]) => <div class="fact"><b>{t}</b><p>{d}</p></div>)}</div>
+      <p class="fine">Club member? <a href="/club">See what the Club includes</a>.</p>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="wrap wlbox">
+      <img src="/img/club/mz-hand.webp" alt="" width="263" height="312" loading="lazy" />
+      <div>
+        <h2 class="h left">Don't miss the next cohort</h2>
+        <p class="sub left">Get new bootcamp dates, teachers and early bird prices by email before anyone else.</p>
+        <iframe class="wl" src="https://antoinesjc.github.io/Mandarin-Zest-Class-Calendar/waitlist.html?bootcamp=general" title="Bootcamp waitlist" loading="lazy" style="height:220px"></iframe>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="wrap faqwrap1">
+      <h2 class="h">Questions about our bootcamps</h2>
+      <div class="faq">{FAQ.map(([q, a]) => <details><summary>{q}</summary><p>{a}</p></details>)}</div>
+      <p class="fine">Something else? Write to us at <a href="mailto:contact@mandarinzest.com">contact@mandarinzest.com</a>.</p>
+    </div>
+  </section>
+  <script>import "../../scripts/bootcamps-live.ts";</script>
+</Base>

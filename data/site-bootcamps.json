@@ -1,0 +1,381 @@
+[
+ {
+  "slug": "complete-beginner-bootcamp",
+  "sort": 1,
+  "status": "open",
+  "title": "Complete Beginner Bootcamp",
+  "headline": "Start learning Mandarin from zero. Build the foundations the right way.",
+  "summary": "Start learning Mandarin from zero. Build the foundations the right way.",
+  "intro": "Never studied Chinese before? No problem. In two weekends, discover how Mandarin works, learn the basics of pronunciation and tones, understand the Chinese writing system, and take your first steps towards speaking and reading Chinese.\n\nLive weekend sessions with guided explanations, practical exercises, and beginner-friendly resources to help you start your Mandarin journey with confidence.",
+  "image": "/img/bootcamps/beginner.webp",
+  "dates_label": "Sat 9 Jan – Sat 16 Jan 2027",
+  "start_date": "2027-01-09",
+  "end_date": "2027-01-16",
+  "signup_by": "2027-01-05",
+  "time_label": "4 PM CET · 10 AM ET · 11 PM China",
+  "format": "4 live online sessions, Sat & Sun",
+  "level": "Complete beginners, no prior knowledge required",
+  "group_size": "Small cohorts",
+  "early_price": 39,
+  "early_ends": "2026-12-09",
+  "regular_price": 59,
+  "club_price": 9,
+  "early_link": "https://buy.stripe.com/00wbJ1eoVaLre644lT6oo0s",
+  "regular_link": "https://buy.stripe.com/14A4gz1C92eV4vu4lT6oo0t",
+  "session_note": "Each session: 60 min · Homework between sessions",
+  "for_you": [
+   {
+    "t": "You've always wanted to learn Chinese, but don't know where to start",
+    "d": "Between unfamiliar characters, strange sounds and four tones, you don't even know what to learn first. You want a clear starting point."
+   },
+   {
+    "t": "Pinyin and tones seem confusing",
+    "d": "You've heard that Chinese has four tones, but what does that actually mean? You want to understand how pronunciation works before developing bad habits."
+   },
+   {
+    "t": "Chinese characters look like random drawings",
+    "d": "You don't understand how Chinese writing works or how people remember thousands of characters. You want to discover the logic behind the writing system."
+   },
+   {
+    "t": "You want to avoid learning the wrong way",
+    "d": "You've seen countless apps and online resources, but don't know which ones are worth your time. You want a solid foundation and a clear roadmap."
+   }
+  ],
+  "outcomes": [
+   "Understand how pinyin works and read basic pronunciation",
+   "Recognise and pronounce the four Mandarin tones",
+   "Understand how Chinese characters are constructed",
+   "Understand the basics of Mandarin sentence structure",
+   "Introduce yourself and use your first essential Mandarin expressions",
+   "Choose the right resources and keep learning Chinese on your own"
+  ],
+  "agenda_title": "2 weekends, 4 live sessions",
+  "agenda_intro": "",
+  "agenda": [
+   {
+    "label": "Weekend 1",
+    "title": "Sounds & tones",
+    "items": [
+     {
+      "day": "Saturday",
+      "title": "Pinyin from zero",
+      "text": "How Mandarin sounds work: initials, finals, how pinyin is spelled, and the sounds English speakers mix up."
+     },
+     {
+      "day": "Sunday",
+      "title": "The four tones",
+      "text": "Hearing and saying the tones, the neutral tone, tone changes in 你好 and 不, and your first phrases."
+     }
+    ]
+   },
+   {
+    "label": "Weekend 2",
+    "title": "Sentences & characters",
+    "items": [
+     {
+      "day": "Saturday",
+      "title": "How Chinese sentences work",
+      "text": "Word order, 是, questions with 吗, saying no with 不 and 没, and building your own sentences."
+     },
+     {
+      "day": "Sunday",
+      "title": "Your first Chinese characters",
+      "text": "How characters are built from strokes and radicals, stroke order, and reading and writing your first ones."
+     }
+    ]
+   }
+  ],
+  "highlight": null,
+  "teachers": [
+   {
+    "name": "Chen Shuo",
+    "zh": "陈硕",
+    "photo": "/img/hosts/chenshuo.webp",
+    "bio": "From Beijing, with 5+ years teaching Chinese as a foreign language and an International Chinese Language Teacher Qualification Certificate. Students from the UK, the US, Spain, Japan, Korea, Türkiye and Brazil, and a knack for finding the method that suits each learner."
+   }
+  ],
+  "includes": [
+   "4 live sessions in a small group",
+   "Learning materials and homework"
+  ],
+  "seo_title": "Complete Beginner Mandarin Bootcamp: Learn Chinese from Zero Online",
+  "seo_description": "Two weekends of live online classes for complete beginners: pinyin, the four tones, your first characters and sentences. Small groups, experienced teacher."
+ },
+ {
+  "slug": "taiwanese-mini-bootcamp",
+  "sort": 2,
+  "status": "open",
+  "title": "Taiwanese Mini Bootcamp",
+  "headline": "Speak Mandarin like you actually live in Taiwan.",
+  "summary": "Learned Chinese from mainland textbooks? In 3 weekends, get the words, accent and manners Taiwanese people actually use, from the MRT to the night market.",
+  "intro": "Learned Chinese from mainland textbooks? In 3 weekends, get the words, accent and manners Taiwanese people actually use, from the MRT to the night market.",
+  "image": "/img/bootcamps/taiwan.webp",
+  "dates_label": "Sat 16 Jan – Sun 31 Jan 2027",
+  "start_date": "2027-01-16",
+  "end_date": "2027-01-31",
+  "signup_by": "2027-01-09",
+  "time_label": "3 PM CET · 9 AM ET · 10 PM Taiwan",
+  "format": "6 live online sessions, Sat & Sun",
+  "level": "HSK 2–3 (lower intermediate)",
+  "group_size": "Max 6 students",
+  "seats_left": 3,
+  "early_price": 111,
+  "early_ends": "2026-12-15",
+  "regular_price": 139,
+  "club_price": 92,
+  "early_link": "https://buy.stripe.com/9B63cvdkR3iZbXW5pX6oo0l",
+  "regular_link": "https://buy.stripe.com/4gMdR93KhdXD0fedWt6oo0m",
+  "session_note": "Each session: 60 min · Homework between sessions",
+  "for_you": [
+   {
+    "t": "You're moving to Taiwan",
+    "d": "For work, study or a working-holiday visa, and you want to handle daily life in Chinese from week one."
+   },
+   {
+    "t": "You're visiting soon",
+    "d": "You want to order at the night market, chat with taxi drivers and read signs, not just point and smile."
+   },
+   {
+    "t": "You learned mainland Chinese",
+    "d": "You're around HSK 2–3, and Taiwanese shows, friends or partners now sound a little different from your course."
+   }
+  ],
+  "outcomes": [
+   "Order, customise and pay at a night market stall",
+   "Read Zhuyin (ㄅㄆㄇ) on menus and signs",
+   "Use the Taiwanese words for everyday things",
+   "Make the switch from simplified to traditional characters",
+   "Sound softer and more local with Taiwanese particles",
+   "Understand slang, and when not to use it"
+  ],
+  "agenda_title": "3 weekends, 6 live sessions",
+  "agenda_intro": "Saturdays: speaking practice with Vanessa, our Taiwanese teacher. Sundays: a deep-dive with a specialist.",
+  "agenda": [
+   {
+    "label": "Weekend 1",
+    "title": "Sound & script",
+    "items": [
+     {
+      "day": "Saturday · Vanessa",
+      "title": "Sound and social register",
+      "text": "Taiwanese pronunciation, sentence-final particles, and how to address shop owners, strangers and classmates."
+     },
+     {
+      "day": "Sunday · Antoine",
+      "title": "Zhuyin (Bopomofo)",
+      "text": "The symbols and tone marks, and how they compare to pinyin."
+     }
+    ]
+   },
+   {
+    "label": "Weekend 2",
+    "title": "Everyday Taiwan",
+    "items": [
+     {
+      "day": "Saturday · Vanessa",
+      "title": "Everyday words and local slang",
+      "text": "捷運, 腳踏車 and friends, youth slang, and the Hokkien and Japanese words you'll hear every day."
+     },
+     {
+      "day": "Sunday · Antoine",
+      "title": "From simplified to traditional",
+      "text": "The logic behind the changes, and strategies to read and write traditional characters."
+     }
+    ]
+   },
+   {
+    "label": "Weekend 3",
+    "title": "Real life",
+    "items": [
+     {
+      "day": "Saturday · Vanessa",
+      "title": "Night market survival",
+      "text": "A full roleplay: order, customise your dish, and choose how to pay."
+     },
+     {
+      "day": "Sunday · Dorota",
+      "title": "Taiwanese business culture",
+      "text": "Workplace etiquette and what Taiwanese colleagues and clients expect."
+     }
+    ]
+   }
+  ],
+  "highlight": {
+   "title": "Your textbook says one thing. Taiwan says another.",
+   "text": "You will be understood with mainland Mandarin, but everyday conversations in Taiwan come with their own accent, vocabulary, slang and cultural nuances. Learn the Mandarin people actually use in Taiwan.",
+   "rows": [
+    [
+     "Taking the subway",
+     "地铁 dìtiě",
+     "捷運 jiéyùn"
+    ],
+    [
+     "Hailing a taxi",
+     "出租车 chūzūchē",
+     "計程車 jìchéngchē"
+    ],
+    [
+     "Ordering potatoes (not peanuts)",
+     "土豆 tǔdòu",
+     "馬鈴薯 mǎlíngshǔ"
+    ],
+    [
+     "Reading the menu",
+     "Pinyin, simplified",
+     "ㄅㄆㄇ · 繁體"
+    ]
+   ]
+  },
+  "teachers": [
+   {
+    "name": "Vanessa Wu",
+    "zh": "",
+    "photo": "/img/hosts/vanessa.webp",
+    "bio": "From Taichung, Taiwan, Vanessa has taught over 500 hours of Chinese online. She leads easy-going conversations, listens patiently, and helps every student find their own way to improve step by step."
+   },
+   {
+    "name": "Antoine Collard",
+    "zh": "",
+    "photo": "/img/hosts/antoine.webp",
+    "bio": "Originally from Belgium, Antoine lived more than 5 years in Taipei. He graduated from a Chinese-taught master's program in Political Science at National Taiwan University."
+   },
+   {
+    "name": "Dorota Maczuga",
+    "zh": "",
+    "photo": "/img/hosts/dorota.webp",
+    "bio": "Originally from Poland, Dorota spent several years in mainland China and Taiwan and earned a Chinese-taught Master's in Political Science from National Taiwan University. She works as a business developer for Taiwanese companies."
+   }
+  ],
+  "includes": [
+   "6 live sessions, max 6 students",
+   "1 free Club speaking session",
+   "Learning materials and homework",
+   "Certificate of completion",
+   "Learning Zhuyin: Beginner Bundle",
+   "Guide to Traditional Characters"
+  ],
+  "seo_title": "Taiwanese Mandarin Mini Bootcamp: Speak Like a Local in Taiwan",
+  "seo_description": "Three weekends of live online classes on Taiwanese Mandarin: local words and accent, Zhuyin, traditional characters, night market and business culture. Max 6 students."
+ },
+ {
+  "slug": "hsk-1-intensive-bootcamp",
+  "sort": 3,
+  "status": "waitlist",
+  "title": "HSK 1 Intensive Bootcamp",
+  "headline": "Take your Chinese to the next level. Go from beginner foundations to HSK 1.",
+  "summary": "Take your Chinese to the next level. Go from beginner foundations to HSK 1.",
+  "intro": "You've learned the basics of Mandarin. You know what pinyin is, you've started recognising Chinese words and you've had your first taste of how the language works. Now it's time to take things further.\n\nThrough structured live lessons, guided homework and practical speaking activities, you'll progressively work towards reaching HSK 1 level. Already completed our Complete Beginner Bootcamp? This is the perfect next step for you!",
+  "image": "/img/bootcamps/hsk1.webp",
+  "dates_label": "February – April 2027",
+  "time_label": "",
+  "format": "16 live online sessions",
+  "level": "Beginner",
+  "group_size": "Max 6 students",
+  "session_note": "",
+  "for_you": [
+   {
+    "t": "You've been learning Chinese on your own",
+    "d": "You know how to read pinyin and have picked up some basic vocabulary, but your knowledge is scattered. You want a structured programme that helps you connect the dots."
+   },
+   {
+    "t": "You want to move beyond memorising individual words",
+    "d": "You're ready to understand how Chinese sentences work, learn essential grammar and start putting your vocabulary into practice."
+   },
+   {
+    "t": "You want to reach your first Chinese proficiency milestone",
+    "d": "You've heard about HSK 1 and want to work towards it, with the essential vocabulary, grammar, reading and listening skills."
+   }
+  ],
+  "outcomes": [
+   "Understand and use essential Mandarin vocabulary at HSK 1 level",
+   "Introduce yourself and talk about your nationality, family, studies and everyday life",
+   "Understand simple spoken Mandarin and follow basic conversations",
+   "Read beginner-level Chinese texts and dialogues",
+   "Recognise and understand essential Chinese characters",
+   "Build a solid foundation for progressing towards HSK 2"
+  ],
+  "agenda_title": "From basic Mandarin to HSK 1",
+  "agenda_intro": "A structured learning path designed to take you from basic Mandarin knowledge to HSK 1 proficiency.",
+  "agenda": [
+   {
+    "label": "What you'll learn",
+    "title": "",
+    "items": [
+     {
+      "day": "",
+      "title": "Expanding your vocabulary",
+      "text": "Build on your existing vocabulary and learn the essential words and expressions needed for everyday communication."
+     },
+     {
+      "day": "",
+      "title": "Chinese grammar & sentence structures",
+      "text": "Learn how to construct sentences, ask questions, express negation, talk about time and describe everyday situations."
+     },
+     {
+      "day": "",
+      "title": "Chinese characters & reading",
+      "text": "Develop your character recognition skills and learn to read simple Chinese sentences and short texts."
+     },
+     {
+      "day": "",
+      "title": "Listening & pronunciation",
+      "text": "Improve your ability to understand spoken Mandarin, recognise familiar vocabulary and follow simple conversations."
+     },
+     {
+      "day": "",
+      "title": "Speaking & communication",
+      "text": "Put your knowledge into practice through guided speaking exercises, dialogues and practical communication activities."
+     },
+     {
+      "day": "",
+      "title": "HSK 1 preparation",
+      "text": "Consolidate your knowledge with exercises covering the vocabulary, grammar and skills expected at HSK 1 level."
+     }
+    ]
+   },
+   {
+    "label": "How you'll learn",
+    "title": "",
+    "items": [
+     {
+      "day": "",
+      "title": "Live interactive lessons",
+      "text": "Learn directly from your teacher through structured explanations, exercises and opportunities to practise speaking."
+     },
+     {
+      "day": "",
+      "title": "Guided homework",
+      "text": "Reinforce what you've learned between sessions with exercises designed to help you retain vocabulary and grammar."
+     },
+     {
+      "day": "",
+      "title": "Structured learning materials",
+      "text": "Resources that support your learning throughout the programme and help you review independently."
+     },
+     {
+      "day": "",
+      "title": "Practical speaking activities",
+      "text": "Don't just memorise words. Learn how to use them in actual conversations and everyday situations."
+     },
+     {
+      "day": "",
+      "title": "A clear progression",
+      "text": "Every lesson builds on the previous one, so you gradually develop the knowledge and confidence to reach HSK 1."
+     }
+    ]
+   }
+  ],
+  "highlight": null,
+  "teachers": [
+   {
+    "name": "Chen Shuo",
+    "zh": "陈硕",
+    "photo": "/img/hosts/chenshuo.webp",
+    "bio": "From Beijing, with 5+ years teaching Chinese as a foreign language and an International Chinese Language Teacher Qualification Certificate. Students from the UK, the US, Spain, Japan, Korea, Türkiye and Brazil, and a knack for finding the method that suits each learner."
+   }
+  ],
+  "includes": [],
+  "seo_title": "HSK 1 Intensive Chinese Bootcamp: Live Online Classes",
+  "seo_description": "16 live online sessions in a group of 6 at most to go from beginner foundations to HSK 1: vocabulary, grammar, characters, listening and speaking."
+ }
+]

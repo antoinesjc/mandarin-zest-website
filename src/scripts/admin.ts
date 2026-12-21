@@ -3,6 +3,7 @@
 // Articles are saved in Supabase (site_posts). "Publish changes" rebuilds the public site on Cloudflare.
 import { createClient } from "@supabase/supabase-js";
 import { pinyin } from "pinyin-pro";
+import { bootcampList, bootcampEditor } from "./admin-bootcamps";
 
 const W = window as any;
 const sb = createClient(W.MZ.sbUrl, W.MZ.sbKey, { auth: { storageKey: "mz-site-admin" } });
@@ -50,11 +51,16 @@ window.addEventListener("hashchange", route);
 document.querySelector(".side")!.addEventListener("click", (e) => {
   const b = (e.target as HTMLElement).closest<HTMLElement>("[data-view]"); if (b) location.hash = b.dataset.view!;
 });
+let lastHash = "";
 function route() {
-  if (dirty && !confirm("You have unsaved changes. Leave anyway?")) { history.replaceState(null, "", "#edit-" + (cur?.id || "new")); return; }
+  if (dirty && !confirm("You have unsaved changes. Leave anyway?")) { history.replaceState(null, "", "#" + lastHash); return; }
   dirty = false;
   const h = location.hash.slice(1) || "list";
-  document.querySelectorAll<HTMLElement>(".nv[data-view]").forEach((n) => n.classList.toggle("on", h.startsWith(n.dataset.view!) || (h.startsWith("edit") && n.dataset.view === "list")));
+  lastHash = h;
+  document.querySelectorAll<HTMLElement>(".nv[data-view]").forEach((n) => n.classList.toggle("on", h.startsWith(n.dataset.view!) || (h.startsWith("edit") && n.dataset.view === "list") || (h.startsWith("bootcamp-") && n.dataset.view === "bootcamps")));
+  const ctx = { sb, view, toast, esc, pickImage, publishSite, abs, setDirty: (d: boolean) => { dirty = d; } };
+  if (h === "bootcamps") return bootcampList(ctx);
+  if (h.startsWith("bootcamp-")) return bootcampEditor(ctx, h.slice(9));
   if (h.startsWith("edit-")) return editor(h.slice(5));
   if (h === "images") return images();
   return list();
@@ -429,7 +435,7 @@ async function save(auto = false): Promise<boolean> {
   Object.assign(p, row, { id: data.id }); delete (p as any)._cover;
   dirty = false; $("saved").textContent = "Saved " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
   if (!auto) toast("Saved");
-  if (wasNew) { await loadMeta(); history.replaceState(null, "", "#edit-" + data.id); $("bPub").textContent = "Publish"; }
+  if (wasNew) { await loadMeta(); history.replaceState(null, "", "#edit-" + data.id); lastHash = "edit-" + data.id; $("bPub").textContent = "Publish"; }
   $("bPub").textContent = row.status === "published" ? "Update on site" : "Publish";
   info();
   return true;

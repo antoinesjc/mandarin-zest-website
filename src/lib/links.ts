@@ -5,7 +5,7 @@ export const L = {
   app: "https://app.mandarinzest.com/",
   appPage: "/app",
   club: "/club",
-  bootcamps: OLD + "/bootcamps",
+  bootcamps: "/bootcamps",
   about: OLD + "/about-us",
   guide: OLD + "/new-to-chinese-start-here",
   classes: OLD + "/classes",

@@ -1,0 +1,141 @@
+---
+// One page per bootcamp, built from the site_bootcamps table (edited in the dashboard: /admin#bootcamps).
+// Dates, time, prices, early bird and status are also refreshed in the browser (src/scripts/bootcamps-live.ts).
+import Base from "../../layouts/Base.astro";
+import fs from "node:fs";
+import { tags, glance, tickets, state, waitlistSrc, type Bootcamp } from "../../lib/bootcamp";
+import { FAQ, TERMS } from "../../lib/bootcamp-faq";
+import "../../styles/app.css";
+import "../../styles/bootcamps.css";
+
+export function getStaticPaths() {
+  const all: Bootcamp[] = JSON.parse(fs.readFileSync("data/build/site-bootcamps.json", "utf8"));
+  return all.filter((b) => b.status !== "hidden").map((b) => ({ params: { slug: b.slug }, props: { b } }));
+}
+const { b } = Astro.props as { b: Bootcamp };
+const s = state(b);
+const paras = (t: string) => t.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
+const isGrid = b.agenda.every((g) => g.items.every((i) => !i.day));
+const jsonld = [{
+  "@context": "https://schema.org", "@type": "Course", name: b.title, description: b.seo_description || b.summary,
+  provider: { "@type": "Organization", name: "Mandarin Zest", sameAs: "https://www.mandarinzest.com" },
+  ...(b.start_date ? { hasCourseInstance: { "@type": "CourseInstance", courseMode: "online", startDate: b.start_date, ...(b.end_date ? { endDate: b.end_date } : {}) } } : {}),
+}, { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: FAQ.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) }];
+---
+<Base title={b.seo_title || `${b.title} | Mandarin Zest`} description={b.seo_description || b.summary} path={`/bootcamps/${b.slug}`} image={b.image} nav="boot" jsonld={jsonld}>
+  <section class="bhero">
+    <div class="wrap bhero-in">
+      <div class="bh-txt">
+        <a class="crumb" href="/bootcamps">← All bootcamps</a>
+        <div class="btags" data-bc={b.slug} data-f="tags" set:html={tags(b)} />
+        <h1>{b.headline || b.title}</h1>
+        {paras(b.intro).map((p) => <p class="lead">{p}</p>)}
+        <a class="btn big" href="#register" data-bc={b.slug} data-f="cta">{s.waitlist ? "Join the waitlist" : "Save my spot"}</a>
+      </div>
+      <aside class="glance">
+        {b.image && <img class="gimg" src={b.image} alt="" width="700" height="420" />}
+        <div class="gbox">
+          <p class="eyebrow">{b.title}</p>
+          <dl data-bc={b.slug} data-f="glance" set:html={glance(b)} />
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  {b.highlight && (
+    <section class="sec">
+      <div class="wrap">
+        <h2 class="h">{b.highlight.title}</h2>
+        <p class="sub">{b.highlight.text}</p>
+        <div class="cmp">
+          {b.highlight.rows.map((r) => (
+            <div class="cmpc"><p class="cs">{r[0]}</p><div class="cv"><span class="lbl">Textbook</span><s class="zh">{r[1]}</s></div><div class="cv tw"><span class="lbl">In Taiwan</span><b class="zh">{r[2]}</b></div></div>
+          ))}
+        </div>
+      </div>
+    </section>
+  )}
+
+  {b.for_you.length > 0 && (
+    <section class="sec">
+      <div class="wrap">
+        <h2 class="h">Made for you if…</h2>
+        <div class={`foryou n${Math.min(b.for_you.length, 4)}`}>
+          {b.for_you.map((f, i) => <div class="fy"><span class="fyn">{i + 1}</span><b>{f.t}</b><p>{f.d}</p></div>)}
+        </div>
+      </div>
+    </section>
+  )}
+
+  {b.outcomes.length > 0 && (
+    <section class="sec">
+      <div class="wrap outc">
+        <img class="outm" src="/img/club/mz-done.webp" alt="" width="271" height="311" loading="lazy" />
+        <div>
+          <h2 class="h left">By the end, you'll be able to…</h2>
+          <ul class="ticks big">{b.outcomes.map((o) => <li>{o}</li>)}</ul>
+        </div>
+      </div>
+    </section>
+  )}
+
+  {b.agenda.length > 0 && (
+    <section class="agsec">
+      <div class="wrap">
+        <h2 class="h">{b.agenda_title || "The programme"}</h2>
+        {b.agenda_intro && <p class="sub">{b.agenda_intro}</p>}
+        {b.session_note && <p class="snote">{b.session_note}</p>}
+        <div class={`agenda ${isGrid ? "modules" : ""}`} style={`--n:${b.agenda.length}`}>
+          {b.agenda.map((g) => (
+            <div class="ag">
+              <p class="agl">{g.label}</p>{g.title && <h3>{g.title}</h3>}
+              {g.items.map((i) => <div class="agi">{i.day && <span class="agd">{i.day}</span>}<b>{i.title}</b><p>{i.text}</p></div>)}
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  )}
+
+  {b.teachers.length > 0 && (
+    <section class="sec">
+      <div class="wrap">
+        <h2 class="h">Your teacher{b.teachers.length > 1 ? "s" : ""}</h2>
+        <div class={`teachers n${b.teachers.length}`}>
+          {b.teachers.map((t) => (
+            <figure class="tch"><img src={t.photo} alt={t.name} width="120" height="120" loading="lazy" /><figcaption><b>{t.zh && <span class="zh">{t.zh} </span>}{t.name}</b><p>{t.bio}</p></figcaption></figure>
+          ))}
+        </div>
+      </div>
+    </section>
+  )}
+
+  <section class="sec reg" id="register">
+    <div class="wrap">
+      <div data-bc={b.slug} data-f="open" hidden={s.waitlist}>
+        <h2 class="h">Save your spot</h2>
+        <p class="sub">Small groups, so everyone speaks in every session.</p>
+        <div class="tickets" data-bc={b.slug} data-f="tickets" set:html={tickets(b)} />
+        {b.includes.length > 0 && <div class="incbox"><b>Included</b><ul class="ticks">{b.includes.map((x) => <li>{x}</li>)}</ul></div>}
+        <p class="fine">Please review our <a href={TERMS} target="_blank" rel="noopener">terms and conditions</a>. Full refund up to 15 days before the start.</p>
+      </div>
+      <div class="wlbox" data-bc={b.slug} data-f="wait" hidden={!s.waitlist}>
+        <img src="/img/club/mz-hand.webp" alt="" width="263" height="312" loading="lazy" />
+        <div>
+          <h2 class="h left">Join the waitlist</h2>
+          <p class="sub left">Be the first to hear about the next dates, teachers and early bird prices.</p>
+          <iframe class="wl" src={waitlistSrc(b)} title="Join the waitlist" loading="lazy" style="height:220px"></iframe>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="wrap faqwrap1">
+      <h2 class="h">Questions about our bootcamps</h2>
+      <div class="faq">{FAQ.map(([q, a]) => <details><summary>{q}</summary><p>{a}</p></details>)}</div>
+      <p class="fine">Something else? Write to us at <a href="mailto:contact@mandarinzest.com">contact@mandarinzest.com</a>.</p>
+    </div>
+  </section>
+  <script>import "../../scripts/bootcamps-live.ts";</script>
+</Base>
