@@ -32,18 +32,18 @@ const TOOLS = {
 
 // the new illustrations (public/img/...) in place of the old mascots, and per-tool touch-ups
 const MASCOTS = {
-  "quick-hsk-level-test": [["mascot-reading.png", "/img/club/mz-hand.webp"]],
+  "quick-hsk-level-test": [["mascot-reading.png", "/img/tools/mz-ready.webp"]],
   "chinese-learning-calculator": [["mascot-laptop.png", "/img/club/mz-login.webp"]],
-  "learn-pinyin": [["mascot-head.png", "/img/club/mz-speak.webp"]],
+  "learn-pinyin": [["mascot-head.png", "/img/tools/mz-talk.webp"]],
   "learn-bopomofo-zhuyin": [["mascot-head.png", "/img/club/mz-speak.webp"]],
-  "stroke-order-information": [["mascot-writing.png", "/img/club/mz-notes.webp"]],
-  "character-practice-sheets-generator": [["mascot-writing.png", "/img/home/mascot-flashcards.webp"]],
+  "stroke-order-information": [["mascot-writing.png", "/img/tools/mz-desk.webp"]],
+  "character-practice-sheets-generator": [["mascot-writing.png", "/img/tools/mz-practice.webp"]],
 };
 const EXTRA_CSS = {
-  "quick-hsk-level-test": ".mascot-wrap { width:250px !important; padding-top:70px !important; } .mascot-wrap img { width:220px !important; } @media (max-width:640px) { .mascot-wrap { width:120px !important; } .mascot-wrap img { width:110px !important; } }",
-  "learn-pinyin": ".mascot { width:200px !important; height:170px !important; } .mascot img { width:150px !important; } @media (max-width:640px) { .mascot { width:70px !important; height:80px !important; } .mascot img { width:66px !important; } }",
-  "learn-bopomofo-zhuyin": ".mascot { width:200px !important; height:170px !important; } .mascot img { width:150px !important; } @media (max-width:640px) { .mascot { width:70px !important; height:80px !important; } .mascot img { width:66px !important; } }",
-  "chinese-learning-calculator": ".mascot { width:200px !important; }",
+  // the new illustration already says 准备好了吗?
+  "quick-hsk-level-test": ".mascot-wrap .say { display:none !important; } .mascot-wrap { padding-top:0 !important; }",
+  "learn-pinyin": ".mz-hero .mascot { position:relative !important; } .mz-hero .mascot img { position:static !important; display:block; } .mz-hero .mascot .bubble { z-index:2; }",
+  "learn-bopomofo-zhuyin": ".mz-hero .mascot { position:relative !important; } .mz-hero .mascot img { position:static !important; display:block; } .mz-hero .mascot .bubble { z-index:2; }",
 };
 
 // old brand → new brand
@@ -69,10 +69,36 @@ h1 { letter-spacing:-.4px; }
 .app, body > .wrap { max-width:1180px !important; }
 /* the page already ends with an app banner: none at the top of the tool */
 .appbar { display:none !important; }
+
+/* ---- one look for every tool (they were made at different times) ---- */
+/* the top of each tool (marked mz-hero by the script below) */
+.mz-hero { background:radial-gradient(700px 300px at 85% 20%, #e4f1e1 0, rgba(228,241,225,0) 70%), #fdf1ea !important; border:0 !important; border-radius:28px !important; box-shadow:none !important; padding:34px 40px !important; }
+.mz-hero h1 { font:900 clamp(30px,3.6vw,46px)/1.08 'Montserrat',sans-serif !important; color:#173f17 !important; margin:0 0 12px !important; letter-spacing:-.6px !important; }
+.mz-hero h1 em { font-style:normal; color:#ec7a36 !important; }
+.mz-hero h1 + p, .mz-hero .lead, .mz-hero .hero-txt > p, .mz-hero .hero-text > p { font-size:18px !important; line-height:1.6 !important; color:#3e4a43 !important; max-width:640px; }
+.mz-hero img.mascot, .mz-hero .mascot img, .mz-hero .mascot-wrap img, .mz-hero > img, .mz-hero img[src^="/img/"] { width:200px !important; height:auto !important; max-width:none; }
+.mz-hero .mascot { width:auto !important; height:auto !important; }
+@media (max-width:700px) {
+  .mz-hero { padding:22px 20px !important; border-radius:22px !important; }
+  .mz-hero img.mascot, .mz-hero .mascot img, .mz-hero .mascot-wrap img, .mz-hero > img, .mz-hero img[src^="/img/"] { width:96px !important; }
+}
+/* cards, buttons, fields, headings */
+.card:not(.mz-hero) { background:#fff; border:1.5px solid #e6ddd5 !important; border-radius:24px !important; box-shadow:none !important; }
+.btn, button.primary, .cta-btn { border-radius:999px !important; font-family:'Montserrat',sans-serif !important; font-weight:800 !important; }
+input[type=text], input[type=email], input[type=number], input[type=date], input:not([type]), select, textarea { border:1.5px solid #e6ddd5; border-radius:14px; font-family:'Nunito',sans-serif; }
+input:focus, select:focus, textarea:focus { outline:none; border-color:#ec7a36 !important; box-shadow:0 0 0 3px rgba(236,122,54,.18) !important; }
+h2 { color:#173f17; font-weight:800; letter-spacing:-.2px; }
 .zh, [lang^="zh"] { font-family:'Noto Sans SC','Noto Sans TC','PingFang SC',sans-serif; }
 </style>`;
 // links: other sites open in a new tab, pages of this site replace the whole page (not just the frame)
-const LINKJS = `<script id="mz-links">
+const LINKJS = `<script id="mz-hero">
+// mark the top of the tool (the block holding its title) so every tool's top looks the same
+document.addEventListener("DOMContentLoaded", function () {
+  var h = document.querySelector("h1"); if (!h) return;
+  var top = h.closest(".hero, .top, section, .card"); if (top && top !== document.body) top.classList.add("mz-hero");
+});
+</script>
+<script id="mz-links">
 document.addEventListener("click", function (e) {
   var a = e.target.closest && e.target.closest("a[href]"); if (!a || a.target === "_blank" || a.hasAttribute("download")) return;
   var h = a.getAttribute("href"); if (!h || h.charAt(0) === "#" || /^(javascript|mailto|tel|blob|data):/i.test(h)) return;
