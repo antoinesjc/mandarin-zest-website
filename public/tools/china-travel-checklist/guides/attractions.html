@@ -42,6 +42,19 @@ h2 { color:#173f17; font-weight:800; letter-spacing:-.2px; }
 .zh, [lang^="zh"] { font-family:'Noto Sans SC','Noto Sans TC','PingFang SC',sans-serif; }
 </style>
 <script id="mz-hero">
+// /tools/x/tool(.html) → /x ; /tools/x/guides/y(.html) → /x/guides/y
+function mzPage(p) {
+  if (p.indexOf("/tools/") === 0) p = p.slice(6);
+  if (p.slice(-5) === ".html") p = p.slice(0, -5);
+  if (p.slice(-5) === "/tool") p = p.slice(0, -5);
+  return p;
+}
+// opened on its own (not inside the website's page)? Go to the website's page for it, with the menu and footer
+(function () {
+  if (window.top !== window) return;
+  var p = mzPage(location.pathname);
+  location.replace(p + location.search + location.hash);
+})();
 // mark the top of the tool (the block holding its title) so every tool's top looks the same
 document.addEventListener("DOMContentLoaded", function () {
   var h = document.querySelector("h1"); if (!h) return;
@@ -49,12 +62,17 @@ document.addEventListener("DOMContentLoaded", function () {
 });
 </script>
 <script id="mz-links">
+// links: other sites open in a new tab; pages of this site (other tools, the checklist's guides) open as full website pages
 document.addEventListener("click", function (e) {
-  var a = e.target.closest && e.target.closest("a[href]"); if (!a || a.target === "_blank" || a.hasAttribute("download")) return;
+  var a = e.target.closest && e.target.closest("a[href]"); if (!a || a.hasAttribute("download")) return;
   var h = a.getAttribute("href"); if (!h || h.charAt(0) === "#" || /^(javascript|mailto|tel|blob|data):/i.test(h)) return;
   var u; try { u = new URL(h, location.href); } catch (x) { return; }
-  if (u.origin !== location.origin) { a.target = "_blank"; a.rel = "noopener"; }
-  else if (!u.pathname.startsWith("/tools/")) { e.preventDefault(); window.top.location.href = u.href; }
+  if (u.origin !== location.origin) { a.target = "_blank"; a.rel = "noopener"; return; }
+  // a page of this site meant for a new tab (the checklist's guides): open its website page there
+  if (a.target === "_blank") { a.href = mzPage(u.pathname) + u.search + u.hash; return; }
+  e.preventDefault();
+  var p = mzPage(u.pathname);
+  window.top.location.href = p + u.search + u.hash;
 }, true);
 </script>
 <meta name="robots" content="noindex">

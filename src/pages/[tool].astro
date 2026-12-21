@@ -44,16 +44,5 @@ const more = [...t.cat.tools.filter((x) => x.slug !== t.slug), ...ALL_TOOLS.filt
     </div>
   </section>
 
-  <script>
-    // grow the frame with the tool (same site, so the page can measure it directly)
-    const f = document.querySelector<HTMLIFrameElement>(".tframe iframe")!;
-    let ro: ResizeObserver | null = null, loads = 0;
-    const fit = () => { try { const d = f.contentDocument!; const h = d.body.scrollHeight; if (Math.abs(f.offsetHeight - h) > 2) f.style.height = h + "px"; } catch {} };
-    f.addEventListener("load", () => {
-      ro?.disconnect();
-      try { const d = f.contentDocument!; d.documentElement.style.overflow = "hidden"; ro = new ResizeObserver(fit); ro.observe(d.body); fit(); setTimeout(fit, 400); setTimeout(fit, 1500); } catch {}
-      // a new page inside the tool (the China checklist's guides): show it from the top
-      if (loads++ > 0) f.scrollIntoView({ block: "start" });
-    });
-  </script>
+  <script>import "../scripts/toolframe.ts";</script>
 </Base>

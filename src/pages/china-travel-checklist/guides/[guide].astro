@@ -1,0 +1,33 @@
+---
+// The China travel checklist's step-by-step guides, each on its own page with the site's menu and footer
+// (the guide itself is public/tools/china-travel-checklist/guides/<guide>.html, shown in a frame).
+import Base from "../../../layouts/Base.astro";
+import fs from "node:fs";
+import "../../../styles/tools.css";
+
+export function getStaticPaths() {
+  const dir = "public/tools/china-travel-checklist/guides";
+  const unesc = (s: string) => s.replace(/&#x27;/g, "'").replace(/&amp;/g, "&").replace(/&quot;/g, '"');
+  return fs.readdirSync(dir).filter((f) => f.endsWith(".html")).map((f) => {
+    const html = fs.readFileSync(`${dir}/${f}`, "utf8");
+    const title = unesc((html.match(/<title>([^<]*)/)?.[1] || f).replace(/\s*·\s*Mandarin Zest\s*$/, ""));
+    const desc = unesc(html.match(/name="description" content="([^"]*)"/)?.[1] || "");
+    return { params: { guide: f.replace(/\.html$/, "") }, props: { title, desc } };
+  });
+}
+const { guide } = Astro.params;
+const { title, desc } = Astro.props as { title: string; desc: string };
+---
+<Base title={`${title} | Mandarin Zest`} description={desc} path={`/china-travel-checklist/guides/${guide}`} nav="tools">
+  <nav class="tcrumb wrap" aria-label="Breadcrumb"><a href="/tools">Free tools</a><span>›</span><a href="/tools#life">Culture & daily life</a><span>›</span><a href="/china-travel-checklist">China travel checklist</a></nav>
+  <div class="tframe"><iframe src={`/tools/china-travel-checklist/guides/${guide}.html`} title={title} loading="eager" scrolling="no"></iframe></div>
+  <section class="tmore"><div class="wrap">
+    <p class="tall"><a href="/china-travel-checklist">← Back to the China travel checklist</a></p>
+    <a class="tapp" href="/app">
+      <img src="/img/app/mascot-phone-sit.webp" alt="" width="214" height="368" loading="lazy" />
+      <span><b>Land in China ready to talk</b><small>Learn the phrases for taxis, hotels and restaurants in the Mandarin Zest app, with flashcards and audio. 7 days free, no card needed.</small></span>
+      <em class="btn">See the app</em>
+    </a>
+  </div></section>
+  <script>import "../../../scripts/toolframe.ts";</script>
+</Base>
