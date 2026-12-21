@@ -73,7 +73,7 @@ h1 { letter-spacing:-.4px; }
 /* as wide as the website's pages */
 .app, body > .wrap { max-width:1180px !important; }
 /* the page already ends with an app banner: none at the top of the tool */
-.appbar { display:none !important; }
+.appbar, section.cta { display:none !important; }
 
 /* ---- one look for every tool (they were made at different times) ---- */
 /* the top of each tool (marked mz-hero by the script below) */
