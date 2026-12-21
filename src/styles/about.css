@@ -29,7 +29,7 @@
 .whygrid { display:grid; grid-template-columns:repeat(3,1fr); gap:20px; margin-top:34px; }
 .whyc { background:#fff; border-radius:22px; padding:26px 24px; display:flex; flex-direction:column; gap:10px; color:var(--ink); }
 .whyc img { height:120px; width:auto; align-self:center; margin-bottom:6px; filter:drop-shadow(0 8px 14px rgba(23,63,23,.15)); }
-.whyc s { font:800 18px 'Montserrat',sans-serif; color:var(--mut); text-decoration-color:var(--or); text-decoration-thickness:3px; }
+.whyc s { font:800 18px 'Montserrat',sans-serif; color:var(--mut); text-decoration-color:rgba(236,122,54,.45); text-decoration-thickness:2px; }
 .whyc span { font-size:16.5px; color:#3e4a43; }
 
 .fgrid { display:grid; grid-template-columns:1fr 1fr; gap:22px; margin-top:34px; }
