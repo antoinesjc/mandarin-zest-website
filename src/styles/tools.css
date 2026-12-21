@@ -34,7 +34,7 @@
 .tcard b { display:block; font:800 16.5px 'Montserrat',sans-serif; color:var(--gdd); } .tcard small { display:block; color:var(--mut); font-size:14.5px; margin-top:3px; line-height:1.45; }
 .tall { margin:16px 0 0; font-weight:800; } .tall a { color:var(--or); text-decoration:none; }
 .tapp { margin-top:40px; display:grid; grid-template-columns:120px 1fr auto; gap:22px; align-items:center; background:var(--gdd); color:#d8ead3; border-radius:28px; padding:18px 30px; text-decoration:none; }
-.tapp img { width:120px; height:auto; margin:-40px 0 -18px; } .tapp b { display:block; color:#fff; font:800 21px 'Montserrat',sans-serif; } .tapp small { display:block; font-size:15.5px; margin-top:4px; }
+.tapp img { width:96px; height:auto; margin:-46px 0 -18px; justify-self:center; } .tapp b { display:block; color:#fff; font:800 21px 'Montserrat',sans-serif; } .tapp small { display:block; font-size:15.5px; margin-top:4px; }
 .tapp .btn { font-style:normal; }
 
 /* hub */

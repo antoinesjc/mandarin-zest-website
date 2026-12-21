@@ -1,4 +1,4 @@
-// Copies the free tools from their own repos into public/tools/<slug>/ and restyles them to the website's brand
+// Copies the free tools from their own repos into public/tools/<slug>/tool.html (+ their files) and restyles them to the website's brand
 // (Montserrat + Nunito, the new greens and orange, white-outlined mascots). Run it by hand after a tool changes:
 //   WIDGETS=../Mandarin-Zest-Class-Calendar TOOLS_SRC=../tools-src node scripts/import-tools.mjs
 // TOOLS_SRC holds clones of: mandarin-zest-hsk-test, writing-sheets, pinyin, learn-bopomofo, stroke_order_finaly,
@@ -123,6 +123,9 @@ function restyle(html, fromWidgets, slug) {
     .replace(/'Nunito Sans'/g, "'Nunito'").replace(/'Baloo 2'/g, "'Montserrat'")
     .replace(/family=Outfit:wght@[0-9;]+&?/g, "").replace(/px Outfit\b/g, "px Montserrat");
   for (const [re, to] of LINKS) html = html.replace(re, to);
+  // the tool's page is tool.html, not index.html: Cloudflare serves /tools/x/ as /tools/x (no slash), which would
+  // break relative paths, while /tools/x/tool.html becomes /tools/x/tool and keeps them working
+  html = html.replace(/href="\.\.\/index\.html"/g, 'href="../tool.html"').replace(/(["'])\.\.\/brand\//g, `$1${GHP}brand/`);
   if (fromWidgets) html = html.replace(/(["'(`])(downloads|zodiac|numbers|app|hskmap|img|banners)\//g, `$1${GHP}$2/`);
   if (!html.includes('id="mz-brand"')) html = html.replace(/<\/head>/i, `${FONTS}\n${BRAND}\n${LINKJS}\n<meta name="robots" content="noindex">\n</head>`);
   return html;
@@ -150,9 +153,9 @@ for (const [slug, [dir, entry, whole]] of Object.entries(TOOLS)) {
   if (whole) {
     for (const f of fs.readdirSync(dir)) {
       if ([".git", "README.md", "apps-script", "_config.yml", ".nojekyll", "build_guides.py"].includes(f)) continue;
-      fs.cpSync(path.join(dir, f), path.join(dest, f === entry ? "index.html" : f), { recursive: true });
+      fs.cpSync(path.join(dir, f), path.join(dest, f === entry ? "tool.html" : f), { recursive: true });
     }
-  } else fs.copyFileSync(path.join(dir, entry), path.join(dest, "index.html"));
+  } else fs.copyFileSync(path.join(dir, entry), path.join(dest, "tool.html"));
   // restyle every page of the tool (the China checklist has guide pages and a shared style.css)
   const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]));
   for (const f of walk(dest)) {

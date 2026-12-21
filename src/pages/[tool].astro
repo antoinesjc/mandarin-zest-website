@@ -20,7 +20,7 @@ const more = [...t.cat.tools.filter((x) => x.slug !== t.slug), ...ALL_TOOLS.filt
   {extra?.top && <section class="textra wrap" set:html={extra.top} />}
 
   <div class="tframe">
-    <iframe src={`/tools/${t.slug}/`} title={t.title} loading="eager" scrolling="no"></iframe>
+    <iframe src={`/tools/${t.slug}/tool.html`} title={t.title} loading="eager" scrolling="no"></iframe>
   </div>
 
   {extra?.bottom && <section class="textra wrap" set:html={extra.bottom} />}
@@ -37,7 +37,7 @@ const more = [...t.cat.tools.filter((x) => x.slug !== t.slug), ...ALL_TOOLS.filt
       </div>
       <p class="tall"><a href="/tools">See all free tools →</a></p>
       <a class="tapp" href="/app">
-        <img src="/img/home/mascot-flashcards.webp" alt="" width="160" height="200" loading="lazy" />
+        <img src="/img/app/mascot-phone-sit.webp" alt="" width="214" height="368" loading="lazy" />
         <span><b>Keep going in the Mandarin Zest app</b><small>HSK textbooks, flashcards, graded readers and games in one place. 7 days free, no card needed.</small></span>
         <em class="btn">See the app</em>
       </a>
