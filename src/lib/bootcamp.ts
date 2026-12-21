@@ -140,7 +140,7 @@ export const clubLine = (b: Bootcamp, now = Date.now()) => { const s = state(b, 
 // The Club banner above the tickets
 export function clubBanner(b: Bootcamp, now = Date.now()) {
   const s = state(b, now); if (s.waitlist || num(b.club_price) === null) return "";
-  return `<div class="clubban"><img src="/img/club/mz-speak.webp" alt="" width="120" height="140" loading="lazy" /><div><b>Club members pay ${money(b, b.club_price)}${clubSave(b, now).replace("save", "and save")}</b>
+  return `<div class="clubban"><img src="/img/club/mz-speak.webp" alt="" width="120" height="140" loading="lazy" /><div><b>Club members pay ${money(b, b.club_price)}${clubSave(b, now)}</b>
     <p>The Club also gives you 30+ live speaking sessions a month and the whole Mandarin Zest app, from US$39 a month. Cancel anytime.</p></div><a class="btn" href="${CLUB_PAGE}">See the Club</a></div>`;
 }
 
