@@ -38,10 +38,15 @@ const MASCOTS = {
   "learn-bopomofo-zhuyin": [["mascot-head.png", "/img/club/mz-speak.webp"]],
   "stroke-order-information": [["mascot-writing.png", "/img/tools/mz-desk.webp"]],
   "character-practice-sheets-generator": [["mascot-writing.png", "/img/tools/mz-practice.webp"]],
+  "chinese-number-converter": [["numbers/mascot-abacus.png", "/img/tools/mz-abacus.webp"]],
+  // the words map had no illustration: add the orange with a map between the intro and the start panel
+  "hsk-words-map": [['    <div class="start">', '    <img class="mascot mapm" src="/img/tools/mz-map.webp" alt="" aria-hidden="true">\n    <div class="start">']],
 };
 const EXTRA_CSS = {
   // the new illustration already says 准备好了吗?
   "quick-hsk-level-test": ".mascot-wrap .say { display:none !important; } .mascot-wrap { padding-top:0 !important; }",
+  "chinese-number-converter": ".conv .lead, .conv h1 { padding-right:240px !important; } section.mz-hero.conv img.mascot { width:140px !important; top:10px !important; right:34px !important; } @media (max-width:700px) { .conv .lead, .conv h1 { padding-right:100px !important; } .conv .lead { padding-right:0 !important; } }",
+  "hsk-words-map": ".hero { grid-template-columns:minmax(0,1.3fr) auto minmax(0,1fr) !important; } .mz-hero img.mapm { width:170px !important; align-self:end; } @media (max-width:900px) { .hero { grid-template-columns:1fr !important; } .mz-hero img.mapm { display:none; } }",
   "learn-pinyin": ".mz-hero .mascot { position:relative !important; } .mz-hero .mascot img { position:static !important; display:block; } .mz-hero .mascot .bubble { z-index:2; }",
   "learn-bopomofo-zhuyin": ".mz-hero .mascot { position:relative !important; } .mz-hero .mascot img { position:static !important; display:block; } .mz-hero .mascot .bubble { z-index:2; }",
 };
