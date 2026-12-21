@@ -1,7 +1,7 @@
 // Dashboard › Bootcamps: edit each bootcamp's cohort details (dates, time, prices, early bird, payment links, status)
 // and its page content. Rows live in Supabase (site_bootcamps). Cohort details show on the website right away;
 // content changes (texts, programme, teachers, images) appear after "Publish changes" rebuilds the site.
-import { state, money, dayLabel, type Bootcamp } from "../lib/bootcamp";
+import { state, money, dayLabel, ZONES, zoneName, sessions, calendar, type Bootcamp } from "../lib/bootcamp";
 
 type Ctx = { sb: any; view: HTMLElement; toast: (t: string, bad?: boolean) => void; esc: (s: any) => string; pickImage: (done: (u: string) => void) => void; publishSite: (b?: HTMLButtonElement) => void; abs: (u: string) => string; setDirty: (d: boolean) => void };
 
@@ -44,7 +44,7 @@ export async function bootcampList(c: Ctx) {
 /* ---------------- editor ---------------- */
 const blank = (): Bootcamp => ({ slug: "", sort: 99, status: "hidden", title: "", headline: "", summary: "", intro: "", image: "", dates_label: "", start_date: null, end_date: null, signup_by: null,
   time_label: "", format: "", level: "", group_size: "Max 6 students", seats_left: null, currency: "US$", early_price: null, early_ends: null, regular_price: null, club_price: null, early_link: "", regular_link: "",
-  session_note: "Each session: 60 min · Homework between sessions", for_you: [], outcomes: [], agenda_title: "", agenda_intro: "", agenda: [], highlight: null, teachers: [], includes: [], seo_title: "", seo_description: "" });
+  session_dates: [], session_time: null, session_tz: "Europe/Paris", session_minutes: 60, session_note: "Each session: 60 min · Homework between sessions", for_you: [], outcomes: [], agenda_title: "", agenda_intro: "", agenda: [], highlight: null, teachers: [], includes: [], seo_title: "", seo_description: "" });
 
 export async function bootcampEditor(c: Ctx, slug: string) {
   const { sb, esc, toast } = c;
@@ -75,12 +75,22 @@ export async function bootcampEditor(c: Ctx, slug: string) {
           <h2>This cohort <span class="ok">shows on the website as soon as you save</span></h2>
           <div class="g2">
             <div class="fld"><label for="f_status">Status</label><select id="f_status" data-k="status">${Object.entries(STATUS).map(([k, t]) => `<option value="${k}" ${b.status === k ? "selected" : ""}>${t}</option>`).join("")}</select></div>
-            ${f("seats_left", "Seats left", { type: "number", hint: "empty = not shown" })}
-            ${f("dates_label", "Dates, as shown", { ph: "Sat 16 Jan – Sun 31 Jan 2027", wide: true })}
-            ${f("start_date", "First session", { type: "date" })}
-            ${f("end_date", "Last session", { type: "date", hint: "after it, the bootcamp shows as finished" })}
+            <div class="fld seats"><label for="f_seats_left">Seats left<span class="hint">shows "Only 3 seats left"; empty = hidden</span></label><input id="f_seats_left" data-k="seats_left" type="number" min="0" value="${v(b.seats_left)}"></div>
+          </div>
+          <div class="fld wide"><label>Session days<span class="hint">click a day to remove it</span></label>
+            <div class="chips" id="sdays"></div>
+            <div class="addday"><input type="date" id="newday"><button class="btn alt sm" type="button" id="addday">+ Add day</button><button class="btn alt sm" type="button" id="weekly">+ Same weekday next week</button></div>
+          </div>
+          <div class="g3">
+            <div class="fld"><label for="f_session_time">Start time</label><input id="f_session_time" data-k="session_time" type="time" value="${v((b.session_time || "").slice(0, 5))}"></div>
+            <div class="fld"><label for="f_session_tz">Time zone of that time</label><select id="f_session_tz" data-k="session_tz">${(ZONES.some(([z]) => z === b.session_tz) ? ZONES : [[b.session_tz, zoneName(b.session_tz)] as [string, string], ...ZONES]).map(([z, n]) => `<option value="${z}" ${b.session_tz === z ? "selected" : ""}>${esc(n)}</option>`).join("")}</select></div>
+            <div class="fld"><label for="f_session_minutes">Length (minutes)</label><input id="f_session_minutes" data-k="session_minutes" type="number" min="15" step="5" value="${v(b.session_minutes || 60)}"></div>
+          </div>
+          <div class="calprev" id="calprev"></div>
+          <div class="g2">
+            ${f("dates_label", "Dates on the bootcamp cards", { ph: "Sat 16 Jan – Sun 31 Jan 2027", hint: "empty = from the session days" })}
             ${f("signup_by", "Registration closes", { type: "date", hint: "after it, only the waitlist shows" })}
-            ${f("time_label", "Time, as shown", { ph: "3 PM CET · 9 AM ET · 10 PM Taiwan" })}
+            ${f("time_label", "Time text, if no session days yet", { ph: "To be confirmed with the group" })}
             ${f("format", "Format", { ph: "6 live online sessions, Sat & Sun" })}
             ${f("level", "Level", { ph: "HSK 2–3 (lower intermediate)" })}
             ${f("group_size", "Group", { ph: "Max 6 students" })}
@@ -153,6 +163,12 @@ export async function bootcampEditor(c: Ctx, slug: string) {
   const num = (s: string) => (s.trim() === "" ? null : Number(s));
   let fy = [...(b.for_you || [])], ag = JSON.parse(JSON.stringify(b.agenda || [])), tc = [...(b.teachers || [])];
   let hl = b.highlight || { title: "", text: "", rows: [["", "", ""]] };
+  let days: string[] = [...(b.session_dates || [])];
+  const drawDays = () => {
+    $("#sdays").innerHTML = days.length ? [...days].sort().map((d) => `<button type="button" class="chip" data-day="${d}">${new Date(d + "T12:00:00Z").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" })} ×</button>`).join("") : `<span class="note">No session days yet: add the first one.</span>`;
+    const x = collect(), ss = sessions(x);
+    $("#calprev").innerHTML = ss.length ? `<div class="note">${ss.length} sessions. In Taiwan: ${new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Taipei", hour: "numeric", minute: "2-digit", hour12: true }).format(ss[0]).toUpperCase()} · New York: ${new Intl.DateTimeFormat("en-GB", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit", hour12: true }).format(ss[0]).toUpperCase()}. Visitors see their own time zone.</div>${calendar(x, x.session_tz)}` : "";
+  };
 
   const drawFy = () => { $("#fy").innerHTML = fy.map((x, i) => `<div class="rep" data-fy="${i}"><input data-fk="t" value="${v(x.t)}" placeholder="You're moving to Taiwan"><textarea data-fk="d" rows="2" placeholder="One or two sentences">${v(x.d)}</textarea><button type="button" class="x" data-del="fy" data-i="${i}" title="Remove">×</button></div>`).join(""); };
   const drawAg = () => {
@@ -185,18 +201,26 @@ export async function bootcampEditor(c: Ctx, slug: string) {
     }
     $("#psum").innerHTML = lines.join(" ");
   };
-  drawFy(); drawAg(); drawTc(); drawHl(); summary();
+  drawFy(); drawAg(); drawTc(); drawHl(); drawDays(); summary();
 
   function collect(): Bootcamp {
     const x: any = { ...b };
     view.querySelectorAll<HTMLInputElement>("[data-k]").forEach((el) => {
       const k = el.dataset.k!, val = el.value;
-      if (["early_price", "regular_price", "club_price", "seats_left", "sort"].includes(k)) x[k] = num(val);
+      if (["early_price", "regular_price", "club_price", "seats_left", "sort", "session_minutes"].includes(k)) x[k] = num(val);
+      else if (k === "session_time") x[k] = val || null;
       else if (["start_date", "end_date", "signup_by", "early_ends"].includes(k)) x[k] = val || null;
       else if (k === "outcomes" || k === "includes") x[k] = val.split("\n").map((s) => s.trim()).filter(Boolean);
       else x[k] = val.trim();
     });
-    x.sort = x.sort ?? 0; x.currency = x.currency || "US$";
+    x.sort = x.sort ?? 0; x.currency = x.currency || "US$"; x.session_minutes = x.session_minutes || 60;
+    x.session_dates = [...days].sort();
+    // derived from the session days: first/last session and, when left empty, the dates on the cards
+    if (days.length) {
+      x.start_date = x.session_dates[0]; x.end_date = x.session_dates[x.session_dates.length - 1];
+      if (!x.dates_label) { const o: Intl.DateTimeFormatOptions = { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }, f = (d: string) => new Date(d + "T12:00:00Z").toLocaleDateString("en-GB", o).replace(",", "");
+        x.dates_label = `${f(x.start_date)} – ${f(x.end_date)} ${x.end_date.slice(0, 4)}`; }
+    }
     x.for_you = fy.filter((i) => i.t || i.d); x.agenda = ag; x.teachers = tc.filter((t) => t.name);
     x.highlight = ($("#hlon") as HTMLInputElement).checked ? { ...hl, rows: hl.rows.filter((r) => r.some(Boolean)) } : null;
     return x;
@@ -210,7 +234,7 @@ export async function bootcampEditor(c: Ctx, slug: string) {
     const tcr = t.closest<HTMLElement>("[data-tc]"); if (tcr && t.dataset.tk) (tc[+tcr.dataset.tc!] as any)[t.dataset.tk] = t.value;
     if (t.dataset.hk) (hl as any)[t.dataset.hk] = t.value;
     const hr = t.closest<HTMLElement>("[data-hr]"); if (hr && t.dataset.hc) hl.rows[+hr.dataset.hr!][+t.dataset.hc] = t.value;
-    summary();
+    summary(); if (t.dataset.k?.startsWith("session_")) drawDays();
   });
   view.addEventListener("change", (e) => { if ((e.target as HTMLElement).id === "hlon") { drawHl(); c.setDirty(true); } else summary(); });
   view.addEventListener("click", async (e) => {
@@ -224,6 +248,9 @@ export async function bootcampEditor(c: Ctx, slug: string) {
     if (t.closest("[data-addit]")) { ag[+t.closest<HTMLElement>("[data-ag]")!.dataset.ag!].items.push({ day: "", title: "", text: "" }); drawAg(); }
     const dit = t.closest<HTMLElement>("[data-delit]"); if (dit) { ag[+t.closest<HTMLElement>("[data-ag]")!.dataset.ag!].items.splice(+dit.dataset.delit!, 1); drawAg(); c.setDirty(true); }
     const host = t.closest<HTMLElement>("[data-host]"); if (host) { tc.push({ ...HOSTS[+host.dataset.host!] }); drawTc(); c.setDirty(true); }
+    const chip = t.closest<HTMLElement>("[data-day]"); if (chip) { days = days.filter((d) => d !== chip.dataset.day); drawDays(); summary(); c.setDirty(true); }
+    if (t.closest("#addday")) { const d = ($("#newday") as HTMLInputElement).value; if (d && !days.includes(d)) { days.push(d); drawDays(); summary(); c.setDirty(true); } }
+    if (t.closest("#weekly")) { const last = [...days].sort().slice(-1)[0]; if (last) { const n = new Date(last + "T12:00:00Z"); n.setUTCDate(n.getUTCDate() + 7); const d = n.toISOString().slice(0, 10); if (!days.includes(d)) { days.push(d); drawDays(); summary(); c.setDirty(true); } } else toast("Add the first day first.", true); }
     if (t.closest("[data-addhr]")) { hl.rows.push(["", "", ""]); drawHl(); }
     const dh = t.closest<HTMLElement>("[data-delhr]"); if (dh) { hl.rows.splice(+dh.dataset.delhr!, 1); drawHl(); }
     if (t.closest("[data-tphoto]")) { const i = +t.closest<HTMLElement>("[data-tc]")!.dataset.tc!; c.pickImage((u) => { tc[i].photo = u; drawTc(); c.setDirty(true); }); }

@@ -2,13 +2,16 @@
 // The bootcamps overview (same address as on Odoo: /bootcamps). Cards come from site_bootcamps, edited in /admin#bootcamps.
 import Base from "../../layouts/Base.astro";
 import fs from "node:fs";
-import { tags, cardPrice, upcoming, type Bootcamp } from "../../lib/bootcamp";
+import { tags, cardPrice, upcoming, clubLine, state, type Bootcamp } from "../../lib/bootcamp";
+import Waitlist from "../../components/Waitlist.astro";
 import { FAQ } from "../../lib/bootcamp-faq";
 import "../../styles/app.css";
 import "../../styles/bootcamps.css";
 
 const all: Bootcamp[] = JSON.parse(fs.readFileSync("data/build/site-bootcamps.json", "utf8"));
 const list = upcoming(all);
+const clubList = list.filter((b) => b.club_price !== null && !state(b).waitlist);
+const dataJson = JSON.stringify(list).replace(/</g, "\\u003c");
 const facts = [
   ["Small groups", "6 people at most, so everyone speaks in every session. A cohort runs from 3 participants."],
   ["Experienced teachers", "Native teachers from China and Taiwan who know where learners get stuck."],
@@ -21,9 +24,9 @@ const facts = [
   path="/bootcamps" nav="boot"
   jsonld={[{ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: FAQ.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) }]}>
   <section class="ahero bthero">
-    <div class="clouds" aria-hidden="true">
-      <img class="cl c1" src="/img/home/cloud1.webp" alt="" /><img class="cl c2" src="/img/home/cloud3.webp" alt="" /><img class="cl c3" src="/img/home/cloud2.webp" alt="" />
-      <img class="cl c4" src="/img/home/cloud1.webp" alt="" /><img class="cl c5" src="/img/home/cloud2.webp" alt="" /><img class="cl c6" src="/img/home/cloud3.webp" alt="" />
+    <div class="clouds books" aria-hidden="true">
+      <img class="cl c1" src="/img/bootcamps/book-xue.webp" alt="" /><img class="cl c2" src="/img/bootcamps/book-zhong.webp" alt="" /><img class="cl c3" src="/img/bootcamps/book-zhong.webp" alt="" />
+      <img class="cl c4" src="/img/bootcamps/book-xue.webp" alt="" /><img class="cl c5" src="/img/bootcamps/book-xue.webp" alt="" /><img class="cl c6" src="/img/bootcamps/book-zhong.webp" alt="" />
     </div>
     <div class="wrap bt-in">
       <div>
@@ -61,6 +64,25 @@ const facts = [
     </div>
   </section>
 
+  {clubList.length > 0 && (
+    <section class="sec">
+      <div class="wrap">
+        <div class="clubband">
+          <img src="/img/club/mz-speak.webp" alt="" width="273" height="317" loading="lazy" />
+          <div>
+            <p class="eyebrow light">Club members pay less</p>
+            <h2>Join the Club, save on every bootcamp</h2>
+            <ul class="cblist">
+              {clubList.map((b) => <li data-bc={b.slug} data-f="clubline" set:html={clubLine(b)} />)}
+            </ul>
+            <p>Plus 30+ live speaking sessions a month and the whole Mandarin Zest app, from US$39 a month. Cancel anytime.</p>
+            <a class="btn big" href="/club">See the Club</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  )}
+
   <section class="sec">
     <div class="wrap">
       <div class="facts">{facts.map(([t, d]) => <div class="fact"><b>{t}</b><p>{d}</p></div>)}</div>
@@ -74,7 +96,7 @@ const facts = [
       <div>
         <h2 class="h left">Don't miss the next cohort</h2>
         <p class="sub left">Get new bootcamp dates, teachers and early bird prices by email before anyone else.</p>
-        <iframe class="wl" src="https://antoinesjc.github.io/Mandarin-Zest-Class-Calendar/waitlist.html?bootcamp=general" title="Bootcamp waitlist" loading="lazy" style="height:220px"></iframe>
+        <Waitlist options={list.map((b) => ({ slug: b.slug, title: b.title }))} />
       </div>
     </div>
   </section>
@@ -86,5 +108,6 @@ const facts = [
       <p class="fine">Something else? Write to us at <a href="mailto:contact@mandarinzest.com">contact@mandarinzest.com</a>.</p>
     </div>
   </section>
+  <script type="application/json" id="bc-data" set:html={dataJson}></script>
   <script>import "../../scripts/bootcamps-live.ts";</script>
 </Base>

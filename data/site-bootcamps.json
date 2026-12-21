@@ -99,7 +99,18 @@
    "Learning materials and homework"
   ],
   "seo_title": "Complete Beginner Mandarin Bootcamp: Learn Chinese from Zero Online",
-  "seo_description": "Two weekends of live online classes for complete beginners: pinyin, the four tones, your first characters and sentences. Small groups, experienced teacher."
+  "seo_description": "Two weekends of live online classes for complete beginners: pinyin, the four tones, your first characters and sentences. Small groups, experienced teacher.",
+  "currency": "US$",
+  "seats_left": null,
+  "session_dates": [
+   "2027-01-09",
+   "2027-01-10",
+   "2027-01-16",
+   "2027-01-17"
+  ],
+  "session_time": "16:00:00",
+  "session_tz": "Europe/Paris",
+  "session_minutes": 60
  },
  {
   "slug": "taiwanese-mini-bootcamp",
@@ -255,7 +266,19 @@
    "Guide to Traditional Characters"
   ],
   "seo_title": "Taiwanese Mandarin Mini Bootcamp: Speak Like a Local in Taiwan",
-  "seo_description": "Three weekends of live online classes on Taiwanese Mandarin: local words and accent, Zhuyin, traditional characters, night market and business culture. Max 6 students."
+  "seo_description": "Three weekends of live online classes on Taiwanese Mandarin: local words and accent, Zhuyin, traditional characters, night market and business culture. Max 6 students.",
+  "currency": "US$",
+  "session_dates": [
+   "2027-01-16",
+   "2027-01-17",
+   "2027-01-23",
+   "2027-01-24",
+   "2027-01-30",
+   "2027-01-31"
+  ],
+  "session_time": "15:00:00",
+  "session_tz": "Europe/Paris",
+  "session_minutes": 60
  },
  {
   "slug": "hsk-1-intensive-bootcamp",
@@ -376,6 +399,21 @@
   ],
   "includes": [],
   "seo_title": "HSK 1 Intensive Chinese Bootcamp: Live Online Classes",
-  "seo_description": "16 live online sessions in a group of 6 at most to go from beginner foundations to HSK 1: vocabulary, grammar, characters, listening and speaking."
+  "seo_description": "16 live online sessions in a group of 6 at most to go from beginner foundations to HSK 1: vocabulary, grammar, characters, listening and speaking.",
+  "currency": "US$",
+  "seats_left": null,
+  "early_price": null,
+  "early_ends": null,
+  "regular_price": null,
+  "club_price": null,
+  "start_date": null,
+  "end_date": null,
+  "signup_by": null,
+  "early_link": "",
+  "regular_link": "",
+  "session_dates": [],
+  "session_time": null,
+  "session_tz": "Europe/Paris",
+  "session_minutes": 60
  }
 ]

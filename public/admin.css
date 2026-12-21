@@ -126,3 +126,12 @@ input:focus, select:focus, textarea:focus, [contenteditable]:focus { outline:non
 .tcr { grid-template-columns:72px 1fr; align-items:start; } .tcr img { width:72px; height:72px; border-radius:50%; object-fit:cover; cursor:pointer; background:var(--gl); }
 .tcr > div { display:grid; gap:8px; }
 @media (max-width:760px) { .g2, .g3 { grid-template-columns:1fr; } .bci { grid-template-columns:80px 1fr; } .bci img { width:80px; height:54px; } .bci > span:last-child { grid-column:2; } }
+.chips { display:flex; flex-wrap:wrap; gap:6px; }
+.chip { border:1.5px solid #f0c7a6; background:#fff; color:var(--ord); border-radius:99px; padding:5px 11px; font-weight:800; font-size:13.5px; cursor:pointer; } .chip:hover { background:#fde6d6; }
+.addday { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:8px; }
+.fld.seats input { font:800 20px 'Montserrat',sans-serif; color:#b4401a; }
+.calprev .mcal { display:flex; gap:12px; flex-wrap:wrap; margin-top:8px; }
+.calprev .mon { background:#fff; border:1px solid var(--line); border-radius:12px; padding:8px 10px; } .calprev .mon > b { font-size:12.5px; display:block; margin-bottom:4px; }
+.calprev .wk, .calprev .dg { display:grid; grid-template-columns:repeat(7,24px); gap:2px; text-align:center; }
+.calprev .wk i { font-style:normal; font-size:10.5px; font-weight:800; color:#b3a69c; }
+.calprev .dg i { font-style:normal; font-size:12px; line-height:24px; height:24px; border-radius:50%; color:#8d8079; } .calprev .dg i.on { background:var(--or); color:#fff; font-weight:800; }

@@ -41,7 +41,7 @@ iframe.wl { display:block; width:100%; border:0; margin-top:16px; }
 .gbox dl { margin:0; }
 .gr { display:grid; grid-template-columns:96px 1fr; gap:12px; padding:9px 0; border-top:1px solid var(--line); font-size:15.5px; } .gr:first-child { border-top:0; }
 .gr dt { font-weight:800; color:var(--mut); font-size:14px; } .gr dd { margin:0; color:var(--ink); }
-.gr.price b { font:900 24px 'Montserrat',sans-serif; color:var(--gdd); } .gr.price s { color:#b3a69c; } .gr.price small { color:#b4512a; font-weight:800; display:block; }
+.gr.gprice b { font:900 24px 'Montserrat',sans-serif; color:var(--gdd); } .gr.gprice s { color:#b3a69c; } .gr.gprice small { color:#b4512a; font-weight:800; display:block; }
 .gr .cp { display:block; color:var(--gd); font-size:14.5px; margin-top:2px; } .gr .cp b { font:800 15px 'Montserrat',sans-serif; color:var(--gd); }
 
 /* comparison (Taiwan) */
@@ -117,3 +117,64 @@ iframe.wl { display:block; width:100%; border:0; margin-top:16px; }
   .gr { grid-template-columns:84px 1fr; }
 }
 [data-bc][hidden], .wlbox[hidden] { display:none !important; }
+
+/* ---- round 2 ---- */
+.bt-in { grid-template-columns:1fr 400px; }
+.btm { width:390px; }
+.books .cl { opacity:.15; }
+/* glance */
+.gbox { padding:22px 0 8px; } .gbox .eyebrow, .gbox dl { padding:0 24px; } .gbox dl { padding:0; }
+.gr { padding:10px 24px; }
+.gr.gprice { background:#fdeee6; border-top:0; }
+.gr.gprice dd { align-self:center; }
+.gr.clubp { background:var(--gl); border-top:0; }
+.gr.clubp dt { color:var(--gd); }
+.gr.clubp b { font:900 24px 'Montserrat',sans-serif; color:var(--gd); }
+.gr.clubp a { display:block; margin-top:2px; font:800 14px 'Montserrat',sans-serif; color:var(--gd); }
+.save { display:inline-block; margin-left:6px; font:800 12px 'Montserrat',sans-serif; background:var(--green); color:#fff; border-radius:99px; padding:2px 8px; vertical-align:4px; }
+.clk { font:800 17px 'Montserrat',sans-serif; color:var(--gdd); } .days { color:var(--mut); font-size:14.5px; }
+.tzp { display:flex; align-items:center; gap:6px; margin-top:6px; font-size:13px; color:var(--mut); }
+.tzp select { font:inherit; font-weight:800; color:var(--gd); border:1.5px solid var(--line); border-radius:99px; padding:3px 8px; background:#fff; max-width:200px; cursor:pointer; }
+.mcal { display:flex; gap:14px; flex-wrap:wrap; margin-top:10px; }
+.mon { background:#fbf7f3; border:1px solid var(--line); border-radius:14px; padding:8px 10px 10px; }
+.mon > b { display:block; font:800 12.5px 'Montserrat',sans-serif; color:var(--gdd); margin-bottom:4px; }
+.wk, .dg { display:grid; grid-template-columns:repeat(7,24px); gap:2px; text-align:center; }
+.wk i { font-style:normal; font-size:10.5px; font-weight:800; color:#b3a69c; }
+.dg i { font-style:normal; font-size:12px; line-height:24px; height:24px; border-radius:50%; color:#8d8079; }
+.dg i.on { background:var(--or); color:#fff; font-weight:800; }
+/* cards */
+.bfoot { flex-direction:column; align-items:stretch; }
+.cclub { display:flex; align-items:center; gap:6px; flex-wrap:wrap; background:var(--gl); color:var(--gd); border-radius:12px; padding:7px 12px; font-weight:800; font-size:14px; }
+.cclub b { font:900 18px 'Montserrat',sans-serif; } .cclub .save { margin-left:auto; vertical-align:0; }
+.bfoot em { align-self:flex-end; }
+/* club band */
+.clubband { display:grid; grid-template-columns:260px 1fr; gap:34px; align-items:center; background:var(--gdd); color:#d8ead3; border-radius:32px; padding:34px 44px; }
+.clubband img { width:250px; height:auto; }
+.clubband h2 { color:#fff; margin:0 0 14px; font-size:clamp(26px,3vw,36px); }
+.cblist { list-style:none; padding:0; margin:0 0 16px; display:grid; gap:8px; max-width:560px; }
+.cblist li { display:flex; align-items:center; gap:10px; background:rgba(255,255,255,.08); border-radius:14px; padding:10px 14px; }
+.cblist li span { flex:1; font-weight:800; color:#fff; } .cblist s { color:#9fbf98; } .cblist b { font:900 22px 'Montserrat',sans-serif; color:var(--or-light); }
+.clubband p { margin:0 0 18px; }
+/* club banner above the tickets */
+.clubban { display:grid; grid-template-columns:90px 1fr auto; gap:18px; align-items:center; max-width:900px; margin:30px auto 0; background:var(--gl); border-radius:24px; padding:14px 22px; }
+.clubban img { width:90px; height:auto; } .clubban b { font:800 19px 'Montserrat',sans-serif; color:var(--gdd); } .clubban p { margin:4px 0 0; color:#3e4a43; font-size:15px; }
+.clubban .save { background:var(--gd); }
+/* waitlist form */
+.wlform { margin-top:18px; }
+.wlf { display:grid; gap:12px; } .wlf .two { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.wlf label { display:grid; gap:5px; font-weight:800; font-size:14.5px; color:var(--gdd); }
+.wlf input[type=text], .wlf input[type=email], .wlf select { font:inherit; font-weight:600; font-size:16px; border:1.5px solid var(--line); border-radius:14px; padding:11px 14px; background:#fff; color:var(--ink); }
+.wlf input:focus, .wlf select:focus { outline:none; border-color:var(--or); box-shadow:0 0 0 3px rgba(236,122,54,.18); }
+.wlf .ok { display:flex; gap:10px; align-items:flex-start; font-weight:600; font-size:14px; color:var(--mut); } .wlf .ok input { margin-top:3px; width:18px; height:18px; accent-color:var(--or); }
+.wlf .hp { position:absolute; left:-9999px; }
+.wlf .err { margin:0; min-height:0; color:#b4401a; font-weight:800; font-size:14px; } .wlf .err:empty { display:none; }
+.wlf .btn { justify-self:start; }
+.wldone { text-align:left; } .wldone .tick { display:inline-grid; place-items:center; width:44px; height:44px; border-radius:50%; background:var(--green); color:#fff; font-size:22px; font-weight:900; margin-bottom:8px; }
+.wldone b { display:block; font:800 22px 'Montserrat',sans-serif; color:var(--gdd); } .wldone p { color:var(--mut); }
+.wlform [hidden] { display:none !important; }
+@media (max-width:1000px) { .clubband { grid-template-columns:1fr; } .clubband img { width:170px; } }
+@media (max-width:640px) {
+  .wlf .two { grid-template-columns:1fr; } .clubban { grid-template-columns:1fr; text-align:center; } .clubban img { justify-self:center; }
+  .clubband { padding:26px 22px; } .wk, .dg { grid-template-columns:repeat(7,22px); } .gr { padding:10px 18px; }
+}
+.tzp { flex-wrap:wrap; } .tzp span { white-space:nowrap; }

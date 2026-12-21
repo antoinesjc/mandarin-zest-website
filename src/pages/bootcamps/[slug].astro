@@ -3,16 +3,18 @@
 // Dates, time, prices, early bird and status are also refreshed in the browser (src/scripts/bootcamps-live.ts).
 import Base from "../../layouts/Base.astro";
 import fs from "node:fs";
-import { tags, glance, tickets, state, waitlistSrc, type Bootcamp } from "../../lib/bootcamp";
+import { tags, glance, tickets, clubBanner, state, upcoming, type Bootcamp } from "../../lib/bootcamp";
+import Waitlist from "../../components/Waitlist.astro";
 import { FAQ, TERMS } from "../../lib/bootcamp-faq";
 import "../../styles/app.css";
 import "../../styles/bootcamps.css";
 
 export function getStaticPaths() {
   const all: Bootcamp[] = JSON.parse(fs.readFileSync("data/build/site-bootcamps.json", "utf8"));
-  return all.filter((b) => b.status !== "hidden").map((b) => ({ params: { slug: b.slug }, props: { b } }));
+  return all.filter((b) => b.status !== "hidden").map((b) => ({ params: { slug: b.slug }, props: { b, others: upcoming(all).map((x) => ({ slug: x.slug, title: x.title })) } }));
 }
-const { b } = Astro.props as { b: Bootcamp };
+const { b, others } = Astro.props as { b: Bootcamp; others: { slug: string; title: string }[] };
+const dataJson = JSON.stringify([b]).replace(/</g, "\\u003c");
 const s = state(b);
 const paras = (t: string) => t.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
 const isGrid = b.agenda.every((g) => g.items.every((i) => !i.day));
@@ -115,6 +117,7 @@ const jsonld = [{
       <div data-bc={b.slug} data-f="open" hidden={s.waitlist}>
         <h2 class="h">Save your spot</h2>
         <p class="sub">Small groups, so everyone speaks in every session.</p>
+        <div data-bc={b.slug} data-f="clubban" set:html={clubBanner(b)} />
         <div class="tickets" data-bc={b.slug} data-f="tickets" set:html={tickets(b)} />
         {b.includes.length > 0 && <div class="incbox"><b>Included</b><ul class="ticks">{b.includes.map((x) => <li>{x}</li>)}</ul></div>}
         <p class="fine">Please review our <a href={TERMS} target="_blank" rel="noopener">terms and conditions</a>. Full refund up to 15 days before the start.</p>
@@ -124,7 +127,7 @@ const jsonld = [{
         <div>
           <h2 class="h left">Join the waitlist</h2>
           <p class="sub left">Be the first to hear about the next dates, teachers and early bird prices.</p>
-          <iframe class="wl" src={waitlistSrc(b)} title="Join the waitlist" loading="lazy" style="height:220px"></iframe>
+          <Waitlist options={others} selected={b.slug} />
         </div>
       </div>
     </div>
@@ -137,5 +140,6 @@ const jsonld = [{
       <p class="fine">Something else? Write to us at <a href="mailto:contact@mandarinzest.com">contact@mandarinzest.com</a>.</p>
     </div>
   </section>
+  <script type="application/json" id="bc-data" set:html={dataJson}></script>
   <script>import "../../scripts/bootcamps-live.ts";</script>
 </Base>

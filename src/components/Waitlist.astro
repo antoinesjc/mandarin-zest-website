@@ -1,0 +1,48 @@
+---
+// Bootcamp waitlist form. Saves to the same Google Sheet as the old waitlist widget (its Apps Script).
+// Visitors pick one bootcamp or all of them; `selected` preselects one (a bootcamp's own page).
+interface Props { options: { slug: string; title: string }[]; selected?: string }
+const { options, selected = "all" } = Astro.props;
+---
+<form class="wlform" novalidate>
+  <div class="wlf">
+    <div class="two">
+      <label>First name<input name="name" type="text" autocomplete="given-name" maxlength="80" required /></label>
+      <label>Email<input name="email" type="email" autocomplete="email" maxlength="120" required /></label>
+    </div>
+    <label>Which bootcamp?
+      <select name="bootcamp">
+        <option value="all" selected={selected === "all"}>All bootcamps</option>
+        {options.map((o) => <option value={o.title} selected={selected === o.slug}>{o.title}</option>)}
+      </select>
+    </label>
+    <label class="hp" aria-hidden="true">Website<input name="website" type="text" tabindex="-1" autocomplete="off" /></label>
+    <label class="ok"><input name="ok" type="checkbox" required />I agree to receive emails from Mandarin Zest about bootcamps and other news. I can unsubscribe at any time.</label>
+    <p class="err" role="alert"></p>
+    <button class="btn big" type="submit">Add me to the waitlist</button>
+  </div>
+  <div class="wldone" aria-live="polite" hidden><span class="tick">✓</span><b></b><p></p></div>
+</form>
+<script>
+  const URL_ = "https://script.google.com/macros/s/AKfycbzI5QAO9wEhywb_Wm7GqwTQ9uPjAZEvU689N4eT25Ruja5iaj7S4Tp7FB4PClciMGs/exec";
+  document.querySelectorAll<HTMLFormElement>(".wlform").forEach((form) => {
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const fd = new FormData(form), name = String(fd.get("name") || "").trim(), email = String(fd.get("email") || "").trim();
+      const pick = String(fd.get("bootcamp")), bootcamp = pick === "all" ? "All bootcamps" : pick;
+      const err = form.querySelector(".err")!;
+      if (!name) { err.textContent = "Please add your first name."; return; }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { err.textContent = "Please check your email address."; return; }
+      if (!fd.get("ok")) { err.textContent = "Please tick the box so we can email you."; return; }
+      err.textContent = "";
+      const btn = form.querySelector("button")!; btn.disabled = true; btn.textContent = "One moment…";
+      try { (window as any).gtag?.("event", "generate_lead", { lead_source: "bootcamp-waitlist", bootcamp }); } catch {}
+      await fetch(URL_, { method: "POST", mode: "no-cors", keepalive: true, headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ name, email, bootcamp, consent: true, page: location.origin + location.pathname, website: String(fd.get("website") || "") }) }).catch(() => {});
+      (form.querySelector(".wlf") as HTMLElement).hidden = true;
+      const done = form.querySelector(".wldone") as HTMLElement; done.hidden = false;
+      done.querySelector("b")!.textContent = `You're on the list, ${name}!`;
+      done.querySelector("p")!.textContent = `We'll write to ${email} as soon as there's news about ${pick === "all" ? "our next bootcamps" : "the " + bootcamp}.`;
+    });
+  });
+</script>
