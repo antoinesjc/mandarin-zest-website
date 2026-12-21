@@ -13,5 +13,9 @@
     "@supabase/supabase-js": "^2.120.0",
     "astro": "^5.18.2",
     "pinyin-pro": "^3.29.5"
+  },
+  "devDependencies": {
+    "postcss": "^8.5.35",
+    "postcss-prefix-selector": "^2.3.0"
   }
 }

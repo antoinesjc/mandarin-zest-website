@@ -3,7 +3,7 @@
 export const OLD = "https://www.mandarinzest.com";
 export const L = {
   app: "https://app.mandarinzest.com/",
-  appPage: OLD + "/mandarin-zest-app",
+  appPage: "/app",
   club: OLD + "/mandarin-zest-club",
   bootcamps: OLD + "/bootcamps",
   about: OLD + "/about-us",

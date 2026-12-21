@@ -1,0 +1,18 @@
+---
+// The app page (was /mandarin-zest-app on Odoo, which now redirects here). The content is the "club-ecosystem" widget
+// from the widgets repo, built into the page so Google can read it: Zest Town, community, live sessions, settings, plans.
+import Base from "../layouts/Base.astro";
+import body from "../components/AppEco.html?raw";
+import "../styles/app-page.css";
+---
+<Base title="Chinese Learning App with HSK, Flashcards & Reading | Mandarin Zest"
+  description="Flashcards, every HSK word, graded readers, stroke order, letters and games in one Chinese learning app, plus a community and live classes with teachers. Try it free for 7 days."
+  path="/app" nav="app"
+  jsonld={[{ "@context": "https://schema.org", "@type": "SoftwareApplication", name: "Mandarin Zest", applicationCategory: "EducationalApplication", operatingSystem: "Web, iOS, Android", url: "https://app.mandarinzest.com/",
+    offers: [{ "@type": "Offer", name: "Self-Study", price: "10", priceCurrency: "USD" }, { "@type": "Offer", name: "Club", price: "39", priceCurrency: "USD" }] }]}>
+  <div class="eco"><div set:html={body} /></div>
+  <script is:inline src="https://cdn.jsdelivr.net/npm/hanzi-writer@3.5/dist/hanzi-writer.min.js"></script>
+  <script is:inline src="/app-assets/eco-art.js"></script>
+  <script is:inline src="/app-assets/club-offer.js"></script>
+  <script is:inline src="/app-assets/eco.js"></script>
+</Base>
