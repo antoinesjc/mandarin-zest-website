@@ -7,7 +7,7 @@ export const L = {
   appPage: "/app",
   club: "/club",
   bootcamps: "/bootcamps",
-  about: OLD + "/about-us",
+  about: "/about-us",
   guide: OLD + "/new-to-chinese-start-here",
   classes: OLD + "/classes",
   contact: OLD + "/contactus",

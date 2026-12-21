@@ -1,0 +1,182 @@
+---
+// About us (same address as on Odoo): the story, the founders, the teachers and the team.
+// The story and founders text come from the widgets repo's our-story.html and founders.html.
+import Base from "../layouts/Base.astro";
+import { L } from "../lib/links";
+import "../styles/app.css";
+import "../styles/club.css";
+import "../styles/about.css";
+
+const stats = [["100,000+", "Learners follow us"], ["10+ years", "Learning Chinese ourselves"], ["6+ years", "Living in Taiwan and China"], ["30+", "Countries our learners come from"]];
+const story = [
+  ["10 years ago", "Two journeys begin", "In Belgium and in Poland, Antoine and Dorota each sit down with their very first Chinese characters.", "起"],
+  ["2020", "Friends in Taiwan", "Their paths cross at university in Taiwan, studying in Chinese, and they quickly become good friends.", "友"],
+  ["2024", "A newsletter in Brussels", "Back in Europe with no Chinese around them, they start a newsletter on learning Chinese to keep practising. Thousands of learners join in.", "信"],
+  ["2026", "Mandarin Zest is born", "The newsletter grows into a real business: an app full of learning materials, live speaking sessions and bootcamps.", "皮"],
+];
+const why = [
+  ["Materials felt dry or outdated", "So we wrote our own: HSK textbooks, graded readers and flashcards, all in the app.", "/img/home/mz-school.webp"],
+  ["There was no clear path", "So the app follows the New HSK level by level, with every word up to HSK 7–9.", "/img/home/mascot-writing-o.webp"],
+  ["Nobody to speak with", "So we started the Club: 30+ live speaking sessions a month, plus bootcamps with expert teachers.", "/img/club/mz-speak.webp"],
+];
+const founders = [
+  { name: "Antoine Collard", from: "Co-founder · from Belgium", role: "Tech & design", zh: "字", img: "/img/hosts/antoine.webp",
+    quote: "I started with Japanese, fell in love with kanji, and switching to Chinese felt natural. Characters are my thing: I know far more than I'll ever need, and my handwriting beats most native speakers'.",
+    bio: "6+ years in Taiwan and a Master's taught in Chinese at National Taiwan University. Antoine builds everything you see at Mandarin Zest, from the website and tools to the app and the design of our materials.",
+    links: [["LinkedIn", "https://www.linkedin.com/in/antoinecollard/"], ["Instagram", "https://www.instagram.com/thebubbleteaisland/"]] },
+  { name: "Dorota Maczuga", from: "Co-founder · from Poland", role: "Teachers & Club sessions", zh: "友", img: "/img/hosts/dorota.webp",
+    quote: "My hometown, Kraków, has a Confucius Institute, so I signed up for classes purely out of curiosity. The language, and above all the community around it, made it unforgettable.",
+    bio: "Years in mainland China and Taiwan, and a Master's taught in Chinese at National Taiwan University. Dorota manages our teachers and hosts sessions in the Club, so you may well meet her there.",
+    links: [["LinkedIn", "https://www.linkedin.com/in/dorota-maczuga/"], ["Instagram", "https://www.instagram.com/dorota_bolan/"]] },
+];
+const teachers = [
+  { name: "Vanessa Wu", img: "vanessa", flag: "tw", from: "Taichung, Taiwan", fact: "500+ hours taught online", d: "Leads conversation sessions in the Club and is the main teacher of the Taiwanese Mandarin Bootcamp." },
+  { name: "Chen Shuo", img: "chenshuo", flag: "cn", from: "Beijing, China", fact: "5+ years teaching · certified Chinese teacher", d: "Builds every lesson around the learner in front of her." },
+  { name: "Xiaojing", img: "xiaojing", flag: "cn", from: "Shanxi, China", fact: "3+ years teaching · BA in Chinese Language and Literature", d: "Leads structured speaking sessions in the Club." },
+];
+const team = [
+  { name: "Gabrielle Merk", img: "gabrielle", flag: "us", role: "Membership Manager", d: "BA in Chinese and a Fulbright summer in Taipei. Also hosts Club sessions." },
+  { name: "Sunny Cheng", img: "sunny", flag: "tw", role: "Consultant", d: "Speaks Mandarin, Taiwanese and English. Studied at Fu Jen University." },
+  { name: "Alice O'Connor", img: "alice", flag: "gb", role: "SEO Intern", d: "Studied Chinese at the University of Leeds." },
+];
+const logos = [["thinkchinese", "ThinkChinese"], ["asiaglot", "Asiaglot"], ["polyglot-conference", "Polyglot Conference"], ["expolingua", "Expolingua Berlin"], ["jagiellonian", "Jagiellonian University"], ["meet-startups", "Meet Startups 創業小聚"], ["lodz", "University of Łódź"]];
+---
+<Base title="About Mandarin Zest: Learners and Teachers Behind the App and the Club"
+  description="Mandarin Zest started in Brussels as a newsletter by two European learners who studied together in Taiwan. Meet the founders, our teachers from China and Taiwan, and the team."
+  path="/about-us" nav="about"
+  jsonld={[{ "@context": "https://schema.org", "@type": "Organization", name: "Mandarin Zest", alternateName: "中文皮", url: "https://www.mandarinzest.com", email: "contact@mandarinzest.com",
+    founder: founders.map((f) => ({ "@type": "Person", name: f.name })),
+    sameAs: ["https://www.instagram.com/chinese_mandarin_zest/", "https://www.youtube.com/@ChineseMandarinZest", "https://chinesemandarinzest.substack.com"] }]}>
+
+  <!-- 1. hero -->
+  <section class="ahero abhero">
+    <div class="clouds" aria-hidden="true">
+      <img class="cl c1" src="/img/home/cloud1.webp" alt="" /><img class="cl c2" src="/img/home/cloud3.webp" alt="" /><img class="cl c3" src="/img/home/cloud2.webp" alt="" />
+      <img class="cl c4" src="/img/home/cloud1.webp" alt="" />
+    </div>
+    <div class="wrap ahero-in">
+      <div class="ahero-txt">
+        <p class="eyebrow">About Mandarin Zest</p>
+        <h1>We're learners too. We built the path <em>we wished we'd had.</em></h1>
+        <p class="lead">Mandarin Zest started in Brussels as a newsletter by two European learners who had studied together in Taiwan. Today, learners and native teachers from China and Taiwan build it together, and it helps thousands of people learn Chinese.</p>
+        <div class="ctas"><a class="btn big" href="#story">Read our story</a><a class="btn ghost big" href="#people">Meet the team</a></div>
+      </div>
+      <div class="ahero-art abart">
+        <div class="blob" aria-hidden="true"></div>
+        <figure class="polaroid">
+          <img src="/img/about/founders.webp" alt="Antoine and Dorota, the founders of Mandarin Zest, with bubble tea" width="900" height="900" />
+          <figcaption>Antoine &amp; Dorota, on a bubble tea break</figcaption>
+        </figure>
+        <span class="stamp zh" aria-hidden="true">中文皮</span>
+        <img class="hmascot abm" src="/img/home/mascot-celebrating.webp" alt="" width="295" height="370" />
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. numbers -->
+  <section class="abstats" aria-label="Mandarin Zest in numbers">
+    <div class="wrap"><ul>{stats.map(([b, s]) => <li><b>{b}</b><span>{s}</span></li>)}</ul></div>
+  </section>
+
+  <!-- 3. story -->
+  <section class="sec" id="story">
+    <div class="wrap">
+      <h2 class="h">Our story</h2>
+      <p class="sub">From two learners with a stack of flashcards to a community of learners all over the world.</p>
+      <ol class="tline">
+        {story.map(([y, t, d, zh]) => <li><span class="ty">{y}</span><span class="tdot zh" aria-hidden="true">{zh}</span><b>{t}</b><span>{d}</span></li>)}
+      </ol>
+    </div>
+  </section>
+
+  <!-- 4. why we exist -->
+  <section class="town abwhy">
+    <div class="wrap">
+      <p class="eyebrow light center">Why we exist</p>
+      <h2 class="center">Three things got in our way. So we fixed them.</h2>
+      <div class="whygrid">
+        {why.map(([p, f, img]) => <div class="whyc"><img src={img} alt="" loading="lazy" /><s>{p}</s><span>{f}</span></div>)}
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. founders -->
+  <section class="sec">
+    <div class="wrap">
+      <h2 class="h">The founders</h2>
+      <p class="sub">Two friends from NTU, one in charge of the tech, one in charge of the teachers.</p>
+      <div class="fgrid">
+        {founders.map((f) => (
+          <article class="fcard">
+            <span class="fzh zh" aria-hidden="true">{f.zh}</span>
+            <div class="fhead"><img src={f.img} alt={f.name} width="96" height="96" loading="lazy" />
+              <div><h3>{f.name}</h3><p class="ffrom">{f.from}</p><span class="frole">{f.role}</span></div></div>
+            <blockquote>“{f.quote}”</blockquote>
+            <p>{f.bio}</p>
+            <p class="flinks">{f.links.map(([t, h]) => <a href={h} target="_blank" rel="noopener">{t} ↗</a>)}</p>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. teachers and team -->
+  <section class="sec abpeople" id="people">
+    <div class="wrap">
+      <h2 class="h">Our teachers</h2>
+      <p class="sub">Native speakers from China and Taiwan, so you hear both sides of the Chinese-speaking world.</p>
+      <div class="pgrid">
+        {teachers.map((p) => (
+          <figure class="pcard2"><img src={`/img/hosts/${p.img}.webp`} alt={p.name} width="110" height="110" loading="lazy" />
+            <figcaption><b>{p.name}</b><span class="pfrom"><img src={`/img/flags/${p.flag}.svg`} alt="" width="20" height="15" />{p.from}</span><em>{p.fact}</em><span>{p.d}</span></figcaption></figure>
+        ))}
+      </div>
+      <h2 class="h tteam">The team</h2>
+      <p class="sub">Advanced learners and native speakers, so every piece of content is accurate, natural and culturally authentic.</p>
+      <div class="pgrid">
+        {team.map((p) => (
+          <figure class="pcard2"><img src={`/img/hosts/${p.img}.webp`} alt={p.name} width="110" height="110" loading="lazy" />
+            <figcaption><b>{p.name}</b><span class="prole">{p.role}</span><span class="pfrom"><img src={`/img/flags/${p.flag}.svg`} alt="" width="20" height="15" /></span><span>{p.d}</span></figcaption></figure>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- 7. our name -->
+  <section class="sec">
+    <div class="wrap">
+      <div class="namecard">
+        <div class="nchars zh" aria-hidden="true"><span>中</span><span>文</span><span class="o">皮</span></div>
+        <div>
+          <p class="eyebrow">Our Chinese name</p>
+          <h2>中文皮 <small>zhōngwén pí</small></h2>
+          <p>中文 is Chinese. 皮 is the peel, the zest of a mandarin. And call someone 皮 in Chinese, and you're saying they're a little cheeky.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8. featured in -->
+  <section class="sec abpress">
+    <div class="wrap">
+      <p class="eyebrow center">Featured in and invited by</p>
+      <div class="plogos">{logos.map(([f, a]) => <img src={`/img/logos/${f}.png`} alt={a} height="44" loading="lazy" />)}</div>
+      <p class="fine">Press, schools and partners: write to us at <a href="mailto:contact@mandarinzest.com">contact@mandarinzest.com</a>.</p>
+    </div>
+  </section>
+
+  <!-- 9. the app -->
+  <section class="sec">
+    <div class="wrap">
+      <a class="appinc" href={L.appPage}>
+        <span class="aitxt">
+          <span class="eyebrow">Learn with us</span>
+          <b>Everything we built, in one app</b>
+          <span>Our HSK textbooks and mini lessons, graded readers, flashcards, every HSK word, character writing and games. Try it free for 7 days, no card needed.</span>
+          <em>See the app →</em>
+        </span>
+        <span class="aiph"><span class="phone"><img src="/img/app/screens/town.webp" alt="Zest Town in the Mandarin Zest app" width="585" height="1266" loading="lazy" /></span></span>
+      </a>
+    </div>
+  </section>
+</Base>
