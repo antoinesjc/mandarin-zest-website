@@ -1,0 +1,46 @@
+/* Chinese zodiac sign pages (/chinese-zodiac/<animal>) */
+.zhero { padding:26px 0 54px; }
+.zh-in { position:relative; z-index:1; display:grid; grid-template-columns:1.1fr .9fr; gap:30px; align-items:center; }
+.zcrumb { display:flex; gap:8px; font-weight:800; font-size:14px; color:var(--mut); margin-bottom:18px; } .zcrumb a { color:var(--mut); text-decoration:none; } .zcrumb a:hover { color:var(--or); } .zcrumb span { color:#c9bcb2; }
+.zhero h1 { margin-bottom:6px; } .zhero h1 .zh { color:var(--or); } .zhero h1 small { font-size:.5em; color:#d9a27c; margin-left:8px; }
+.zpy { margin:0 0 18px; font:800 16px 'Montserrat',sans-serif; color:var(--ord); }
+.znow, .znext { display:inline-block; margin:0 0 22px; background:#fff; border:1.5px solid var(--line); border-radius:14px; padding:10px 14px; font-weight:700; }
+.znow { background:#fde6d6; border-color:#f6c9a8; color:#8a3a12; }
+.zart { position:relative; display:grid; place-items:center; min-height:420px; }
+.zart::before { content:""; position:absolute; width:400px; height:400px; border-radius:50%; background:radial-gradient(circle, #fde6d6 0, #fbe3d6 60%, rgba(251,227,214,0) 70%); }
+.zbig { position:absolute; font-size:330px; line-height:1; color:rgba(236,122,54,.12); font-weight:700; }
+.zart img { position:relative; width:360px; height:auto; animation:zbob 5s ease-in-out infinite; }
+@keyframes zbob { 50% { transform:translateY(-10px) rotate(-1.5deg); } }
+
+.zfacts { margin-top:-20px; position:relative; z-index:2; }
+.zgrid { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; }
+.zf { background:#fff; border:1.5px solid var(--line); border-radius:22px; padding:16px 18px; display:grid; gap:8px; align-content:start; }
+.zl { font:800 11.5px 'Montserrat',sans-serif; letter-spacing:.06em; text-transform:uppercase; color:var(--ord); }
+.zf > b { font:800 20px 'Montserrat',sans-serif; color:var(--gdd); } .znum { letter-spacing:.04em; }
+.ztraits { display:flex; flex-wrap:wrap; gap:6px; } .ztraits span { background:var(--gl); color:var(--gd); font-weight:800; font-size:14.5px; border-radius:99px; padding:4px 12px; }
+.zcol { display:flex; flex-wrap:wrap; gap:10px 14px; } .zcol span { display:flex; align-items:center; gap:6px; font-weight:700; } .zcol i { width:22px; height:22px; border-radius:50%; box-shadow:inset 0 0 0 1.5px rgba(0,0,0,.12); }
+.zmatch { display:flex; flex-wrap:wrap; gap:8px; }
+.zmatch a { display:flex; align-items:center; gap:6px; background:#fbf7f3; border:1.5px solid var(--line); border-radius:99px; padding:3px 12px 3px 4px; font-weight:800; color:var(--gdd); text-decoration:none; font-size:14.5px; }
+.zmatch a:hover { border-color:var(--or); } .zmatch img { width:32px; height:32px; }
+
+.zyears { padding-top:64px; } .zyears h2 { font-size:clamp(26px,3vw,34px); margin:0 0 8px; }
+.ylist { display:grid; grid-template-columns:repeat(auto-fill,minmax(170px,1fr)); gap:10px; margin-top:20px; }
+.yc { background:#fff; border:1.5px solid var(--line); border-radius:18px; padding:12px 14px; display:grid; gap:2px; }
+.yc b { font:900 24px 'Montserrat',sans-serif; color:var(--gdd); } .yc span { font-size:13.5px; color:var(--mut); } .yc em { font-style:normal; font-weight:800; font-size:13.5px; color:var(--ord); }
+.yc.on { background:var(--or); border-color:var(--or); } .yc.on b, .yc.on span, .yc.on em { color:#fff; }
+
+.zbody { max-width:820px; padding-top:30px; }
+.zart-text h2 { font-size:clamp(24px,2.8vw,32px); margin-top:1.6em; }
+
+.zall { padding-top:70px; }
+.zpn { display:flex; justify-content:space-between; gap:10px; border-top:1.5px solid var(--line); border-bottom:1.5px solid var(--line); padding:16px 0; margin-bottom:36px; }
+.zpn a { font:800 17px 'Montserrat',sans-serif; color:var(--gd); text-decoration:none; } .zpn a:hover { color:var(--or); }
+.zall h2 { font-size:clamp(24px,2.8vw,32px); margin:0 0 18px; }
+.zrow { display:grid; grid-template-columns:repeat(6,1fr); gap:12px; }
+.za { position:relative; display:grid; justify-items:center; gap:2px; background:#fff; border:1.5px solid var(--line); border-radius:20px; padding:12px 8px 10px; text-decoration:none; color:var(--gdd); transition:transform .15s, border-color .15s; }
+.za:hover { transform:translateY(-3px); border-color:#f3c3a2; } .za img { width:70px; height:70px; } .za b { font:800 15px 'Montserrat',sans-serif; } .za .zh { color:var(--ord); font-weight:700; }
+.za.me { border:2.5px solid var(--or); background:#fff7f1; }
+.za.cur::after { content:"This year"; position:absolute; top:-9px; right:8px; background:var(--green); color:#fff; font:800 10.5px 'Montserrat',sans-serif; padding:2px 8px; border-radius:99px; }
+
+@media (max-width:900px) { .zh-in { grid-template-columns:1fr; } .zart { min-height:300px; order:-1; } .zart::before { width:280px; height:280px; } .zbig { font-size:230px; } .zart img { width:250px; } .zgrid { grid-template-columns:1fr 1fr; } .zrow { grid-template-columns:repeat(4,1fr); } }
+@media (max-width:560px) { .zgrid { grid-template-columns:1fr; } .zrow { grid-template-columns:repeat(3,1fr); } .zfacts { margin-top:0; } }

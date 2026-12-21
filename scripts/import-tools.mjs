@@ -38,6 +38,8 @@ const MASCOTS = {
   "learn-bopomofo-zhuyin": [["mascot-head.png", "/img/club/mz-speak.webp"]],
   "stroke-order-information": [["mascot-writing.png", "/img/tools/mz-desk.webp"]],
   "character-practice-sheets-generator": [["mascot-writing.png", "/img/tools/mz-practice.webp"]],
+  // each animal links to its sign page on this site (on Odoo it had to be a blog article)
+  "your-zodiac-sign": [["function blog(a) { return BLOG + a.post; }", 'function blog(a) { return "/chinese-zodiac/" + a.k; }']],
   "chinese-number-converter": [["numbers/mascot-abacus.png", "/img/tools/mz-abacus.webp"]],
   // the words map had no illustration: add the orange with a map between the intro and the start panel
   "hsk-words-map": [['    <div class="start">', '    <img class="mascot mapm" src="/img/tools/mz-map.webp" alt="" aria-hidden="true">\n    <div class="start">']],

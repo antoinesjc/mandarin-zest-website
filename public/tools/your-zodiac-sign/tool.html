@@ -441,7 +441,7 @@ var A = [
 var BY = {}; A.forEach(function (a, i) { a.i = i; BY[a.k] = a; });
 function img(k) { return "https://antoinesjc.github.io/Mandarin-Zest-Class-Calendar/zodiac/" + k + ".png"; }
 function imgLg(k) { return "https://antoinesjc.github.io/Mandarin-Zest-Class-Calendar/zodiac/lg/" + k + ".png"; }
-function blog(a) { return BLOG + a.post; }
+function blog(a) { return "/chinese-zodiac/" + a.k; }
 
 // ═══ CALENDAR ═══
 function cny(y) { var v = CNY[y - FIRST]; return new Date(Date.UTC(y, Math.floor(v / 100) - 1, v % 100)); }

@@ -13,14 +13,20 @@ const lines = [
   "/blog/free-resources-2 /blog/category/free-resources 301",
   "/blog/news-updates-3 /blog/category/news 301",
   "/blog/podcast-4 /blog/category/podcast 301",
-  "/blog/chinese-zodiac-5 /blog/category/chinese-zodiac 301",
+  "/blog/chinese-zodiac-5 /your-zodiac-sign 301",
+  "/blog/category/chinese-zodiac /your-zodiac-sign 301",
+  "/chinese-zodiac /your-zodiac-sign 301",
   "# Old Odoo articles",
 ];
 const enc = (u) => u.split("/").map((s) => encodeURIComponent(decodeURIComponent(s))).join("/");
+// the 12 "Year of the …" articles are zodiac sign pages now
+const ZOD = /^year-of-the-(rat|ox|tiger|rabbit|dragon|snake|horse|goat|monkey|rooster|dog|pig)$/;
+const url = (slug) => { const m = slug.match(ZOD); return m ? `/chinese-zodiac/${m[1]}` : `/blog/${slug}`; };
 for (const p of posts) {
+  if (ZOD.test(p.slug)) lines.push(`/blog/${p.slug} ${url(p.slug)} 301`);
   if (!p.old_url) continue;
-  lines.push(`${p.old_url} /blog/${p.slug} 301`);
-  const e = enc(p.old_url); if (e !== p.old_url) lines.push(`${e} /blog/${p.slug} 301`);
+  lines.push(`${p.old_url} ${url(p.slug)} 301`);
+  const e = enc(p.old_url); if (e !== p.old_url) lines.push(`${e} ${url(p.slug)} 301`);
 }
 fs.writeFileSync("dist/_redirects", lines.join("\n") + "\n");
 console.log("_redirects", lines.length, "lines");

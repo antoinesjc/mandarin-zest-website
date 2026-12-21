@@ -1,0 +1,418 @@
+[
+ {
+  "k": "rat",
+  "en": "Rat",
+  "zh": "鼠",
+  "tc": "鼠",
+  "py": "shǔ",
+  "traits": [
+   "Quick-witted",
+   "Resourceful",
+   "Sociable"
+  ],
+  "nums": "2 · 3",
+  "col": [
+   [
+    "Blue",
+    "#3d6fd1"
+   ],
+   [
+    "Gold",
+    "#d4a017"
+   ],
+   [
+    "Green",
+    "#3d9a3d"
+   ]
+  ],
+  "best": [
+   "ox",
+   "dragon",
+   "monkey"
+  ],
+  "clash": "horse",
+  "fixed": 4,
+  "hours": "11 pm – 1 am"
+ },
+ {
+  "k": "ox",
+  "en": "Ox",
+  "zh": "牛",
+  "tc": "牛",
+  "py": "niú",
+  "traits": [
+   "Diligent",
+   "Reliable",
+   "Calm"
+  ],
+  "nums": "1 · 4",
+  "col": [
+   [
+    "White",
+    "#ffffff"
+   ],
+   [
+    "Yellow",
+    "#f2c230"
+   ],
+   [
+    "Green",
+    "#3d9a3d"
+   ]
+  ],
+  "best": [
+   "rat",
+   "snake",
+   "rooster"
+  ],
+  "clash": "goat",
+  "fixed": 2,
+  "hours": "1 am – 3 am"
+ },
+ {
+  "k": "tiger",
+  "en": "Tiger",
+  "zh": "虎",
+  "tc": "虎",
+  "py": "hǔ",
+  "traits": [
+   "Brave",
+   "Confident",
+   "Protective"
+  ],
+  "nums": "1 · 3 · 4",
+  "col": [
+   [
+    "Blue",
+    "#3d6fd1"
+   ],
+   [
+    "Grey",
+    "#9a9a9a"
+   ],
+   [
+    "Orange",
+    "#ec7a36"
+   ]
+  ],
+  "best": [
+   "pig",
+   "horse",
+   "dog"
+  ],
+  "clash": "monkey",
+  "fixed": 0,
+  "hours": "3 am – 5 am"
+ },
+ {
+  "k": "rabbit",
+  "en": "Rabbit",
+  "zh": "兔",
+  "tc": "兔",
+  "py": "tù",
+  "traits": [
+   "Gentle",
+   "Elegant",
+   "Diplomatic"
+  ],
+  "nums": "3 · 4 · 6",
+  "col": [
+   [
+    "Red",
+    "#d43a2f"
+   ],
+   [
+    "Pink",
+    "#f29bb6"
+   ],
+   [
+    "Purple",
+    "#8a4fbf"
+   ]
+  ],
+  "best": [
+   "dog",
+   "goat",
+   "pig"
+  ],
+  "clash": "rooster",
+  "fixed": 0,
+  "hours": "5 am – 7 am"
+ },
+ {
+  "k": "dragon",
+  "en": "Dragon",
+  "zh": "龙",
+  "tc": "龍",
+  "py": "lóng",
+  "traits": [
+   "Ambitious",
+   "Charismatic",
+   "Energetic"
+  ],
+  "nums": "1 · 6 · 7",
+  "col": [
+   [
+    "Gold",
+    "#d4a017"
+   ],
+   [
+    "Silver",
+    "#c0c4c8"
+   ],
+   [
+    "Greyish white",
+    "#e6e4df"
+   ]
+  ],
+  "best": [
+   "rooster",
+   "rat",
+   "monkey"
+  ],
+  "clash": "dog",
+  "fixed": 2,
+  "hours": "7 am – 9 am"
+ },
+ {
+  "k": "snake",
+  "en": "Snake",
+  "zh": "蛇",
+  "tc": "蛇",
+  "py": "shé",
+  "traits": [
+   "Wise",
+   "Intuitive",
+   "Calm"
+  ],
+  "nums": "2 · 8 · 9",
+  "col": [
+   [
+    "Black",
+    "#1a1a1a"
+   ],
+   [
+    "Red",
+    "#d43a2f"
+   ],
+   [
+    "Yellow",
+    "#f2c230"
+   ]
+  ],
+  "best": [
+   "monkey",
+   "ox",
+   "rooster"
+  ],
+  "clash": "pig",
+  "fixed": 1,
+  "hours": "9 am – 11 am"
+ },
+ {
+  "k": "horse",
+  "en": "Horse",
+  "zh": "马",
+  "tc": "馬",
+  "py": "mǎ",
+  "traits": [
+   "Energetic",
+   "Independent",
+   "Outgoing"
+  ],
+  "nums": "2 · 3 · 7",
+  "col": [
+   [
+    "Yellow",
+    "#f2c230"
+   ],
+   [
+    "Green",
+    "#3d9a3d"
+   ]
+  ],
+  "best": [
+   "goat",
+   "tiger",
+   "dog"
+  ],
+  "clash": "rat",
+  "fixed": 1,
+  "hours": "11 am – 1 pm"
+ },
+ {
+  "k": "goat",
+  "en": "Goat",
+  "zh": "羊",
+  "tc": "羊",
+  "py": "yáng",
+  "traits": [
+   "Gentle",
+   "Creative",
+   "Kind"
+  ],
+  "nums": "2 · 7",
+  "col": [
+   [
+    "Brown",
+    "#8a5a2b"
+   ],
+   [
+    "Red",
+    "#d43a2f"
+   ],
+   [
+    "Purple",
+    "#8a4fbf"
+   ]
+  ],
+  "best": [
+   "horse",
+   "rabbit",
+   "pig"
+  ],
+  "clash": "ox",
+  "fixed": 2,
+  "hours": "1 pm – 3 pm"
+ },
+ {
+  "k": "monkey",
+  "en": "Monkey",
+  "zh": "猴",
+  "tc": "猴",
+  "py": "hóu",
+  "traits": [
+   "Witty",
+   "Curious",
+   "Inventive"
+  ],
+  "nums": "4 · 9",
+  "col": [
+   [
+    "White",
+    "#ffffff"
+   ],
+   [
+    "Blue",
+    "#3d6fd1"
+   ],
+   [
+    "Gold",
+    "#d4a017"
+   ]
+  ],
+  "best": [
+   "snake",
+   "rat",
+   "dragon"
+  ],
+  "clash": "tiger",
+  "fixed": 3,
+  "hours": "3 pm – 5 pm"
+ },
+ {
+  "k": "rooster",
+  "en": "Rooster",
+  "zh": "鸡",
+  "tc": "鷄",
+  "py": "jī",
+  "traits": [
+   "Confident",
+   "Honest",
+   "Organised"
+  ],
+  "nums": "5 · 7 · 8",
+  "col": [
+   [
+    "Gold",
+    "#d4a017"
+   ],
+   [
+    "Brown",
+    "#8a5a2b"
+   ],
+   [
+    "Yellow",
+    "#f2c230"
+   ]
+  ],
+  "best": [
+   "dragon",
+   "ox",
+   "snake"
+  ],
+  "clash": "rabbit",
+  "fixed": 3,
+  "hours": "5 pm – 7 pm"
+ },
+ {
+  "k": "dog",
+  "en": "Dog",
+  "zh": "狗",
+  "tc": "狗",
+  "py": "gǒu",
+  "traits": [
+   "Loyal",
+   "Fair",
+   "Protective"
+  ],
+  "nums": "3 · 4 · 9",
+  "col": [
+   [
+    "Red",
+    "#d43a2f"
+   ],
+   [
+    "Green",
+    "#3d9a3d"
+   ],
+   [
+    "Purple",
+    "#8a4fbf"
+   ]
+  ],
+  "best": [
+   "rabbit",
+   "tiger",
+   "horse"
+  ],
+  "clash": "dragon",
+  "fixed": 2,
+  "hours": "7 pm – 9 pm"
+ },
+ {
+  "k": "pig",
+  "en": "Pig",
+  "zh": "猪",
+  "tc": "豬",
+  "py": "zhū",
+  "traits": [
+   "Generous",
+   "Sincere",
+   "Easygoing"
+  ],
+  "nums": "2 · 5 · 8",
+  "col": [
+   [
+    "Yellow",
+    "#f2c230"
+   ],
+   [
+    "Grey",
+    "#9a9a9a"
+   ],
+   [
+    "Brown",
+    "#8a5a2b"
+   ]
+  ],
+  "best": [
+   "tiger",
+   "rabbit",
+   "goat"
+  ],
+  "clash": "snake",
+  "fixed": 4,
+  "hours": "9 pm – 11 pm"
+ }
+]

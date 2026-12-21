@@ -1,0 +1,119 @@
+---
+// One page per Chinese zodiac sign (/chinese-zodiac/horse …). The text is the "Year of the …" article from the
+// dashboard (Articles); the quick facts come from the zodiac tool's data (src/lib/zodiac-animals.json).
+import Base from "../../layouts/Base.astro";
+import Blocks from "../../components/Blocks.astro";
+import { zodiacPosts, type Post, type Block } from "../../lib/data";
+import ANIMALS from "../../lib/zodiac-animals.json";
+import "../../styles/app.css";
+import "../../styles/tools.css";
+import "../../styles/zodiac.css";
+
+type Animal = (typeof ANIMALS)[number];
+const MON: Record<string, number> = { Jan: 0, Feb: 1, Mar: 2, Apr: 3, May: 4, Jun: 5, Jul: 6, Aug: 7, Sep: 8, Oct: 9, Nov: 10, Dec: 11 };
+const day = (s: string) => { const m = s.trim().match(/^(\d+) (\w{3})\w* (\d{4})$/); return m ? Date.UTC(+m[3], MON[m[2]], +m[1]) : NaN; };
+// the "Year of the … dates" table: [year, starts, ends, element]
+const yearsOf = (p: Post) => (p.blocks.find((b) => b.t === "table" && b.head && /year/i.test(String(b.rows?.[0]?.[0])) && b.rows[0].length === 4)?.rows.slice(1) || []) as string[][];
+
+export function getStaticPaths() {
+  return ANIMALS.map((a, i) => ({ params: { animal: a.k }, props: { a, i } })).filter((x) => zodiacPosts.some((p) => p.slug === `year-of-the-${x.props.a.k}`));
+}
+const { a, i } = Astro.props as { a: Animal; i: number };
+const p = zodiacPosts.find((x) => x.slug === `year-of-the-${a.k}`)!;
+const name = (k: string) => ANIMALS.find((x) => x.k === k)!;
+const now = Date.now();
+const years = yearsOf(p);
+const current = ANIMALS.find((x) => { const q = zodiacPosts.find((y) => y.slug === `year-of-the-${x.k}`); return q && yearsOf(q).some((r) => day(r[1]) <= now && now < day(r[2]) + 864e5); });
+const thisYear = years.find((r) => day(r[1]) <= now && now < day(r[2]) + 864e5);
+const nextYear = years.find((r) => day(r[1]) > now);
+// the article minus what the page shows elsewhere: the opening paragraphs (in the header) and the old Odoo banners
+const paras = p.blocks.filter((b) => b.t === "p");
+const lead = paras[0]?.html || "";
+const blocks: Block[] = p.blocks.filter((b, k) => !(b.t === "p" && (b === paras[0] || (b === paras[1] && /in this guide/i.test(b.html))))
+  && !(b.t === "widget" && /zodiac-check|banners\/club/.test(b.src))
+  // the years are shown as cards above
+  && !(b.t === "h2" && /dates$/i.test(b.text)) && !(b.t === "table" && b.head && /year/i.test(String(b.rows?.[0]?.[0])) && b.rows[0].length === 4));
+const ord = ["1st", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th", "9th", "10th", "11th", "12th"][i];
+const prev = ANIMALS[(i + 11) % 12], next = ANIMALS[(i + 1) % 12];
+const strip = (h: string) => h.replace(/<[^>]+>/g, "").replace(/&quot;/g, '"').replace(/&amp;/g, "&");
+const desc = p.seo_description || `Year of the ${a.en} (${a.zh} ${a.py}): the years and dates, personality, lucky numbers and colours, best matches, famous people and the Chinese words to talk about it.`;
+---
+<Base title={p.seo_title || `Year of the ${a.en} ${a.zh}: Years, Personality, Lucky Signs and Compatibility | Mandarin Zest`} description={desc}
+  path={`/chinese-zodiac/${a.k}`} image={`/img/zodiac/${a.k}.webp`} type="article" nav="tools"
+  jsonld={[{ "@context": "https://schema.org", "@type": "Article", headline: p.title, description: desc, image: `https://www.mandarinzest.com/img/zodiac/${a.k}.webp`, datePublished: p.published_at, dateModified: p.updated_at || p.published_at, author: { "@type": "Organization", name: "Mandarin Zest" } },
+    { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Chinese zodiac", item: "https://www.mandarinzest.com/your-zodiac-sign" },
+      { "@type": "ListItem", position: 2, name: `Year of the ${a.en}`, item: `https://www.mandarinzest.com/chinese-zodiac/${a.k}` }] }]}>
+
+  <section class="ahero zhero">
+    <div class="clouds" aria-hidden="true">
+      <img class="cl c1" src="/img/home/cloud1.webp" alt="" /><img class="cl c2" src="/img/home/cloud3.webp" alt="" /><img class="cl c3" src="/img/home/cloud2.webp" alt="" />
+      <img class="cl c4" src="/img/home/cloud1.webp" alt="" /><img class="cl c5" src="/img/home/cloud2.webp" alt="" /><img class="cl c6" src="/img/home/cloud3.webp" alt="" />
+    </div>
+    <div class="wrap zh-in">
+      <div>
+        <nav class="zcrumb"><a href="/your-zodiac-sign">Chinese zodiac</a><span>›</span>{a.en}</nav>
+        <p class="eyebrow">{ord} of the 12 animals</p>
+        <h1>Year of the {a.en} <span class="zh">{a.zh}{a.tc !== a.zh && <small>{a.tc}</small>}</span></h1>
+        <p class="zpy">{a.py} · {a.zh === a.tc ? "same in traditional" : `traditional ${a.tc}`}</p>
+        <p class="lead" set:html={lead} />
+        {thisYear ? <p class="znow">🎉 It's the Year of the {a.en} right now, until {thisYear[2]}.</p>
+          : nextYear && <p class="znext">Next Year of the {a.en}: <b>{nextYear[1]}</b> to {nextYear[2]}.</p>}
+        <div class="ctas"><a class="btn big" href="/your-zodiac-sign">Find your animal</a><a class="btn ghost big" href="#years">{a.en} years</a></div>
+      </div>
+      <div class="zart">
+        <span class="zbig zh" aria-hidden="true">{a.zh}</span>
+        <img src={`/img/zodiac/${a.k}.webp`} alt={`The ${a.en}, ${a.zh}, illustration`} width="422" height="422" />
+      </div>
+    </div>
+  </section>
+
+  <section class="zfacts">
+    <div class="wrap zgrid">
+      <div class="zf"><span class="zl">Personality</span><div class="ztraits">{a.traits.map((t) => <span>{t}</span>)}</div></div>
+      <div class="zf"><span class="zl">Lucky numbers</span><b class="znum">{a.nums}</b></div>
+      <div class="zf"><span class="zl">Lucky colours</span><div class="zcol">{a.col.map(([n, c]) => <span><i style={`background:${c}`}></i>{n}</span>)}</div></div>
+      <div class="zf"><span class="zl">Best matches</span><div class="zmatch">{a.best.map((k) => <a href={`/chinese-zodiac/${k}`}><img src={`/img/zodiac/${k}.webp`} alt="" width="40" height="40" loading="lazy" />{name(k).en}</a>)}</div></div>
+      <div class="zf"><span class="zl">Clashes with</span><div class="zmatch"><a href={`/chinese-zodiac/${a.clash}`}><img src={`/img/zodiac/${a.clash}.webp`} alt="" width="40" height="40" loading="lazy" />{name(a.clash).en}</a></div></div>
+      <div class="zf"><span class="zl">Hours of the {a.en}</span><b>{a.hours}</b></div>
+    </div>
+  </section>
+
+  {years.length > 0 && (
+    <section class="zyears" id="years">
+      <div class="wrap">
+        <h2>Years of the {a.en}</h2>
+        <p class="sub left">Each year starts on Chinese New Year, between 21 January and 20 February. Born in January or early February? Check the start date.</p>
+        <div class="ylist">
+          {years.map((r) => <div class={`yc ${thisYear === r ? "on" : ""}`}><b>{r[0]}</b><span>{r[1]} – {r[2]}</span><em>{r[3]}</em></div>)}
+        </div>
+      </div>
+    </section>
+  )}
+
+  <div class="wrap zbody">
+    <article class="zart-text"><Blocks blocks={blocks} /></article>
+  </div>
+
+  <section class="zall">
+    <div class="wrap">
+      <div class="zpn">
+        <a href={`/chinese-zodiac/${prev.k}`}>← {prev.en} <span class="zh">{prev.zh}</span></a>
+        <a href={`/chinese-zodiac/${next.k}`}>{next.en} <span class="zh">{next.zh}</span> →</a>
+      </div>
+      <h2>The 12 animals</h2>
+      <div class="zrow">
+        {ANIMALS.map((x) => (
+          <a class={`za ${x.k === a.k ? "me" : ""} ${current?.k === x.k ? "cur" : ""}`} href={`/chinese-zodiac/${x.k}`}>
+            <img src={`/img/zodiac/${x.k}.webp`} alt="" width="80" height="80" loading="lazy" /><b>{x.en}</b><span class="zh">{x.zh}</span>
+          </a>
+        ))}
+      </div>
+      <a class="tapp" href="/app">
+        <img src="/img/app/mascot-phone-sit.webp" alt="" width="214" height="368" loading="lazy" />
+        <span><b>Say 我属{a.zh} and much more</b><small>Learn the zodiac words and everyday Chinese in the Mandarin Zest app. 7 days free, no card needed.</small></span>
+        <em class="btn">See the app</em>
+      </a>
+    </div>
+  </section>
+</Base>

@@ -12,9 +12,15 @@ export type Category = { slug: string; name: string; description?: string | null
 
 const read = (f: string) => JSON.parse(fs.readFileSync(path.join(process.cwd(), "data/build", f), "utf8"));
 const now = Date.now();
-export const posts: Post[] = (read("posts.json") as Post[])
+const allPosts: Post[] = (read("posts.json") as Post[])
   .filter((p) => (p.status === "published" || p.status === "scheduled") && p.published_at && Date.parse(p.published_at) <= now)
   .sort((a, b) => Date.parse(b.published_at!) - Date.parse(a.published_at!));
+// The 12 "Year of the …" articles are shown as zodiac sign pages (/chinese-zodiac/<animal>), not as blog posts.
+// They are still written and edited as articles in the dashboard.
+export const ZODIAC_RE = /^year-of-the-(rat|ox|tiger|rabbit|dragon|snake|horse|goat|monkey|rooster|dog|pig)$/;
+export const zodiacPosts = allPosts.filter((p) => ZODIAC_RE.test(p.slug));
+export const posts = allPosts.filter((p) => !ZODIAC_RE.test(p.slug));
+export const postUrl = (slug: string) => { const m = slug.match(ZODIAC_RE); return m ? `/chinese-zodiac/${m[1]}` : `/blog/${slug}`; };
 export const categories: Category[] = read("categories.json");
 export const catName = (slug?: string | null) => categories.find((c) => c.slug === slug)?.name ?? "Articles";
 const dictWords = new Set<string>(read("dict-words.json"));
@@ -28,7 +34,7 @@ export const dictUrl = (zh: string) => {
 
 // old Odoo links inside articles -> the new addresses (saves a redirect hop)
 const oldToNew = new Map<string, string>();
-for (const p of posts) if (p.old_url) { oldToNew.set(p.old_url, `/blog/${p.slug}`); try { oldToNew.set(decodeURI(p.old_url), `/blog/${p.slug}`); } catch {} }
+for (const p of allPosts) if (p.old_url) { oldToNew.set(p.old_url, postUrl(p.slug)); try { oldToNew.set(decodeURI(p.old_url), postUrl(p.slug)); } catch {} }
 export function fixLinks(html: string) {
   return html.replace(/href="https:\/\/(?:www\.)?mandarinzest\.com(\/blog\/[^"#?]+)([^"]*)"/g, (m, p, rest) => {
     let key = p; try { key = decodeURI(p); } catch {}
@@ -48,4 +54,4 @@ export function excerpt(p: Post, n = 160) {
 }
 export const fmtDate = (iso?: string | null) => (iso ? new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }) : "");
 export const anchor = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9\u3400-\u9fff]+/g, "-").replace(/^-|-$/g, "").slice(0, 60);
-export const postBySlug = new Map(posts.map((p) => [p.slug, p]));
+export const postBySlug = new Map(allPosts.map((p) => [p.slug, p]));
