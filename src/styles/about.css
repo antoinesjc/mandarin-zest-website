@@ -57,6 +57,7 @@
 .prole { background:var(--gl); color:var(--gd); font:800 13px 'Montserrat',sans-serif; padding:4px 11px; border-radius:99px; }
 .pcard2 figcaption > span:last-child { color:#3e4a43; font-size:15px; }
 .tteam { margin-top:70px; }
+.pgrid.two { grid-template-columns:repeat(2,1fr); max-width:780px; margin-left:auto; margin-right:auto; }
 
 .namecard { display:grid; grid-template-columns:auto 1fr; gap:40px; align-items:center; background:var(--peach2); border-radius:28px; padding:34px 40px; }
 .nchars { display:flex; gap:8px; }
@@ -73,7 +74,7 @@
 @media (max-width:980px) {
   .tline { grid-template-columns:1fr 1fr; row-gap:34px; } .tline::before { display:none; }
   .whygrid, .pgrid { grid-template-columns:1fr; max-width:520px; margin-left:auto; margin-right:auto; }
-  .fgrid { grid-template-columns:1fr; }
+  .fgrid, .pgrid.two { grid-template-columns:1fr; }
   .abstats ul { grid-template-columns:1fr 1fr; }
 }
 @media (max-width:640px) {

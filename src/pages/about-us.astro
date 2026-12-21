@@ -37,7 +37,6 @@ const teachers = [
 const team = [
   { name: "Gabrielle Merk", img: "gabrielle", flag: "us", role: "Membership Manager", d: "BA in Chinese and a Fulbright summer in Taipei. Also hosts Club sessions." },
   { name: "Sunny Cheng", img: "sunny", flag: "tw", role: "Consultant", d: "Speaks Mandarin, Taiwanese and English. Studied at Fu Jen University." },
-  { name: "Alice O'Connor", img: "alice", flag: "gb", role: "SEO Intern", d: "Studied Chinese at the University of Leeds." },
 ];
 const logos = [["thinkchinese", "ThinkChinese"], ["asiaglot", "Asiaglot"], ["polyglot-conference", "Polyglot Conference"], ["expolingua", "Expolingua Berlin"], ["jagiellonian", "Jagiellonian University"], ["meet-startups", "Meet Startups 創業小聚"], ["lodz", "University of Łódź"]];
 ---
@@ -133,7 +132,7 @@ const logos = [["thinkchinese", "ThinkChinese"], ["asiaglot", "Asiaglot"], ["pol
       </div>
       <h2 class="h tteam">The team</h2>
       <p class="sub">Advanced learners and native speakers, so every piece of content is accurate, natural and culturally authentic.</p>
-      <div class="pgrid">
+      <div class="pgrid two">
         {team.map((p) => (
           <figure class="pcard2"><img src={`/img/hosts/${p.img}.webp`} alt={p.name} width="110" height="110" loading="lazy" />
             <figcaption><b>{p.name}</b><span class="prole">{p.role}</span><span class="pfrom"><img src={`/img/flags/${p.flag}.svg`} alt="" width="20" height="15" /></span><span>{p.d}</span></figcaption></figure>
@@ -150,7 +149,7 @@ const logos = [["thinkchinese", "ThinkChinese"], ["asiaglot", "Asiaglot"], ["pol
         <div>
           <p class="eyebrow">Our Chinese name</p>
           <h2>中文皮 <small>zhōngwén pí</small></h2>
-          <p>中文 is Chinese. 皮 is the peel, the zest of a mandarin. And call someone 皮 in Chinese, and you're saying they're a little cheeky.</p>
+          <p>中文皮 is simply Mandarin Zest in Chinese. The idea behind both names: we want to be your daily zest of Mandarin Chinese.</p>
         </div>
       </div>
     </div>
