@@ -36,6 +36,14 @@
 .f2 { right:-6px; top:250px; display:flex; gap:11px; align-items:center; animation-delay:-2s; }
 .f2 img { width:44px; height:auto; border-radius:6px; }
 .f2 b { display:block; font-family:'Montserrat',sans-serif; font-size:13.5px; } .f2 em { color:var(--green); font-style:normal; font-weight:800; }
+.f4 { right:-14px; top:40px; display:grid; gap:2px; min-width:176px; animation-delay:-3s; }
+.f4 .lvtag { justify-self:start; display:inline-flex; align-items:center; gap:5px; font:800 10.5px 'Montserrat',sans-serif; color:#fff; background:#e0492b; border-radius:99px; padding:2px 8px; margin-bottom:3px; }
+.f4 .lvtag i { width:6px; height:6px; border-radius:50%; background:#fff; animation:livep 1.4s infinite; }
+@keyframes livep { 50% { opacity:.3; } }
+.f4 b { font:800 14px 'Montserrat',sans-serif; color:var(--ink); } .f4 small { color:var(--mut); font-weight:700; font-size:12px; }
+.f4 .ppl { display:flex; align-items:center; margin-top:7px; }
+.f4 .ppl > * { width:30px; height:30px; border-radius:50%; border:2px solid #fff; margin-right:-8px; background:#eef3ea; display:grid; place-items:center; font-size:16px; object-fit:cover; }
+.f4 .ppl em { width:auto; margin-left:14px; border:0; background:none; font:800 12px 'Nunito',sans-serif; font-style:normal; color:var(--gd); }
 .f3 { left:24px; bottom:58px; width:178px; animation-delay:-4s; }
 .f3 b { font:800 13px 'Montserrat',sans-serif; } .f3 small { color:var(--mut); font-weight:700; }
 .bar { display:block; height:8px; border-radius:8px; background:#eef0ec; margin:6px 0 4px; overflow:hidden; } .bar span { display:block; height:100%; background:var(--green); border-radius:8px; }
@@ -160,7 +168,7 @@
   .tool-grid { grid-template-columns:1fr 1fr; }
 }
 @media (max-width:640px) {
-  .hero { padding:30px 0 40px; } .hero-art { height:440px; } .phone { width:210px; } .f1 { top:40px; } .f2 { top:220px; right:0; } .f3 { bottom:30px; left:0; } .mascot { width:140px; }
+  .hero { padding:30px 0 40px; } .hero-art { height:440px; } .phone { width:210px; } .f1 { top:40px; } .f2 { top:220px; right:0; } .f3 { bottom:30px; left:0; } .f4 { top:20px; right:0; min-width:150px; padding:10px 12px; } .f2 { display:none; } .mascot { width:140px; }
   .journey, .feats, .plans, .camps, .rev-grid, .tool-grid, .kinds { grid-template-columns:1fr; } .hosts { grid-template-columns:1fr 1fr; }
   .shots-track img { height:150px; } .rev-track .rev { width:290px; }
   .rowhead { gap:8px; } .rowhead .sub { margin-bottom:0; }
