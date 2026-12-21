@@ -130,3 +130,16 @@ a:focus-visible, button:focus-visible, input:focus-visible, summary:focus-visibl
 .author .av { width:54px; height:54px; border-radius:50%; background:var(--peach); display:grid; place-items:center; font:800 20px 'Montserrat',sans-serif; color:var(--ord); flex:none; }
 .tags { display:flex; flex-wrap:wrap; gap:6px; margin-top:22px; } .tags span { background:var(--gl); color:var(--gd); border-radius:999px; padding:4px 12px; font-size:13.5px; font-weight:700; }
 .more { margin-top:64px; } .more h2 { font-size:26px; }
+
+/* clouds drifting left to right behind the top section, tail trailing behind (85% transparent) */
+.clouds { position:absolute; inset:0; pointer-events:none; overflow:hidden; z-index:0; }
+.hero-in, .ahero-in { position:relative; z-index:1; }
+.cl { position:absolute; height:auto; opacity:.15; left:0; will-change:transform; animation:drift linear infinite; }
+.c1 { width:240px; top:6%;  animation-duration:70s;  animation-delay:-10s; }
+.c2 { width:130px; top:30%; animation-duration:55s;  animation-delay:-38s; }
+.c3 { width:320px; top:62%; animation-duration:95s;  animation-delay:-60s; }
+.c4 { width:110px; top:80%; animation-duration:48s;  animation-delay:-5s; }
+.c5 { width:180px; top:16%; animation-duration:82s;  animation-delay:-50s; }
+.c6 { width:150px; top:48%; animation-duration:66s;  animation-delay:-22s; }
+@keyframes drift { from { transform:translateX(-360px); } to { transform:translateX(calc(100vw + 40px)); } }
+@media (max-width:640px) { .c1 { width:150px; } .c3 { width:190px; } .c5 { width:110px; } }

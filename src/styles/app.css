@@ -66,11 +66,11 @@
 /* town / daily plan */
 .town { margin-top:90px; background:var(--gdd); color:#d8ead3; padding:70px 0; position:relative; overflow:hidden; }
 .town::before { content:""; position:absolute; inset:0; background:url(/img/home/town8-wide.png) center/470px auto repeat; image-rendering:pixelated; opacity:.07; }
-.town-in { position:relative; display:grid; grid-template-columns:auto 1fr; gap:60px; align-items:center; }
+.town-in { position:relative; display:grid; grid-template-columns:auto 1fr; gap:60px; align-items:center; padding-right:300px; }
 .town h2 { color:#fff; font-size:clamp(28px,3.4vw,40px); margin:0 0 12px; }
 .town-txt > p:not(.eyebrow) { font-size:18px; margin:0; max-width:560px; }
 .town .phone { box-shadow:0 26px 60px rgba(0,0,0,.35); }
-.tmascot { position:absolute; right:0; bottom:-70px; width:230px; height:auto; }
+.tmascot { position:absolute; right:-10px; bottom:-40px; width:340px; height:auto; }
 
 /* simplified / traditional */
 .ways { display:flex; justify-content:center; align-items:center; gap:34px; margin-top:36px; flex-wrap:wrap; }
@@ -107,7 +107,7 @@
   .ahero-in { grid-template-columns:1fr; } .ahero-art { height:560px; max-width:520px; width:100%; margin:0 auto; }
   .crow, .crow.flip { grid-template-columns:1fr; padding:28px; } .crow.flip .ctxt { order:0; }
   .tiles { grid-template-columns:1fr 1fr; } .more { grid-template-columns:1fr 1fr; }
-  .town-in { grid-template-columns:1fr; justify-items:center; } .town-in .phone { order:2; } .tmascot { display:none; }
+  .town-in { grid-template-columns:1fr; justify-items:center; padding-right:0; } .town-in .phone { order:2; } .tmascot { display:none; }
   .price { grid-template-columns:1fr; text-align:center; justify-items:center; } .price .ticks { text-align:left; }
   .clubteaser { grid-template-columns:1fr; } .clubteaser .ct { padding:0 8px 10px; }
 }
