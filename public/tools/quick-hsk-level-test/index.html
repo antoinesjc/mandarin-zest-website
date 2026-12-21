@@ -184,12 +184,17 @@
   }
   @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }
 </style>
+<style id="mz-tool">.mascot-wrap { width:250px !important; padding-top:70px !important; } .mascot-wrap img { width:220px !important; } @media (max-width:640px) { .mascot-wrap { width:120px !important; } .mascot-wrap img { width:110px !important; } }</style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&family=Nunito:ital,wght@0,400;0,600;0,700;0,800;0,900;1,400&display=swap" rel="stylesheet">
 <style id="mz-brand">
 /* added by the website: brand fonts. Headings and buttons in Montserrat, text in Nunito. */
 body { font-family:'Nunito',system-ui,sans-serif; }
 h1, h2, h3, h4, button, .btn, .eyebrow, .eb { font-family:'Montserrat','Noto Sans SC',system-ui,sans-serif !important; }
 h1 { letter-spacing:-.4px; }
+/* as wide as the website's pages */
+.app, body > .wrap { max-width:1180px !important; }
+/* the page already ends with an app banner: none at the top of the tool */
+.appbar { display:none !important; }
 .zh, [lang^="zh"] { font-family:'Noto Sans SC','Noto Sans TC','PingFang SC',sans-serif; }
 </style>
 <script id="mz-links">
@@ -210,13 +215,12 @@ document.addEventListener("click", function (e) {
   <section class="screen on" id="sStart">
     <div class="hero">
       <div class="hero-text">
-        <div class="eyebrow">FREE · ABOUT 5 MINUTES · NO SIGN-UP</div>
         <h1>What's your HSK level?</h1>
         <p class="lead">25 quick questions that adapt to you, from your first <span class="zh">你好</span> all the way to HSK 7–9. Get your level, your strengths and a card to share.</p>
       </div>
       <div class="mascot-wrap" aria-hidden="true">
         <div class="say"><span class="zh">准备好了吗？</span><small>Ready?</small></div>
-        <img src="mascot-reading.png" alt="">
+        <img src="/img/club/mz-hand.webp" alt="">
       </div>
     </div>
     <div class="kinds">
@@ -245,7 +249,7 @@ document.addEventListener("click", function (e) {
         <div class="prompt" id="prompt" aria-live="polite"></div>
         <div class="choices" id="choices"></div>
         <div class="feedback" id="feedback" role="status">
-          <img src="mascot-reading.png" alt="">
+          <img src="/img/club/mz-hand.webp" alt="">
           <div class="ft"><b id="fbTitle"></b><span id="fbText"></span></div>
           <button class="btn green" type="button" id="nextBtn" style="padding:11px 20px;font-size:15px">Next →</button>
         </div>
@@ -592,7 +596,7 @@ function showResult() {
 }
 
 /* ---------- share card (1080 × 1350) ---------- */
-const mascotImg = new Image(); mascotImg.src = "mascot-reading.png";
+const mascotImg = new Image(); mascotImg.src = "/img/club/mz-hand.webp";
 function rr(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
 async function drawCard() {
   try { await Promise.all([document.fonts.load("800 100px Montserrat"), document.fonts.load("600 30px Montserrat"), document.fonts.load("700 40px 'Noto Sans SC'")]); } catch (e) {}

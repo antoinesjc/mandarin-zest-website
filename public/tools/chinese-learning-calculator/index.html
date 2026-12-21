@@ -144,12 +144,17 @@
   }
   @media (prefers-reduced-motion:reduce) { * { transition:none !important; } }
 </style>
+<style id="mz-tool">.mascot { width:200px !important; }</style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&family=Nunito:ital,wght@0,400;0,600;0,700;0,800;0,900;1,400&display=swap" rel="stylesheet">
 <style id="mz-brand">
 /* added by the website: brand fonts. Headings and buttons in Montserrat, text in Nunito. */
 body { font-family:'Nunito',system-ui,sans-serif; }
 h1, h2, h3, h4, button, .btn, .eyebrow, .eb { font-family:'Montserrat','Noto Sans SC',system-ui,sans-serif !important; }
 h1 { letter-spacing:-.4px; }
+/* as wide as the website's pages */
+.app, body > .wrap { max-width:1180px !important; }
+/* the page already ends with an app banner: none at the top of the tool */
+.appbar { display:none !important; }
 .zh, [lang^="zh"] { font-family:'Noto Sans SC','Noto Sans TC','PingFang SC',sans-serif; }
 </style>
 <script id="mz-links">
@@ -168,11 +173,10 @@ document.addEventListener("click", function (e) {
 
   <section class="hero">
     <div class="hero-txt">
-      <div class="eyebrow">Free tool · 多久学成</div>
       <h1>How long will it take <em>you</em> to learn Chinese?</h1>
       <p>Seven quick answers, an honest estimate with real dates, and what to do next.</p>
     </div>
-    <img class="mascot" src="mascot-laptop.png" alt="" aria-hidden="true">
+    <img class="mascot" src="/img/club/mz-login.webp" alt="" aria-hidden="true">
   </section>
 
   <section class="main">
@@ -591,7 +595,7 @@ $("peek").onclick = () => $("result").scrollIntoView({ behavior: "smooth", block
 $("roadBtn").onclick = () => $("road").scrollIntoView({ behavior: "smooth", block: "start" });
 
 // ── Share card (1080 × 1350) ──────────────────────────────────
-const mascotImg = new Image(); mascotImg.src = "mascot-laptop.png";
+const mascotImg = new Image(); mascotImg.src = "/img/club/mz-login.webp";
 function rr(x, a, b, w, h, r) { x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); }
 async function drawCard() {
   try { await Promise.all([document.fonts.load("800 100px Montserrat"), document.fonts.load("600 30px Montserrat")]); } catch (e) {}

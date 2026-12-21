@@ -234,6 +234,10 @@ details p { margin: 10px 0 0; line-height: 1.55; color: var(--ink2); }
 body { font-family:'Nunito',system-ui,sans-serif; }
 h1, h2, h3, h4, button, .btn, .eyebrow, .eb { font-family:'Montserrat','Noto Sans SC',system-ui,sans-serif !important; }
 h1 { letter-spacing:-.4px; }
+/* as wide as the website's pages */
+.app, body > .wrap { max-width:1180px !important; }
+/* the page already ends with an app banner: none at the top of the tool */
+.appbar { display:none !important; }
 .zh, [lang^="zh"] { font-family:'Noto Sans SC','Noto Sans TC','PingFang SC',sans-serif; }
 </style>
 <script id="mz-links">
@@ -253,7 +257,6 @@ document.addEventListener("click", function (e) {
 <div class="wrap">
 <section class="hero">
   <div class="hero-text">
-    <p class="eyebrow">Chinese zodiac · <span class="zh" style="letter-spacing:.04em">十二生肖</span> shí'èr shēngxiào</p>
     <h1>What's your Chinese zodiac animal?</h1>
     <p class="lead">Enter your birthday to get your animal and your Chinese birth chart: element, yin or yang, lucky numbers and colours, and the signs you match with. We use the exact Chinese New Year date of your birth year.</p>
     <form class="form" id="checker" novalidate>

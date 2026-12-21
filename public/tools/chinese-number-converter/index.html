@@ -114,6 +114,10 @@
 body { font-family:'Nunito',system-ui,sans-serif; }
 h1, h2, h3, h4, button, .btn, .eyebrow, .eb { font-family:'Montserrat','Noto Sans SC',system-ui,sans-serif !important; }
 h1 { letter-spacing:-.4px; }
+/* as wide as the website's pages */
+.app, body > .wrap { max-width:1180px !important; }
+/* the page already ends with an app banner: none at the top of the tool */
+.appbar { display:none !important; }
 .zh, [lang^="zh"] { font-family:'Noto Sans SC','Noto Sans TC','PingFang SC',sans-serif; }
 </style>
 <script id="mz-links">
@@ -131,7 +135,6 @@ document.addEventListener("click", function (e) {
 <div class="wrap">
   <section class="card conv">
     <img class="mascot" src="https://antoinesjc.github.io/Mandarin-Zest-Class-Calendar/numbers/mascot-abacus.png" alt="Mandarin Zest mascot holding an abacus">
-    <div class="eb">Free tool · 数字转换</div>
     <h1>Chinese number converter</h1>
     <p class="lead">Type any number and see how to write and say it in Chinese. Big numbers work differently in Chinese, so the tool also shows how to regroup the digits.</p>
 

@@ -30,6 +30,22 @@ const TOOLS = {
   "china-travel-checklist": [`${WIDGETS}/china-checklist`, "index.html", true],
 };
 
+// the new illustrations (public/img/...) in place of the old mascots, and per-tool touch-ups
+const MASCOTS = {
+  "quick-hsk-level-test": [["mascot-reading.png", "/img/club/mz-hand.webp"]],
+  "chinese-learning-calculator": [["mascot-laptop.png", "/img/club/mz-login.webp"]],
+  "learn-pinyin": [["mascot-head.png", "/img/club/mz-speak.webp"]],
+  "learn-bopomofo-zhuyin": [["mascot-head.png", "/img/club/mz-speak.webp"]],
+  "stroke-order-information": [["mascot-writing.png", "/img/club/mz-notes.webp"]],
+  "character-practice-sheets-generator": [["mascot-writing.png", "/img/home/mascot-flashcards.webp"]],
+};
+const EXTRA_CSS = {
+  "quick-hsk-level-test": ".mascot-wrap { width:250px !important; padding-top:70px !important; } .mascot-wrap img { width:220px !important; } @media (max-width:640px) { .mascot-wrap { width:120px !important; } .mascot-wrap img { width:110px !important; } }",
+  "learn-pinyin": ".mascot { width:200px !important; height:170px !important; } .mascot img { width:150px !important; } @media (max-width:640px) { .mascot { width:70px !important; height:80px !important; } .mascot img { width:66px !important; } }",
+  "learn-bopomofo-zhuyin": ".mascot { width:200px !important; height:170px !important; } .mascot img { width:150px !important; } @media (max-width:640px) { .mascot { width:70px !important; height:80px !important; } .mascot img { width:66px !important; } }",
+  "chinese-learning-calculator": ".mascot { width:200px !important; }",
+};
+
 // old brand → new brand
 const COLORS = {
   "#f37a48": "#ec7a36", "#e2632f": "#d9602e", "#f07d1a": "#ec7a36", "#d96a0c": "#d9602e",
@@ -49,6 +65,10 @@ const BRAND = `<style id="mz-brand">
 body { font-family:'Nunito',system-ui,sans-serif; }
 h1, h2, h3, h4, button, .btn, .eyebrow, .eb { font-family:'Montserrat','Noto Sans SC',system-ui,sans-serif !important; }
 h1 { letter-spacing:-.4px; }
+/* as wide as the website's pages */
+.app, body > .wrap { max-width:1180px !important; }
+/* the page already ends with an app banner: none at the top of the tool */
+.appbar { display:none !important; }
 .zh, [lang^="zh"] { font-family:'Noto Sans SC','Noto Sans TC','PingFang SC',sans-serif; }
 </style>`;
 // links: other sites open in a new tab, pages of this site replace the whole page (not just the frame)
@@ -62,7 +82,11 @@ document.addEventListener("click", function (e) {
 }, true);
 </script>`;
 
-function restyle(html, fromWidgets) {
+function restyle(html, fromWidgets, slug) {
+  // no "Free tool · …" line above the titles
+  html = html.replace(/<(div|p) class="(?:eyebrow|eb)"[^>]*>\s*(?:Free tool\b|FREE ·|Chinese zodiac ·)[\s\S]*?<\/\1>\s*/g, "");
+  for (const [a, b] of MASCOTS[slug] || []) html = html.split(a).join(b);
+  if (EXTRA_CSS[slug]) html = html.replace(/<\/head>/i, `<style id="mz-tool">${EXTRA_CSS[slug]}</style>\n</head>`);
   for (const [a, b] of Object.entries(COLORS)) html = html.replace(new RegExp(a, "gi"), b);
   html = html.replace(/'Outfit'/g, "'Nunito'").replace(/"Outfit"/g, '"Nunito"').replace(/\bOutfit,/g, "Nunito,")
     .replace(/'Nunito Sans'/g, "'Nunito'").replace(/'Baloo 2'/g, "'Montserrat'")
@@ -101,9 +125,9 @@ for (const [slug, [dir, entry, whole]] of Object.entries(TOOLS)) {
   // restyle every page of the tool (the China checklist has guide pages and a shared style.css)
   const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]));
   for (const f of walk(dest)) {
-    if (f.endsWith(".html")) fs.writeFileSync(f, restyle(fs.readFileSync(f, "utf8"), !whole));
+    if (f.endsWith(".html")) fs.writeFileSync(f, restyle(fs.readFileSync(f, "utf8"), !whole, slug));
     else if (f.endsWith(".css")) { let c = fs.readFileSync(f, "utf8"); for (const [a, b] of Object.entries(COLORS)) c = c.replace(new RegExp(a, "gi"), b); fs.writeFileSync(f, c.replace(/'Outfit'/g, "'Nunito'")); }
-    else if (/mascot[^/]*\.png$/.test(f)) outline(f);
+    else if (/mascot[^/]*\.png$/.test(f)) { if ((MASCOTS[slug] || []).some(([a]) => f.endsWith(a))) fs.rmSync(f); else outline(f); }
   }
   console.log("tool", slug);
 }

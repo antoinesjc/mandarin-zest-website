@@ -185,12 +185,17 @@
   }
   @media (prefers-reduced-motion:reduce) { *, *::before, *::after { animation:none !important; transition:none !important; } }
 </style>
+<style id="mz-tool">.mascot { width:200px !important; height:170px !important; } .mascot img { width:150px !important; } @media (max-width:640px) { .mascot { width:70px !important; height:80px !important; } .mascot img { width:66px !important; } }</style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&family=Nunito:ital,wght@0,400;0,600;0,700;0,800;0,900;1,400&display=swap" rel="stylesheet">
 <style id="mz-brand">
 /* added by the website: brand fonts. Headings and buttons in Montserrat, text in Nunito. */
 body { font-family:'Nunito',system-ui,sans-serif; }
 h1, h2, h3, h4, button, .btn, .eyebrow, .eb { font-family:'Montserrat','Noto Sans SC',system-ui,sans-serif !important; }
 h1 { letter-spacing:-.4px; }
+/* as wide as the website's pages */
+.app, body > .wrap { max-width:1180px !important; }
+/* the page already ends with an app banner: none at the top of the tool */
+.appbar { display:none !important; }
 .zh, [lang^="zh"] { font-family:'Noto Sans SC','Noto Sans TC','PingFang SC',sans-serif; }
 </style>
 <script id="mz-links">
@@ -209,11 +214,10 @@ document.addEventListener("click", function (e) {
 
   <section class="hero">
     <div>
-      <div class="eyebrow">Free tool · 注音符號</div>
       <h1>Learn zhuyin, <em>read every symbol</em></h1>
       <p>All 37 bopomofo symbols used in Taiwan, recorded by native speakers, with memory hooks, tips in plain English and quick games.</p>
     </div>
-    <div class="mascot"><div class="bubble zh">ㄅㄆㄇㄈ 🎵</div><img src="mascot-head.png" alt="" id="mascot"></div>
+    <div class="mascot"><div class="bubble zh">ㄅㄆㄇㄈ 🎵</div><img src="/img/club/mz-speak.webp" alt="" id="mascot"></div>
   </section>
 
   <section id="viewSounds">

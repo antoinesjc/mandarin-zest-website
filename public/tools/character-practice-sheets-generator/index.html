@@ -117,6 +117,10 @@
 body { font-family:'Nunito',system-ui,sans-serif; }
 h1, h2, h3, h4, button, .btn, .eyebrow, .eb { font-family:'Montserrat','Noto Sans SC',system-ui,sans-serif !important; }
 h1 { letter-spacing:-.4px; }
+/* as wide as the website's pages */
+.app, body > .wrap { max-width:1180px !important; }
+/* the page already ends with an app banner: none at the top of the tool */
+.appbar { display:none !important; }
 .zh, [lang^="zh"] { font-family:'Noto Sans SC','Noto Sans TC','PingFang SC',sans-serif; }
 </style>
 <script id="mz-links">
@@ -134,11 +138,10 @@ document.addEventListener("click", function (e) {
 <div class="app">
   <section class="hero">
     <div>
-      <div class="eyebrow">Free tool · 写字练习</div>
       <h1>Print your own <em>writing practice sheets</em></h1>
       <p>Type a character and get a ready-to-print A4 sheet with the stroke order, tracing rows and empty grids. Simplified and traditional.</p>
     </div>
-    <img src="mascot-writing.png" alt="" aria-hidden="true">
+    <img src="/img/home/mascot-flashcards.webp" alt="" aria-hidden="true">
   </section>
 
   <section class="main">
