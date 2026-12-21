@@ -5,6 +5,7 @@ const posts = JSON.parse(fs.readFileSync("data/build/posts.json", "utf8"));
 const lines = [
   "# Old Odoo blog categories",
   "/mandarin-zest-app /app 301",
+  "/mandarin-zest-club /club 301",
   "/blog/our-blog-1 /blog/category/articles 301",
   "/blog/free-resources-2 /blog/category/free-resources 301",
   "/blog/news-updates-3 /blog/category/news 301",

@@ -4,7 +4,7 @@ export const OLD = "https://www.mandarinzest.com";
 export const L = {
   app: "https://app.mandarinzest.com/",
   appPage: "/app",
-  club: OLD + "/mandarin-zest-club",
+  club: "/club",
   bootcamps: OLD + "/bootcamps",
   about: OLD + "/about-us",
   guide: OLD + "/new-to-chinese-start-here",

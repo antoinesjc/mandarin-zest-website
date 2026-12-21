@@ -1,0 +1,212 @@
+---
+// The Club page (was /mandarin-zest-club on Odoo, which now redirects here): live speaking sessions on top of the app.
+// The session calendar with trial booking is still the widgets repo's trial-board.html (live data, Stripe booking).
+// Hosts come from the widgets repo's hosts.json at build time.
+import Base from "../layouts/Base.astro";
+import { L } from "../lib/links";
+import fs from "node:fs";
+import "../styles/app.css";
+import "../styles/club.css";
+
+const hostsData: Record<string, any> = JSON.parse(fs.readFileSync("data/build/hosts.json", "utf8"));
+const hostOrder = ["vanessa", "xiaojing", "antoine", "dorota", "gabrielle"];
+const hosts = [...hostOrder.filter((k) => hostsData[k]), ...Object.keys(hostsData).filter((k) => !hostOrder.includes(k))]
+  .map((k) => ({ ...hostsData[k], img: fs.existsSync(`public/img/hosts/${k}.webp`) ? `/img/hosts/${k}.webp` : hostsData[k].photo }));
+
+const STRIPE = { clubMonthly: "https://buy.stripe.com/5kQ8wPcgNf1H1ji19H6oo0A", clubYearly: "https://buy.stripe.com/eVqcN5gx37zf2nmbOl6oo0B" };
+const steps = [
+  { img: "login", t: "Pick your sessions", d: "Open the app, browse the sessions by level and topic, in your own time zone, and tap “I'm in”. Join as many as you like." },
+  { img: "speak", t: "Show up and speak", d: "45 minutes on Google Meet, in a small group of 8 at most. A host guides the topic, but you do most of the talking." },
+  { img: "notes", t: "Get the notes", d: "After the session, your host's notes land in the app: new words, corrections and links. Send the words to your flashcards in one tap." },
+  { img: "done", t: "Practise in between", d: "Review your flashcards, read, write letters and play in Zest Town, so you arrive at the next session with more to say." },
+];
+const topics = [
+  ["Conversation", "#b4512a", "Everyday topics, from food to travel"],
+  ["Culture", "#a63d6b", "Festivals, habits and life in China and Taiwan"],
+  ["Grammar", "#3f63a3", "The tricky points, practised out loud"],
+  ["Characters", "#7d5a8c", "Radicals, stories and handwriting"],
+  ["Book club", "#8a5a2b", "Read a text together, then talk about it"],
+];
+const reviews = [
+  { name: "Debbie", from: "Seattle, USA", flag: "us", text: "A game-changer for anyone learning Chinese! There's truly nothing else out there like this club. The community is so supportive." },
+  { name: "Nancy", from: "New York, USA", flag: "us", text: "The challenging weekly readings are exactly what I was looking for, and the discussions give me a chance to actively use new vocabulary in conversation." },
+  { name: "Matt", from: "South Africa", flag: "za", text: "The teachers are friendly, patient and supportive, and the learning materials are excellent and easy to follow. I've learned a lot in a short time!" },
+  { name: "Allan", from: "USA", flag: "us", text: "An amazing place to learn Mandarin! The variety of topics goes beyond traditional language programs, and every session is interactive, engaging and fun." },
+  { name: "Agnieszka", from: "Kraków, Poland", flag: "pl", text: "A helpful safe space to practice your speaking. There are people from different countries and most are passionate learners." },
+];
+const faq = [
+  ["What Chinese level do I need?", "All levels are welcome. There are regular sessions for beginners, intermediate and advanced learners, and we add new ones based on what members need."],
+  ["Are the sessions classes?", "No. Nobody lectures you for 45 minutes: a host guides the topic and members speak Chinese with each other. It's the speaking practice that classes and self-study usually don't give you."],
+  ["Where do the sessions take place?", "On Google Meet. You find every session in the app, tap “I'm in”, and the Meet link is right there. Members also get a private Discord channel to keep talking between sessions."],
+  ["How many sessions can I join?", "As many as you like. There are 30+ sessions a month, and each one has 8 people at most."],
+  ["Can I try a session before joining?", "Yes: one trial session for US$2.50. Pick it in the calendar on this page, or from the app during your free trial. Only one trial session per person."],
+  ["Can I suggest a session?", "Yes, the Club lives with its members. Tell us what you'd like to practise and we'll add sessions for it."],
+  ["Can I cancel?", "Anytime, from the app (Me → Plan). There's no contract. You can also switch between the Club and Self-Study there."],
+];
+---
+<Base title="Chinese Speaking Club: Live Online Mandarin Practice Every Week | Mandarin Zest"
+  description="Speak Chinese every week in small online groups with native teachers from China and Taiwan. 30+ live sessions a month for every level, plus the whole Mandarin Zest app. Try one session for US$2.50."
+  path="/club" nav="club"
+  jsonld={[{ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: faq.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) }]}>
+
+  <!-- 1. hero -->
+  <section class="ahero chero">
+    <div class="clouds" aria-hidden="true">
+      <img class="cl c1" src="/img/home/cloud1.webp" alt="" /><img class="cl c2" src="/img/home/cloud3.webp" alt="" /><img class="cl c3" src="/img/home/cloud2.webp" alt="" />
+      <img class="cl c4" src="/img/home/cloud1.webp" alt="" /><img class="cl c5" src="/img/home/cloud2.webp" alt="" /><img class="cl c6" src="/img/home/cloud3.webp" alt="" />
+    </div>
+    <div class="wrap ahero-in">
+      <div class="ahero-txt">
+        <p class="eyebrow">The Mandarin Zest Club</p>
+        <h1>Stop studying Chinese in silence. <em>Speak it</em> every week.</h1>
+        <p class="lead">Live speaking sessions in small online groups, with native teachers from China and Taiwan and learners from all over the world. Plus everything in the Mandarin Zest app.</p>
+        <ul class="supports" aria-label="The Club in short">
+          <li><b>30+</b><span>Live sessions a month</span></li>
+          <li><b>8 max</b><span>People per session</span></li>
+          <li><b>Every level</b><span>Beginner to advanced</span></li>
+          <li><b>45 min</b><span>On Google Meet</span></li>
+        </ul>
+        <div class="ctas"><a class="btn big" href="#join">Join the Club</a><a class="btn ghost big" href="#sessions">Try a session for US$2.50</a></div>
+        <ul class="nocard"><li>No contract</li><li>Cancel anytime</li></ul>
+      </div>
+      <div class="ahero-art">
+        <div class="blob" aria-hidden="true"></div>
+        <div class="call" aria-label="A live Club session on video call">
+          <div class="cbar"><span class="live">● LIVE</span><span>Conversation · HSK 2–3</span><span>45:00</span></div>
+          <div class="cgrid">
+            <figure class="ct t1"><img src="/img/hosts/vanessa.webp" alt="" /><span class="bub zh">你好！今天聊什么？</span><figcaption>Vanessa · host</figcaption></figure>
+            <figure class="ct t2"><span class="fruit">🥝</span><span class="bub zh">我想说说周末。</span><figcaption>Kiwi</figcaption></figure>
+            <figure class="ct t3"><span class="fruit">🍑</span><span class="bub zh">我也是！</span><figcaption>Peach</figcaption></figure>
+            <figure class="ct t4 me"><img src="/img/club/mz-speak.webp" alt="" /><span class="bub zh">我周末去爬山了。</span><figcaption>You</figcaption></figure>
+          </div>
+        </div>
+        <img class="hmascot" src="/img/club/mz-login.webp" alt="" width="289" height="300" />
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. real sessions -->
+  <section class="shotsec">
+    <p class="eyebrow center">Real Club sessions</p>
+    <div class="shots-vp" aria-label="Screenshots from Club sessions"><div class="shots-track">
+      {[0, 1].map((n) => ["s01", "s02", "s03", "s04", "s05"].map((f) => <img src={`/img/home/${f}.jpg`} alt={n ? "" : "A Club speaking session on video call, members on camera"} width="800" height="400" loading="lazy" />))}
+    </div></div>
+  </section>
+
+  <!-- 3. how it works -->
+  <section class="sec">
+    <div class="wrap">
+      <h2 class="h">How the Club works</h2>
+      <p class="sub">The app gets the words into your head. The Club gets them out of your mouth.</p>
+      <ol class="steps">
+        {steps.map((s, i) => <li class="step"><span class="n">{i + 1}</span><img src={`/img/club/mz-${s.img}.webp`} alt="" loading="lazy" /><b>{s.t}</b><span>{s.d}</span></li>)}
+      </ol>
+    </div>
+  </section>
+
+  <!-- 4. not a class -->
+  <section class="town notclass">
+    <div class="wrap town-in nc-in">
+      <img class="ncm" src="/img/club/mz-hand.webp" alt="" width="263" height="312" loading="lazy" />
+      <div class="town-txt">
+        <p class="eyebrow light">Not a class</p>
+        <h2>You do the talking</h2>
+        <p>Most learners can read far more than they can say. Club sessions are where you close that gap: a host picks the topic and keeps it going, and everyone speaks. Mistakes are welcome, nobody is graded, and you leave with your host's notes.</p>
+        <div class="topics">{topics.map(([t, c, d]) => <span class="topic"><b style={`background:${c}`}>{t}</b>{d}</span>)}</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. calendar -->
+  <section class="sec" id="sessions">
+    <div class="wrap">
+      <h2 class="h">What's coming up</h2>
+      <p class="sub">Every session in your time zone. Not a member yet? Try one session for <b>US$2.50</b> (one per person).</p>
+      <div class="cal"><iframe src="https://antoinesjc.github.io/Mandarin-Zest-Class-Calendar/trial-board.html" title="Upcoming Club sessions and trial booking" style="height:900px" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe></div>
+    </div>
+  </section>
+
+  <!-- 6. hosts -->
+  <section class="sec">
+    <div class="wrap">
+      <h2 class="h">Meet your hosts</h2>
+      <p class="sub">Native teachers and advanced learners who know what it takes, because they've done it themselves.</p>
+      <div class="hostgrid">
+        {hosts.map((h) => <figure class="hostc"><img src={h.img} alt={h.name} width="120" height="120" loading="lazy" /><figcaption><b>{h.name}</b><span>{h.bio}</span></figcaption></figure>)}
+      </div>
+    </div>
+  </section>
+
+  <!-- 7. the app is included -->
+  <section class="sec">
+    <div class="wrap">
+      <a class="appinc" href={L.appPage}>
+        <span class="aitxt">
+          <span class="eyebrow">Included in the Club</span>
+          <b>The whole Mandarin Zest app</b>
+          <span>Our HSK textbooks and mini lessons, the Grammar Pagoda, flashcards, every HSK word, graded readers, character writing and games. Plus the Club extras: the members' directory, hongbao and the private Discord.</span>
+          <em>See everything in the app →</em>
+        </span>
+        <span class="aiph"><span class="phone"><img src="/img/app/screens/town.webp" alt="Zest Town in the Mandarin Zest app" width="585" height="1266" loading="lazy" /></span></span>
+      </a>
+    </div>
+  </section>
+
+  <!-- 8. reviews -->
+  <section class="revs">
+    <div class="wrap"><h2 class="h">What our students say</h2></div>
+    <div class="rev-vp"><div class="rev-track">
+      {[0, 1].map((n) => reviews.map((r) => (
+        <figure class="rev" aria-hidden={n ? "true" : undefined}><blockquote>{r.text}</blockquote>
+          <figcaption><span class="av">{r.name[0]}</span><span><b>{r.name}</b><span class="fr"><img src={`/img/flags/${r.flag}.svg`} alt="" width="20" height="15" />{r.from}</span></span></figcaption></figure>
+      )))}
+    </div></div>
+  </section>
+
+  <!-- 9. join -->
+  <section class="sec" id="join">
+    <div class="wrap">
+      <h2 class="h">Join the Club</h2>
+      <p class="sub">Everything in the app, plus unlimited live speaking. No contract, cancel anytime.</p>
+      <div class="plans2">
+        <div class="pcard club">
+          <span class="ptag">Monthly</span>
+          <p class="pamt"><b>US$39</b>/month</p>
+          <a class="btn big" href={STRIPE.clubMonthly} target="_blank" rel="noopener">Join monthly</a>
+        </div>
+        <div class="pcard club best">
+          <span class="ptag">Yearly · 2 months free</span>
+          <p class="pamt"><b>US$390</b>/year</p>
+          <a class="btn big" href={STRIPE.clubYearly} target="_blank" rel="noopener">Join yearly</a>
+        </div>
+      </div>
+      <ul class="ticks incl">
+        <li>Unlimited live sessions, 30+ a month, by level</li>
+        <li>Your host's notes after every session</li>
+        <li>The whole Mandarin Zest app</li>
+        <li>The members' directory, hongbao and the private Discord</li>
+        <li>Club prices on bootcamps</li>
+      </ul>
+      <p class="fine">Just want the app? <a href={L.appPage}>Self-Study is US$10 a month</a>, with 7 days free. · By joining you agree to our <a href="https://www.mandarinzest.com/mandarin-zest-club-terms-conditions" target="_blank" rel="noopener">Terms and Conditions</a>.</p>
+    </div>
+  </section>
+
+  <!-- 10. FAQ -->
+  <section class="sec">
+    <div class="wrap faqwrap">
+      <img class="fqm" src="/img/club/mz-chat.webp" alt="" width="261" height="325" loading="lazy" />
+      <div>
+        <h2 class="h left">Questions about the Club</h2>
+        <div class="faq">{faq.map(([q, a]) => <details><summary>{q}</summary><p>{a}</p></details>)}</div>
+        <p class="fine left">Something else? Write to us at <a href="mailto:contact@mandarinzest.com">contact@mandarinzest.com</a>.</p>
+      </div>
+    </div>
+  </section>
+  <script>
+    // the call scene: a different person speaks every 2 seconds
+    const tiles = [...document.querySelectorAll<HTMLElement>(".ct")], order = [0, 1, 0, 3, 2, 3];
+    let k = 0;
+    const next = () => { tiles.forEach((t) => t.classList.remove("talk")); tiles[order[k++ % order.length]]?.classList.add("talk"); };
+    next(); if (!matchMedia("(prefers-reduced-motion: reduce)").matches) setInterval(next, 2200);
+  </script>
+</Base>
