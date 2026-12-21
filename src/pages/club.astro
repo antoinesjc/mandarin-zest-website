@@ -9,7 +9,7 @@ import "../styles/app.css";
 import "../styles/club.css";
 
 const hostsData: Record<string, any> = JSON.parse(fs.readFileSync("data/build/hosts.json", "utf8"));
-const hostOrder = ["vanessa", "xiaojing", "antoine", "dorota", "gabrielle"];
+const hostOrder = ["vanessa", "xiaojing", "xiaolin", "antoine", "dorota", "gabrielle"];
 const hosts = [...hostOrder.filter((k) => hostsData[k]), ...Object.keys(hostsData).filter((k) => !hostOrder.includes(k))]
   .map((k) => ({ ...hostsData[k], img: fs.existsSync(`public/img/hosts/${k}.webp`) ? `/img/hosts/${k}.webp` : hostsData[k].photo }));
 

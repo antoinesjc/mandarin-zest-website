@@ -33,6 +33,7 @@ const teachers = [
   { name: "Vanessa Wu", img: "vanessa", flag: "tw", from: "Taichung, Taiwan", fact: "500+ hours taught online", d: "Leads conversation sessions in the Club and is the main teacher of the Taiwanese Mandarin Bootcamp." },
   { name: "Chen Shuo", img: "chenshuo", flag: "cn", from: "Beijing, China", fact: "5+ years teaching · certified Chinese teacher", d: "Builds every lesson around the learner in front of her." },
   { name: "Xiaojing", img: "xiaojing", flag: "cn", from: "Shanxi, China", fact: "3+ years teaching · BA in Chinese Language and Literature", d: "Leads structured speaking sessions in the Club." },
+  { name: "Xiaolin", img: "xiaolin", flag: "cn", from: "Chongqing, China", fact: "Lives in Italy · teaches in Chinese, English and Italian", d: "An experienced Chinese teacher whose lessons are relaxed and enjoyable. Hosts sessions in the Club." },
 ];
 const team = [
   { name: "Gabrielle Merk", img: "gabrielle", flag: "us", role: "Membership Manager", d: "BA in Chinese and a Fulbright summer in Taipei. Also hosts Club sessions." },
@@ -124,7 +125,7 @@ const logos = [["thinkchinese", "ThinkChinese"], ["asiaglot", "Asiaglot"], ["pol
     <div class="wrap">
       <h2 class="h">Our teachers</h2>
       <p class="sub">Native speakers from China and Taiwan, so you hear both sides of the Chinese-speaking world.</p>
-      <div class="pgrid">
+      <div class="pgrid four">
         {teachers.map((p) => (
           <figure class="pcard2"><img src={`/img/hosts/${p.img}.webp`} alt={p.name} width="110" height="110" loading="lazy" />
             <figcaption><b>{p.name}</b><span class="pfrom"><img src={`/img/flags/${p.flag}.svg`} alt="" width="20" height="15" />{p.from}</span><em>{p.fact}</em><span>{p.d}</span></figcaption></figure>

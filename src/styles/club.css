@@ -47,7 +47,7 @@
 .cal iframe { display:block; width:100%; border:0; border-radius:18px; }
 
 /* hosts */
-.hostgrid { display:grid; grid-template-columns:repeat(5,1fr); gap:16px; margin-top:34px; }
+.hostgrid { display:grid; grid-template-columns:repeat(6,1fr); gap:16px; margin-top:34px; }
 .hostc { margin:0; display:flex; flex-direction:column; align-items:center; text-align:center; gap:10px; background:#fff; border:1.5px solid var(--line); border-radius:22px; padding:22px 14px; }
 .hostc img { width:110px; height:110px; border-radius:50%; object-fit:cover; box-shadow:0 0 0 4px var(--peach2); }
 .hostc b { display:block; font:800 18px 'Montserrat',sans-serif; color:var(--gdd); }
