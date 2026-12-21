@@ -8,7 +8,7 @@ import "../styles/home.css";
 
 const read = (f: string) => JSON.parse(fs.readFileSync(`data/build/${f}.json`, "utf8"));
 const hostsData: Record<string, any> = read("hosts");
-const hostOrder = ["vanessa", "xiaojing", "antoine", "dorota", "gabrielle"];
+const hostOrder = ["vanessa", "xiaojing", "xiaolin", "antoine", "dorota", "gabrielle"];
 const hosts = [...hostOrder.filter((k) => hostsData[k]), ...Object.keys(hostsData).filter((k) => !hostOrder.includes(k))]
   .map((k) => ({ ...hostsData[k], img: fs.existsSync(`public/img/hosts/${k}.webp`) ? `/img/hosts/${k}.webp` : hostsData[k].photo }));
 // every named testimonial we have, shown as a moving line
