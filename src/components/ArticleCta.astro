@@ -16,6 +16,7 @@ const from = pick && ps && !ps.waitlist ? money(pick, ps.earlyOpen ? pick.early_
 const starts = pick && ps && !ps.waitlist && pick.start_date ? dayLabel(pick.start_date, true) : "";
 const href = bootcamp && pick ? `/bootcamps/${pick.slug}` : "/bootcamps";
 ---
+{kind === "bootcamps" && <script src="../scripts/camp-cta-live.ts"></script>}
 {kind === "app" && (
   <aside class="acta acta-app">
     <div><span class="acey">The Mandarin Zest app</span><b class="acti">Don't just read Chinese. Practise it every day.</b>
@@ -33,11 +34,11 @@ const href = bootcamp && pick ? `/bootcamps/${pick.slug}` : "/bootcamps";
   </aside>
 )}
 {kind === "bootcamps" && (
-  <aside class="acta acta-camp">
-    <div><span class="acey">Bootcamps{starts && <> · next one starts {starts}</>}</span><b class="acti">Make a real jump in a few weeks, not a few years.</b>
+  <aside class="acta acta-camp" data-campcta={bootcamp || ""}>
+    <div><span class="acey" data-cf="ey">Bootcamps{starts && <> · next one starts {starts}</>}</span><b class="acti">Make a real jump in a few weeks, not a few years.</b>
       <p>Short, intensive courses with live teachers and a small group.</p>
-      {pick && <p class="acchips"><span>{pick.title}{from && <> · from {from}</>}</span>{pick.club_price != null && !ps?.waitlist && <span class="clp">Club members {money(pick, pick.club_price)}</span>}</p>}
-      <p class="acrow"><a class="acbtn or" href={href}>{bootcamp ? "See this bootcamp" : "See the bootcamps"}</a></p></div>
+      {pick && <p class="acchips" data-cf="chips"><span>{pick.title}{from && <> · from {from}</>}</span>{pick.club_price != null && !ps?.waitlist && <span class="clp">Club members {money(pick, pick.club_price)}</span>}</p>}
+      <p class="acrow"><a class="acbtn or" href={href} data-cf="href">{bootcamp ? "See this bootcamp" : "See the bootcamps"}</a></p></div>
     <img class="acart" src="/img/tools/mz-ready.webp" alt="" loading="lazy" />
   </aside>
 )}

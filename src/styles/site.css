@@ -181,12 +181,12 @@ a:focus-visible, button:focus-visible, input:focus-visible, summary:focus-visibl
 .acchips span.clp { background:var(--gl); border-color:#cfe3c9; }
 .acchips .live i { width:8px; height:8px; border-radius:50%; background:#e2483d; animation:livepulse 1.6s ease-in-out infinite; }
 @keyframes livepulse { 50% { opacity:.35; } }
-.acart { align-self:end; justify-self:center; width:auto; height:190px; margin-bottom:-26px; filter:drop-shadow(0 10px 16px rgba(23,63,23,.14)); }
+.acart { align-self:center; justify-self:center; width:auto; height:190px; margin:0; filter:drop-shadow(0 10px 16px rgba(23,63,23,.14)); }
 .acta-app .acart { height:215px; }
 .acart.flip { transform:scaleX(-1); }
 @media (max-width:640px) {
   .acta { grid-template-columns:1fr; padding:22px 20px 0; }
-  .acart { height:150px; justify-self:end; margin:-10px 0 0; }
+  .acart { height:150px; justify-self:end; margin:0 0 18px; }
   .acta-app .acart { height:170px; }
 }
 
