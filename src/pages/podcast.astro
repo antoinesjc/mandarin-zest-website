@@ -1,0 +1,22 @@
+---
+// The Mandarin Zest podcast: bilingual episodes, kept apart from the blog and linked from the footer.
+import Base from "../layouts/Base.astro";
+import PostCard from "../components/PostCard.astro";
+import { podcastPosts } from "../lib/blog";
+import "../styles/app.css";
+import "../styles/blog.css";
+---
+<Base title="The Mandarin Zest Podcast: Learn Chinese by Listening" description="Short bilingual episodes in Mandarin and English about everyday life in China and Taiwan, with a vocabulary cheat sheet for each one." path="/podcast" nav="">
+  <section class="ahero bhero">
+    <div class="clouds" aria-hidden="true"><img class="cl c1" src="/img/home/cloud1.webp" alt="" /><img class="cl c2" src="/img/home/cloud3.webp" alt="" /></div>
+    <div class="wrap bhero-in">
+      <div>
+        <p class="eyebrow">Free resources · Podcast</p>
+        <h1>Learn Chinese <em>by listening.</em></h1>
+        <p class="lead">Short bilingual episodes in Mandarin and English about everyday life in China and Taiwan, from ordering bubble tea to the night market. {podcastPosts.length} episodes so far.</p>
+      </div>
+      <div class="bhero-art" aria-hidden="true"><div class="blob"></div><img src="/img/about/mz-talking.webp" alt="" width="320" height="380" /></div>
+    </div>
+  </section>
+  <div class="wrap bbody"><div class="grid">{podcastPosts.map((p) => <PostCard p={p} />)}</div></div>
+</Base>

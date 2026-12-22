@@ -1,6 +1,6 @@
-// Blog sections: which categories show on the blog (news lives on the About page), and a mascot for each header.
+// Blog sections: which categories show on the blog (news lives on the About page, the podcast on /podcast), and a mascot for each header.
 import { posts, categories } from "./data";
-export const HIDDEN = ["news", "chinese-zodiac"];
+export const HIDDEN = ["news", "chinese-zodiac", "podcast"];
 export const blogPosts = posts.filter((p) => !HIDDEN.includes(p.category || ""));
 export const blogCats = categories.filter((c) => !HIDDEN.includes(c.slug) && blogPosts.some((p) => p.category === c.slug));
 export const newsPosts = posts.filter((p) => p.category === "news");
@@ -16,3 +16,4 @@ export const MASCOT: Record<string, string> = {
   "food-travel-life": "/img/tools/mz-map.webp",
   podcast: "/img/about/mz-talking.webp",
 };
+export const podcastPosts = posts.filter((p) => p.category === "podcast");

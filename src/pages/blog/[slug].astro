@@ -20,14 +20,14 @@ const jsonld: object[] = [
     image: p.cover_url ? new URL(p.cover_url, "https://www.mandarinzest.com").href : undefined, mainEntityOfPage: url },
   { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [
     { "@type": "ListItem", position: 1, name: "Blog", item: "https://www.mandarinzest.com/blog" },
-    { "@type": "ListItem", position: 2, name: catName(p.category), item: `https://www.mandarinzest.com/blog/category/${p.category}` },
+    { "@type": "ListItem", position: 2, name: catName(p.category), item: p.category === "podcast" ? "https://www.mandarinzest.com/podcast" : `https://www.mandarinzest.com/blog/category/${p.category}` },
     { "@type": "ListItem", position: 3, name: p.title, item: url }] },
 ];
 if (faq) jsonld.push({ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: faq.items.map((i: any) => ({ "@type": "Question", name: i.q, acceptedAnswer: { "@type": "Answer", text: strip(i.a) } })) });
 ---
 <Base title={p.seo_title || `${p.title} | Mandarin Zest`} description={excerpt(p, 158)} path={`/blog/${p.slug}`} image={p.cover_url || undefined} type="article" jsonld={jsonld} nav="blog">
   <header class="post-hero"><div class="wrap">
-    <div class="crumbs"><a href="/blog">Blog</a> › <a href={p.category === "news" ? "/about-us#news" : `/blog/category/${p.category}`}>{catName(p.category)}</a></div>
+    <div class="crumbs"><a href="/blog">Blog</a> › <a href={p.category === "news" ? "/about-us#news" : p.category === "podcast" ? "/podcast" : `/blog/category/${p.category}`}>{catName(p.category)}</a></div>
     <h1>{p.title}</h1>
     {p.subtitle && <p class="sub">{p.subtitle}</p>}
     <div class="meta">{p.author && <>By {au ? <a href={`/blog/author/${au.slug}`}>{p.author}</a> : p.author} · </>}{fmtDate(p.published_at)} · {readMins(p)} min read</div>
