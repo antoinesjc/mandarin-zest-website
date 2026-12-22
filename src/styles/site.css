@@ -199,3 +199,6 @@ a:focus-visible, button:focus-visible, input:focus-visible, summary:focus-visibl
 .authorbox a { font:800 14.5px 'Montserrat',sans-serif; color:var(--green); text-decoration:none; }
 .authorbox a:hover { text-decoration:underline; }
 @media (max-width:560px) { .authorbox { grid-template-columns:1fr; justify-items:center; text-align:center; } }
+.acta-next { background:#fff; border:1.5px solid var(--line); grid-template-columns:minmax(0,1fr) 300px; gap:26px; }
+.acimg { width:100%; aspect-ratio:4/3; object-fit:cover; border-radius:18px; box-shadow:0 12px 26px rgba(23,63,23,.14); transform:rotate(1.5deg); }
+@media (max-width:640px) { .acta-next { grid-template-columns:1fr; padding-bottom:22px; } .acimg { order:-1; transform:none; } }

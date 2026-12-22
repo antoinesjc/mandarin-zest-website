@@ -1,22 +1,24 @@
 ---
-// The call-to-action cards inside articles: app, Club and bootcamps. They replace the old widget banners.
-// Bootcamp dates and prices come from the bootcamp dashboard at each build.
+// The call-to-action cards inside articles: app, Club, bootcamps in general, and the upcoming bootcamp.
+// Bootcamp details come from the bootcamp dashboard at each build, and camp-cta-live.ts refreshes them on page load.
 import fs from "node:fs";
 import { type Bootcamp, state, money, dayLabel, upcoming } from "../lib/bootcamp";
-interface Props { kind: "app" | "club" | "bootcamps"; bootcamp?: string }
+interface Props { kind: "app" | "club" | "bootcamps" | "bootcamp"; bootcamp?: string }
 const { kind, bootcamp } = Astro.props;
 const APP = "https://app.mandarinzest.com/";
 let camps: Bootcamp[] = [];
 try { camps = upcoming(JSON.parse(fs.readFileSync("data/build/site-bootcamps.json", "utf8"))); } catch {}
 const now = Date.now();
 const open = camps.filter((b) => !state(b, now).waitlist);
-const pick = (bootcamp && camps.find((b) => b.slug === bootcamp)) || open[0] || camps[0];
+// upcoming card: the bootcamp the article names while it is open, otherwise the next open one
+const named = bootcamp ? open.find((b) => b.slug === bootcamp) : undefined;
+const pick = named || open[0] || camps[0];
 const ps = pick ? state(pick, now) : null;
 const from = pick && ps && !ps.waitlist ? money(pick, ps.earlyOpen ? pick.early_price : pick.regular_price) : "";
 const starts = pick && ps && !ps.waitlist && pick.start_date ? dayLabel(pick.start_date, true) : "";
-const href = bootcamp && pick ? `/bootcamps/${pick.slug}` : "/bootcamps";
+const clubMin = Math.min(...open.filter((b) => b.club_price != null && b.club_price !== "").map((b) => Number(b.club_price)).filter((n) => Number.isFinite(n)));
 ---
-{kind === "bootcamps" && <script src="../scripts/camp-cta-live.ts"></script>}
+{(kind === "bootcamps" || kind === "bootcamp") && <script src="../scripts/camp-cta-live.ts"></script>}
 {kind === "app" && (
   <aside class="acta acta-app">
     <div><span class="acey">The Mandarin Zest app</span><b class="acti">Don't just read Chinese. Practise it every day.</b>
@@ -34,11 +36,20 @@ const href = bootcamp && pick ? `/bootcamps/${pick.slug}` : "/bootcamps";
   </aside>
 )}
 {kind === "bootcamps" && (
-  <aside class="acta acta-camp" data-campcta={bootcamp || ""}>
-    <div><span class="acey" data-cf="ey">Bootcamps{starts && <> · next one starts {starts}</>}</span><b class="acti">Make a real jump in a few weeks, not a few years.</b>
-      <p>Short, intensive courses with live teachers and a small group.</p>
-      {pick && <p class="acchips" data-cf="chips"><span>{pick.title}{from && <> · from {from}</>}</span>{pick.club_price != null && !ps?.waitlist && <span class="clp">Club members {money(pick, pick.club_price)}</span>}</p>}
-      <p class="acrow"><a class="acbtn or" href={href} data-cf="href">{bootcamp ? "See this bootcamp" : "See the bootcamps"}</a></p></div>
+  <aside class="acta acta-camp">
+    <div><span class="acey">Mandarin Zest bootcamps</span><b class="acti">Make a real jump in a few weeks, not a few years.</b>
+      <p>Short, intensive courses with live teachers and a small group, from complete beginner to Taiwanese Mandarin.</p>
+      <p class="acchips">{camps.map((b) => <span>{b.title.replace(/ Bootcamp$/, "")}</span>)}{Number.isFinite(clubMin) && open[0] && <span class="clp">Club members from {money(open[0], clubMin)}</span>}</p>
+      <p class="acrow"><a class="acbtn or" href="/bootcamps">See the bootcamps</a></p></div>
     <img class="acart" src="/img/tools/mz-ready.webp" alt="" loading="lazy" />
+  </aside>
+)}
+{kind === "bootcamp" && pick && (
+  <aside class="acta acta-next" data-campcta={bootcamp || ""}>
+    <div><span class="acey" data-cf="ey">{ps?.waitlist ? "Coming soon" : "Upcoming bootcamp"}{starts && <> · starts {starts}</>}</span><b class="acti" data-cf="title">{pick.title}</b>
+      <p data-cf="lead">{pick.headline}</p>
+      <p class="acchips" data-cf="chips"><span>{pick.dates_label}</span>{from && <span>from {from}</span>}{pick.club_price != null && !ps?.waitlist && <span class="clp">Club members {money(pick, pick.club_price)}</span>}</p>
+      <p class="acrow"><a class="acbtn or" href={`/bootcamps/${pick.slug}`} data-cf="href">{ps?.waitlist ? "Join the waitlist" : "See this bootcamp"}</a>{ps?.seats ? <span class="acnote" data-cf="seats">{ps.seats} seat{ps.seats === 1 ? "" : "s"} left</span> : <span class="acnote" data-cf="seats"></span>}</p></div>
+    <img class="acimg" data-cf="img" src={pick.image} alt="" loading="lazy" />
   </aside>
 )}

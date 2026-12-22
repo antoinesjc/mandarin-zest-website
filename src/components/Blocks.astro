@@ -49,10 +49,10 @@ const CTA: Record<string, { title: string; text: string; href: string; btn: stri
         if (/banners\/start-here\.html/.test(src)) return <ArticleCta kind="app" />;
         if (/banners\/bootcamps\.html/.test(src)) return <ArticleCta kind="bootcamps" />;
         const one = src.match(/banners\/bootcamp\.html\?bootcamp=([\w-]+)/);
-        if (one) return <ArticleCta kind="bootcamps" bootcamp={one[1]} />;
+        if (one) return <ArticleCta kind="bootcamp" bootcamp={one[1]} />;
         return <div class="widget"><iframe src={b.src} title={b.title || "Mandarin Zest widget"} loading="lazy" scrolling="no" style={b.style || "height:420px"} /></div>; }
       case "youtube": return <div class="yt"><iframe src={`https://www.youtube-nocookie.com/embed/${b.id}`} title="YouTube video" loading="lazy" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen /></div>;
-      case "cta": { if ((b.kind === "app" || b.kind === "club") && !b.title && !b.text) return <ArticleCta kind={b.kind} />;
+      case "cta": { if (["app", "club", "bootcamps", "bootcamp"].includes(b.kind) && !b.title && !b.text) return <ArticleCta kind={b.kind} bootcamp={b.bootcamp} />;
         const c = CTA[b.kind] || CTA.app; return (
         <aside class="cta"><img src="/img/mascot-head.png" alt="" width="64" height="64" /><div><b>{b.title || c.title}</b><p>{b.text || c.text}</p></div>
           <a class="btn" href={b.href || c.href} target="_blank" rel="noopener">{b.btn || c.btn}</a></aside>); }
