@@ -1,5 +1,6 @@
 ---
 // Renders an article's blocks. The same block types are edited in /admin.
+import ArticleCta from "./ArticleCta.astro";
 import { type Block, anchor, dictUrl, fixLinks, postBySlug, excerpt, postUrl } from "../lib/data";
 interface Props { blocks: Block[] }
 const { blocks: all } = Astro.props;
@@ -42,9 +43,17 @@ const CTA: Record<string, { title: string; text: string; href: string; btn: stri
         <section class="faq"><h2 id="faq">FAQ</h2>
           {(b.items || []).map((i: any) => <details><summary>{i.q}</summary><div set:html={h(i.a)} /></details>)}
         </section>);
-      case "widget": return <div class="widget"><iframe src={b.src} title={b.title || "Mandarin Zest widget"} loading="lazy" scrolling="no" style={b.style || "height:420px"} /></div>;
+      case "widget": {
+        const src = String(b.src || "");
+        if (/banners\/club\.html/.test(src)) return <ArticleCta kind="club" />;
+        if (/banners\/start-here\.html/.test(src)) return <ArticleCta kind="app" />;
+        if (/banners\/bootcamps\.html/.test(src)) return <ArticleCta kind="bootcamps" />;
+        const one = src.match(/banners\/bootcamp\.html\?bootcamp=([\w-]+)/);
+        if (one) return <ArticleCta kind="bootcamps" bootcamp={one[1]} />;
+        return <div class="widget"><iframe src={b.src} title={b.title || "Mandarin Zest widget"} loading="lazy" scrolling="no" style={b.style || "height:420px"} /></div>; }
       case "youtube": return <div class="yt"><iframe src={`https://www.youtube-nocookie.com/embed/${b.id}`} title="YouTube video" loading="lazy" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen /></div>;
-      case "cta": { const c = CTA[b.kind] || CTA.app; return (
+      case "cta": { if ((b.kind === "app" || b.kind === "club") && !b.title && !b.text) return <ArticleCta kind={b.kind} />;
+        const c = CTA[b.kind] || CTA.app; return (
         <aside class="cta"><img src="/img/mascot-head.png" alt="" width="64" height="64" /><div><b>{b.title || c.title}</b><p>{b.text || c.text}</p></div>
           <a class="btn" href={b.href || c.href} target="_blank" rel="noopener">{b.btn || c.btn}</a></aside>); }
       case "readnext": { const p = postBySlug.get(b.slug); return p ? (

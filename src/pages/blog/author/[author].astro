@@ -1,0 +1,27 @@
+---
+// Author pages: photo, bio and every article they wrote.
+import Base from "../../../layouts/Base.astro";
+import PostCard from "../../../components/PostCard.astro";
+import { AUTHORS, postsBy, type Author } from "../../../lib/authors";
+import "../../../styles/app.css";
+import "../../../styles/blog.css";
+export function getStaticPaths() { return AUTHORS.filter((a) => postsBy(a).length).map((a) => ({ params: { author: a.slug }, props: { a } })); }
+const { a } = Astro.props as { a: Author };
+const list = postsBy(a);
+---
+<Base title={`${a.name}, author at Mandarin Zest`} description={a.bio.slice(0, 155)} path={`/blog/author/${a.slug}`} nav="blog"
+  jsonld={[{ "@context": "https://schema.org", "@type": "Person", name: a.name, image: `https://www.mandarinzest.com${a.img}`, description: a.bio, worksFor: { "@type": "Organization", name: "Mandarin Zest" } }]}>
+  <section class="ahero bhero">
+    <div class="clouds" aria-hidden="true"><img class="cl c1" src="/img/home/cloud1.webp" alt="" /><img class="cl c2" src="/img/home/cloud3.webp" alt="" /></div>
+    <div class="wrap auhero">
+      <img src={a.img} alt={a.name} width="180" height="180" />
+      <div>
+        <p class="eyebrow"><a href="/blog" style="color:inherit;text-decoration:none">Blog</a> · Author</p>
+        <h1>{a.name}</h1>
+        <p class="lead">{a.bio}</p>
+        <p class="aucount">{list.length} article{list.length === 1 ? "" : "s"} on the Mandarin Zest blog</p>
+      </div>
+    </div>
+  </section>
+  <div class="wrap bbody"><div class="grid">{list.map((p) => <PostCard p={p} />)}</div></div>
+</Base>

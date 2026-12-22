@@ -31,3 +31,8 @@
 }
 .sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
 @media (min-width:861px) { .bcats .wrap { flex-wrap:wrap; justify-content:center; overflow:visible; } }
+.auhero { position:relative; z-index:1; display:grid; grid-template-columns:180px 1fr; gap:36px; align-items:center; }
+.auhero > img { width:180px; height:180px; border-radius:50%; object-fit:cover; box-shadow:0 0 0 6px #fff, 0 14px 30px rgba(23,63,23,.15); }
+.auhero h1 { margin-bottom:12px; }
+.aucount { margin:0; font:800 14px 'Montserrat',sans-serif; color:var(--gd); }
+@media (max-width:700px) { .auhero { grid-template-columns:1fr; justify-items:start; gap:20px; } .auhero > img { width:130px; height:130px; } }

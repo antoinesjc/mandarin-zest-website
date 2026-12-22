@@ -2,9 +2,11 @@
 import Base from "../../layouts/Base.astro";
 import Blocks from "../../components/Blocks.astro";
 import PostCard from "../../components/PostCard.astro";
+import { authorOf } from "../../lib/authors";
 import { posts, catName, excerpt, fmtDate, readMins, anchor } from "../../lib/data";
 export function getStaticPaths() { return posts.map((p) => ({ params: { slug: p.slug }, props: { p } })); }
 const { p } = Astro.props;
+const au = authorOf(p.author);
 const heads = p.blocks.filter((b) => b.t === "h2").map((b) => b.text);
 if (p.blocks.some((b) => b.t === "faq")) heads.push("FAQ");
 const related = posts.filter((x) => x.slug !== p.slug && x.category === p.category).slice(0, 3);
@@ -28,7 +30,7 @@ if (faq) jsonld.push({ "@context": "https://schema.org", "@type": "FAQPage", mai
     <div class="crumbs"><a href="/blog">Blog</a> › <a href={p.category === "news" ? "/about-us#news" : `/blog/category/${p.category}`}>{catName(p.category)}</a></div>
     <h1>{p.title}</h1>
     {p.subtitle && <p class="sub">{p.subtitle}</p>}
-    <div class="meta">{p.author && <>By {p.author} · </>}{fmtDate(p.published_at)} · {readMins(p)} min read</div>
+    <div class="meta">{p.author && <>By {au ? <a href={`/blog/author/${au.slug}`}>{p.author}</a> : p.author} · </>}{fmtDate(p.published_at)} · {readMins(p)} min read</div>
   </div></header>
   {p.cover_url && <div class="cover"><img src={p.cover_url} alt={p.cover_alt || ""} width="1180" height="520" /></div>}
   <div class="wrap">
@@ -36,7 +38,10 @@ if (faq) jsonld.push({ "@context": "https://schema.org", "@type": "FAQPage", mai
       <article>
         <Blocks blocks={p.blocks} />
         {p.tags?.length > 0 && <div class="tags">{p.tags.map((t) => <span>{t}</span>)}</div>}
-        {p.author && p.author !== "Mandarin Zest" && <div class="author"><span class="av">{p.author[0]}</span><div><b>Written by {p.author}</b><div style="color:var(--mut);font-size:15px">Mandarin Zest</div></div></div>}
+        {au ? (
+          <aside class="authorbox"><img src={au.img} alt={au.name} width="110" height="110" loading="lazy" />
+            <div><span class="acey">Written by</span><b>{au.name}</b><p>{au.bio}</p><a href={`/blog/author/${au.slug}`}>More articles by {au.name.split(" ")[0]} →</a></div></aside>
+        ) : p.author && p.author !== "Mandarin Zest" && <div class="author"><span class="av">{p.author[0]}</span><div><b>Written by {p.author}</b><div style="color:var(--mut);font-size:15px">Mandarin Zest</div></div></div>}
       </article>
       {heads.length > 2 && <nav class="toc" aria-label="On this page"><b>On this page</b><ol>{heads.map((t) => <li><a href={`#${t === "FAQ" ? "faq" : anchor(t)}`}>{t}</a></li>)}</ol></nav>}
     </div>

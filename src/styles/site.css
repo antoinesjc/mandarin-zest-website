@@ -162,3 +162,40 @@ a:focus-visible, button:focus-visible, input:focus-visible, summary:focus-visibl
 @keyframes leafdrift { 0% { transform:translate(0,0); } 25% { transform:translate(calc(var(--lw) * .25),18px); } 50% { transform:translate(calc(var(--lw) * .5),-10px); } 75% { transform:translate(calc(var(--lw) * .75),22px); } 100% { transform:translate(calc(var(--lw) + 100px),6px); } }
 @keyframes leafspin { from { transform:rotate(-40deg); } to { transform:rotate(60deg); } }
 @media (prefers-reduced-motion: reduce) { .leaf, .leaf svg { animation:none; } }
+
+/* article call-to-action cards (src/components/ArticleCta.astro) */
+.acta { position:relative; display:grid; grid-template-columns:minmax(0,1fr) 190px; gap:16px; align-items:center; border-radius:24px; padding:26px 28px; margin:34px 0; overflow:hidden; }
+.acta-app { background:var(--gl); }
+.acta-club { background:var(--peach2); border:1.5px solid #f6d7c4; }
+.acta-camp { background:#fff; border:1.5px solid var(--line); }
+.acta .acey { font:800 13px 'Montserrat',sans-serif; color:var(--ord); }
+.acta .acti { display:block; font:900 clamp(21px,2.4vw,25px)/1.15 'Montserrat',sans-serif; color:var(--gdd); margin:6px 0 8px; }
+.prose .acta p { margin:0 0 14px; font-size:16px; line-height:1.55; color:#3e4a43; }
+.prose .acta p.acrow { display:flex; flex-wrap:wrap; align-items:center; gap:10px 14px; margin:0; }
+.acbtn { display:inline-block; font:800 15px 'Montserrat',sans-serif; padding:12px 22px; border-radius:99px; text-decoration:none !important; color:#fff !important; }
+.acbtn.or { background:var(--or); } .acbtn.or:hover { background:var(--ord); }
+.acbtn.gr { background:var(--green); } .acbtn.gr:hover { background:var(--gd); }
+.acnote { font-size:14px; color:var(--mut); }
+.prose .acta p.acchips { display:flex; flex-wrap:wrap; gap:6px; }
+.acchips span { display:inline-flex; align-items:center; gap:6px; background:#fff; border:1.5px solid var(--line); border-radius:99px; padding:4px 11px; font:800 12.5px 'Montserrat',sans-serif; color:var(--gdd); }
+.acchips span.clp { background:var(--gl); border-color:#cfe3c9; }
+.acchips .live i { width:8px; height:8px; border-radius:50%; background:#e2483d; animation:livepulse 1.6s ease-in-out infinite; }
+@keyframes livepulse { 50% { opacity:.35; } }
+.acart { align-self:end; justify-self:center; width:auto; height:190px; margin-bottom:-26px; filter:drop-shadow(0 10px 16px rgba(23,63,23,.14)); }
+.acta-app .acart { height:215px; }
+.acart.flip { transform:scaleX(-1); }
+@media (max-width:640px) {
+  .acta { grid-template-columns:1fr; padding:22px 20px 0; }
+  .acart { height:150px; justify-self:end; margin:-10px 0 0; }
+  .acta-app .acart { height:170px; }
+}
+
+/* author block at the end of articles, and author pages */
+.authorbox { display:grid; grid-template-columns:110px 1fr; gap:22px; align-items:center; background:#fff; border:1.5px solid var(--line); border-radius:24px; padding:22px 26px; margin:40px 0 10px; }
+.authorbox img { width:110px; height:110px; border-radius:50%; object-fit:cover; box-shadow:0 0 0 4px var(--peach2); }
+.authorbox .acey { font:800 13px 'Montserrat',sans-serif; color:var(--ord); }
+.authorbox b { display:block; font:900 21px 'Montserrat',sans-serif; color:var(--gdd); margin:2px 0 6px; }
+.authorbox p { margin:0 0 10px; color:#3e4a43; font-size:16px; line-height:1.6; }
+.authorbox a { font:800 14.5px 'Montserrat',sans-serif; color:var(--green); text-decoration:none; }
+.authorbox a:hover { text-decoration:underline; }
+@media (max-width:560px) { .authorbox { grid-template-columns:1fr; justify-items:center; text-align:center; } }
