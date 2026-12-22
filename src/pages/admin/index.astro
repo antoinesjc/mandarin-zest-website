@@ -18,6 +18,8 @@ import Base from "../../layouts/Base.astro";
   <div id="app" class="shell" hidden>
     <aside class="side">
       <a class="brand" href="/" target="_blank" rel="noopener"><img src="/img/mascot-head.png" alt="" width="34" height="34" /><span><b>Mandarin Zest</b><small>Website dashboard</small></span></a>
+      <button class="nv" data-view="stats">Stats</button>
+      <button class="nv" data-view="messages">Messages <span class="n" id="nMsg"></span></button>
       <button class="nv" data-view="list">Articles <span class="n" id="nPosts"></span></button>
       <button class="nv" data-view="bootcamps">Bootcamps</button>
       <button class="nv" data-view="images">Images</button>

@@ -48,7 +48,7 @@ import LegalPage from "../components/LegalPage.astro";
       try {
         const r = await fetch(`${MZ.sbUrl}/functions/v1/site-contact`, { method: "POST", headers: { "Content-Type": "application/json", apikey: MZ.sbKey }, body: JSON.stringify({ ...d, page: document.referrer || location.href }) });
         const j = await r.json().catch(() => ({}));
-        if (j.ok) { f.reset(); msg.className = "msg ok"; msg.textContent = "Thank you! Your message is on its way. We'll reply within 1 to 2 business days."; }
+        if (j.ok) { f.reset(); (window as any).mzHit?.("lead", "contact-form"); (window as any).gtag?.("event", "generate_lead", { lead_source: "contact-form" }); msg.className = "msg ok"; msg.textContent = "Thank you! Your message is on its way. We'll reply within 1 to 2 business days."; }
         else { msg.className = "msg err"; msg.textContent = j.reason === "wait" ? "You've sent a few messages already. Please try again in an hour, or email us directly." : "Something went wrong. Please email us at contact@mandarinzest.com."; }
       } catch { msg.className = "msg err"; msg.textContent = "Something went wrong. Please email us at contact@mandarinzest.com."; }
       btn.disabled = false; btn.textContent = "Send message";

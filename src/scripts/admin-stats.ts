@@ -1,0 +1,244 @@
+// Stats board and contact-form inbox for the website dashboard (Dec 2026).
+// Three sources, always labelled on the board:
+//  - "Counter": our own cookie-free counter (site_events, filled by the site-hit function), counts every visitor
+//  - "GA": Google Analytics 4 through the site-ga function (only visitors who accepted cookies; detailed)
+//  - the app database: free trials, paying members, cancellations, contact messages, HSK words map sign-ups
+type Ctx = { sb: any; view: HTMLElement; toast: (t: string, bad?: boolean) => void; esc: (s: any) => string };
+type Row = { d: string[]; m: number[] };
+
+const nf = new Intl.NumberFormat("en-US");
+const n = (x: any) => nf.format(Math.round(Number(x) || 0));
+const pct = (x: number) => `${Math.round(x * 100)}%`;
+const money = (cents: number) => "US$" + nf.format(Math.round(cents / 100));
+const dur = (s: number) => (s >= 60 ? `${Math.floor(s / 60)} min ${Math.round(s % 60)} s` : `${Math.round(s)} s`);
+const taipeiToday = () => new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
+const addDays = (d: string, k: number) => new Date(Date.parse(d) + k * 864e5).toISOString().slice(0, 10);
+
+const PERIODS: Record<string, string> = { "7": "Last 7 days", "30": "Last 30 days", "90": "Last 90 days", month: "This month", lastmonth: "Last month", "365": "Last 12 months", custom: "Custom…" };
+function range(key: string, cf?: string, ct?: string): [string, string] {
+  const t = taipeiToday();
+  if (key === "month") return [t.slice(0, 8) + "01", t];
+  if (key === "lastmonth") { const first = t.slice(0, 8) + "01"; const end = addDays(first, -1); return [end.slice(0, 8) + "01", end]; }
+  if (key === "custom" && cf && ct) return [cf, ct];
+  return [addDays(t, -(Number(key) || 30) + 1), t];
+}
+
+// time zone -> country (the counter keeps the browser's time zone, never the IP's location)
+const TZ: Record<string, string> = {
+  "America/New_York": "United States", "America/Chicago": "United States", "America/Denver": "United States", "America/Los_Angeles": "United States", "America/Phoenix": "United States", "America/Anchorage": "United States", "Pacific/Honolulu": "United States", "America/Detroit": "United States", "America/Indiana/Indianapolis": "United States", "America/Boise": "United States",
+  "America/Toronto": "Canada", "America/Vancouver": "Canada", "America/Edmonton": "Canada", "America/Winnipeg": "Canada", "America/Halifax": "Canada", "America/Montreal": "Canada", "America/Regina": "Canada",
+  "America/Mexico_City": "Mexico", "America/Sao_Paulo": "Brazil", "America/Argentina/Buenos_Aires": "Argentina", "America/Bogota": "Colombia", "America/Lima": "Peru", "America/Santiago": "Chile", "America/Caracas": "Venezuela",
+  "Europe/London": "United Kingdom", "Europe/Dublin": "Ireland", "Europe/Paris": "France", "Europe/Brussels": "Belgium", "Europe/Amsterdam": "Netherlands", "Europe/Berlin": "Germany", "Europe/Zurich": "Switzerland", "Europe/Vienna": "Austria", "Europe/Madrid": "Spain", "Europe/Lisbon": "Portugal", "Europe/Rome": "Italy", "Europe/Warsaw": "Poland", "Europe/Prague": "Czechia", "Europe/Budapest": "Hungary", "Europe/Stockholm": "Sweden", "Europe/Oslo": "Norway", "Europe/Copenhagen": "Denmark", "Europe/Helsinki": "Finland", "Europe/Tallinn": "Estonia", "Europe/Riga": "Latvia", "Europe/Vilnius": "Lithuania", "Europe/Athens": "Greece", "Europe/Bucharest": "Romania", "Europe/Sofia": "Bulgaria", "Europe/Kiev": "Ukraine", "Europe/Kyiv": "Ukraine", "Europe/Moscow": "Russia", "Europe/Istanbul": "Turkey", "Europe/Luxembourg": "Luxembourg", "Europe/Belgrade": "Serbia", "Europe/Zagreb": "Croatia", "Europe/Bratislava": "Slovakia", "Europe/Ljubljana": "Slovenia",
+  "Asia/Taipei": "Taiwan", "Asia/Shanghai": "China", "Asia/Chongqing": "China", "Asia/Urumqi": "China", "Asia/Hong_Kong": "Hong Kong", "Asia/Macau": "Macau", "Asia/Singapore": "Singapore", "Asia/Kuala_Lumpur": "Malaysia", "Asia/Tokyo": "Japan", "Asia/Seoul": "South Korea", "Asia/Bangkok": "Thailand", "Asia/Ho_Chi_Minh": "Vietnam", "Asia/Saigon": "Vietnam", "Asia/Manila": "Philippines", "Asia/Jakarta": "Indonesia", "Asia/Kolkata": "India", "Asia/Calcutta": "India", "Asia/Dubai": "United Arab Emirates", "Asia/Karachi": "Pakistan", "Asia/Dhaka": "Bangladesh", "Asia/Jerusalem": "Israel", "Asia/Riyadh": "Saudi Arabia", "Asia/Almaty": "Kazakhstan", "Asia/Yangon": "Myanmar", "Asia/Kathmandu": "Nepal", "Asia/Colombo": "Sri Lanka", "Asia/Ulaanbaatar": "Mongolia",
+  "Australia/Sydney": "Australia", "Australia/Melbourne": "Australia", "Australia/Brisbane": "Australia", "Australia/Perth": "Australia", "Australia/Adelaide": "Australia", "Pacific/Auckland": "New Zealand",
+  "Africa/Johannesburg": "South Africa", "Africa/Lagos": "Nigeria", "Africa/Cairo": "Egypt", "Africa/Nairobi": "Kenya", "Africa/Casablanca": "Morocco",
+};
+const country = (tz: string) => TZ[tz] || (tz && tz !== "?" ? tz.split("/").pop()!.replace(/_/g, " ") + " (time zone)" : "Unknown");
+
+// source names: GA's "(direct) / (none)" etc. made readable
+const niceRef = (s: string) => {
+  const map: Record<string, string> = { "(direct)": "Direct (typed, bookmarks, apps)", "l.instagram.com": "Instagram", "instagram.com": "Instagram", "lm.facebook.com": "Facebook", "m.facebook.com": "Facebook", "t.co": "X / Twitter", "com.google.android.gm": "Gmail app", "chatgpt.com": "ChatGPT", "perplexity.ai": "Perplexity", "substack.com": "Substack", "chinesemandarinzest.substack.com": "Substack", "antoinesjc.github.io": "Our widgets", "app.mandarinzest.com": "The app", "dictionary.mandarinzest.com": "Dictionary" };
+  if (map[s]) return map[s];
+  if (/^google\./.test(s) || /\.google\./.test(s)) return "Google search (" + s + ")";
+  if (/bing\.com$/.test(s)) return "Bing search";
+  if (/duckduckgo/.test(s)) return "DuckDuckGo";
+  return s;
+};
+const niceLead = (s: string) => ({ "subscribe-bar": "Newsletter bar", "hsk-vocab-pdfs": "Free HSK vocabulary PDFs", "bootcamp-waitlist": "Bootcamp waitlist", "start-here": "Start-here guide", "hsk-test": "HSK level test", "writing-sheets": "Writing sheets", "stroke-order": "Stroke order tool", "contact-form": "Contact form", "hsk-map": "HSK words map", calculator: "Calculator", pinyin: "Pinyin tool", zhuyin: "Zhuyin tool" } as Record<string, string>)[s] || s;
+const nicePath = (p: string) => (p === "/" ? "Homepage" : p);
+const trialSource = (s: string) => ({ "(not answered)": "Not answered (signed up before the question)", skipped: "Skipped the question", friend: "A friend", instagram: "Instagram", google: "Google", website: "Website", tiktok: "TikTok", youtube: "YouTube", other: "Other" } as Record<string, string>)[s] || s;
+
+/* ---------- small drawing helpers ---------- */
+function delta(now: number, prev: number) {
+  if (!prev) return now ? `<span class="dl up">new</span>` : "";
+  const d = (now - prev) / prev;
+  return `<span class="dl ${d >= 0 ? "up" : "down"}">${d >= 0 ? "+" : ""}${Math.round(d * 100)}%</span>`;
+}
+function tile(label: string, value: string, sub = "", src = "") {
+  return `<div class="kpi"><p class="kl">${label}${src ? ` <span class="src">${src}</span>` : ""}</p><p class="kv">${value}</p><p class="ks">${sub}</p></div>`;
+}
+function bars(esc: Ctx["esc"], rows: { k: string; v: number; sub?: string; href?: string }[], empty = "Nothing yet for this period.") {
+  if (!rows.length) return `<p class="empty">${empty}</p>`;
+  const max = Math.max(...rows.map((r) => r.v), 1);
+  return `<ol class="hb">${rows.map((r) => `<li><div><div class="hbk"><span class="hbf" style="width:${Math.max(2, (r.v / max) * 100)}%"></span><span class="hbt" title="${esc(r.k)}">${r.href ? `<a href="${esc(r.href)}" target="_blank" rel="noopener">${esc(r.k)}</a>` : esc(r.k)}</span></div>${r.sub ? `<small class="hbs">${esc(r.sub)}</small>` : ""}</div><span class="hbv">${n(r.v)}</span></li>`).join("")}</ol>`;
+}
+function card(title: string, src: string, body: string, wide = false, note = "") {
+  return `<section class="sc${wide ? " wide" : ""}"><header><h2>${title}</h2>${src ? `<span class="src">${src}</span>` : ""}</header>${body}${note ? `<p class="note">${note}</p>` : ""}</section>`;
+}
+// line chart (SVG): series = [{ name, color, dash?, values }]
+function lineChart(labels: string[], series: { name: string; color: string; dash?: string; values: number[] }[]) {
+  const W = 620, H = 250, L = 38, B = 26, T = 10;
+  const max = Math.max(1, ...series.flatMap((s) => s.values));
+  const nice = Math.pow(10, Math.floor(Math.log10(max))) * (max / Math.pow(10, Math.floor(Math.log10(max))) > 5 ? 2 : 1);
+  const top = Math.ceil(max / nice) * nice || 1;
+  const x = (i: number) => L + (labels.length < 2 ? (W - L) / 2 : (i * (W - L - 8)) / (labels.length - 1));
+  const y = (v: number) => T + (H - T - B) * (1 - v / top);
+  const grid = [0, 0.25, 0.5, 0.75, 1].map((f) => `<line x1="${L}" x2="${W}" y1="${y(top * f)}" y2="${y(top * f)}" class="gl"/><text x="${L - 6}" y="${y(top * f) + 4}" class="ax" text-anchor="end">${n(top * f)}</text>`).join("");
+  const step = Math.ceil(labels.length / 8);
+  const xl = labels.map((l, i) => (i % step === 0 || (i === labels.length - 1 && i % step >= step / 2) ? `<text x="${x(i)}" y="${H - 6}" class="ax" text-anchor="middle">${l}</text>` : "")).join("");
+  const lines = series.map((s) => `<polyline fill="none" stroke="${s.color}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" ${s.dash ? `stroke-dasharray="${s.dash}"` : ""} points="${s.values.map((v, i) => `${x(i)},${y(v)}`).join(" ")}"/>`).join("");
+  const hov = labels.map((l, i) => `<rect x="${x(i) - (W - L) / labels.length / 2}" y="${T}" width="${(W - L) / labels.length}" height="${H - T - B}" fill="transparent"><title>${l}\n${series.map((s) => `${s.name}: ${n(s.values[i])}`).join("\n")}</title></rect>`).join("");
+  const legend = `<div class="lg">${series.map((s) => `<span><i style="background:${s.color}"></i>${s.name}</span>`).join("")}</div>`;
+  return `${legend}<svg viewBox="0 0 ${W} ${H}" class="lc" role="img" aria-label="${series.map((s) => `${s.name}: ${n(s.values.reduce((a, b) => a + b, 0))} in total`).join(", ")}">${grid}${xl}${lines}${hov}</svg>`;
+}
+const fmtDay = (d: string) => new Date(d + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+
+/* ---------- the stats view ---------- */
+let state = { key: "30", from: "", to: "" };
+export async function statsView(ctx: Ctx) {
+  const { sb, view, esc } = ctx;
+  const [from, to] = range(state.key, state.from, state.to);
+  view.innerHTML = `
+    <div class="bar"><h1>Stats</h1><span class="grow"></span>
+      <select id="per" aria-label="Period">${Object.entries(PERIODS).map(([k, v]) => `<option value="${k}" ${k === state.key ? "selected" : ""}>${v}</option>`).join("")}</select>
+      <span id="cust" ${state.key === "custom" ? "" : "hidden"}><input type="date" id="cf" value="${from}" aria-label="From"> → <input type="date" id="ct" value="${to}" aria-label="To"></span>
+      <button class="btn alt sm" id="rf" type="button">Refresh</button></div>
+    <p class="period">${fmtDay(from)} – ${fmtDay(to)} ${from.slice(0, 4) !== to.slice(0, 4) ? "" : from.slice(0, 4)} · compared with the ${Math.round((Date.parse(to) - Date.parse(from)) / 864e5) + 1} days before · Taiwan time</p>
+    <div id="sb"><p class="note">Loading the numbers…</p></div>`;
+  const per = view.querySelector<HTMLSelectElement>("#per")!;
+  per.onchange = () => { state.key = per.value; if (per.value !== "custom") statsView(ctx); else (view.querySelector("#cust") as HTMLElement).hidden = false; };
+  const cf = view.querySelector<HTMLInputElement>("#cf")!, ct = view.querySelector<HTMLInputElement>("#ct")!;
+  const custom = () => { if (cf.value && ct.value && cf.value <= ct.value) { state = { key: "custom", from: cf.value, to: ct.value }; statsView(ctx); } };
+  cf.onchange = custom; ct.onchange = custom;
+  view.querySelector<HTMLButtonElement>("#rf")!.onclick = () => statsView(ctx);
+
+  const [db, gaRes] = await Promise.all([
+    sb.rpc("site_stats", { p_from: from, p_to: to }),
+    sb.functions.invoke("site-ga", { body: { from, to } }).catch((e: any) => ({ data: { ok: false, error: String(e) } })),
+  ]);
+  const box = view.querySelector("#sb")!;
+  if (db.error) { box.innerHTML = `<p class="msg">${esc(db.error.message)}</p>`; return; }
+  const s = db.data.site, tr = db.data.trials, mb = db.data.members, ot = db.data.other;
+  const g = gaRes.data && gaRes.data.ok && gaRes.data.configured ? gaRes.data : null;
+  const gaNote = !gaRes.data?.ok ? `Google Analytics couldn't be read: ${esc(gaRes.data?.error || gaRes.error?.message || "unknown error")}` : !gaRes.data.configured ? "notset" : "";
+  const counterSince = s.first_day ? fmtDay(s.first_day) : null;
+
+  // ---- KPIs
+  const gLeads = g ? (g.events.find((r: Row) => r.d[0] === "generate_lead")?.m[0] || 0) : 0;
+  const members = mb.plans as any[];
+  const paying = members.reduce((a, p) => a + p.n, 0);
+  const club = members.filter((p) => p.tier === "club").reduce((a, p) => a + p.n, 0);
+  const canceling = members.reduce((a, p) => a + (p.canceling || 0), 0);
+  const kpis = [
+    g ? tile("Visitors", n(g.totals.users), `${delta(g.totals.users, g.prev.users)} · ${n(g.totals.newUsers)} new`, "GA") : "",
+    tile("Visitors", n(s.visitors), `${delta(s.visitors, s.prev_visitors)} · ${n(s.views)} page views`, "Counter"),
+    g ? tile("Sessions", n(g.totals.sessions), `${delta(g.totals.sessions, g.prev.sessions)} · ${pct(g.totals.engagement)} engaged`, "GA") : "",
+    tile("Leads", n(s.leads), `${delta(s.leads, s.prev_leads)}${g ? ` · GA: ${n(gLeads)}` : ""}`, "Counter"),
+    tile("Clicks to the app", n(s.app_clicks), delta(s.app_clicks, s.prev_app_clicks), "Counter"),
+    tile("Free trials", n(tr.n), delta(tr.n, tr.prev), "App"),
+    tile("Trial → paying", tr.n ? pct(tr.paid / tr.n) : "–", `${n(tr.paid)} of ${n(tr.n)} trials now pay`, "App"),
+    tile("Paying members", n(paying), `${club} Club · ${paying - club} Self-Study${canceling ? ` · ${canceling} cancelling` : ""}`, "Stripe"),
+    tile("Monthly revenue", money(mb.mrr_cents), `yearly plans ÷ 12 · ${mb.cancellations} cancelled this period`, "Stripe"),
+  ].join("");
+
+  // ---- daily chart
+  const daily = s.daily as any[];
+  const labels = daily.map((d) => fmtDay(d.day));
+  const gaDaily: Record<string, number> = {};
+  if (g) g.daily.forEach((r: Row) => (gaDaily[`${r.d[0].slice(0, 4)}-${r.d[0].slice(4, 6)}-${r.d[0].slice(6)}`] = r.m[0]));
+  const series = [
+    ...(g ? [{ name: "Visitors (GA)", color: "#2b8a3e", values: daily.map((d) => gaDaily[d.day] || 0) }] : []),
+    { name: "Visitors (counter)", color: "#257de0", dash: "8 5", values: daily.map((d) => d.visitors) },
+  ];
+  const series2 = [
+    { name: "Leads (forms)", color: "#ec7a36", values: daily.map((d) => d.leads) },
+    { name: "Free trials", color: "#8a5cc2", dash: "8 5", values: daily.map((d) => d.trials) },
+  ];
+
+  // ---- funnel
+  const top = g ? g.totals.users : s.visitors;
+  const steps = [
+    ["Visitors", top, g ? "GA" : "Counter"],
+    ["Clicked to the app", s.app_clicks, "Counter"],
+    ["Started a free trial", tr.n, "App"],
+    ["Pays now", tr.paid, "Stripe"],
+  ] as [string, number, string][];
+  const funnel = `<div class="fn">${steps.map(([k, v, src], i) => `<div class="fr"><span class="fk">${k} <span class="src">${src}</span></span><div class="fb"><span style="width:${top ? Math.max(1.5, Math.min(100, (v / top) * 100)) : 0}%"></span></div><span class="fv">${n(v)}${i ? `<small>${top ? (v / top * 100).toFixed(v / top < 0.1 ? 1 : 0) : 0}% of visitors${steps[i - 1][1] && i > 1 ? ` · ${pct(v / steps[i - 1][1])} of the step above` : ""}</small>` : ""}</span></div>`).join("")}
+    <div class="fr fside"><span class="fk">Left their email (a form) <span class="src">Counter</span></span><div class="fb"><span style="width:${top ? Math.max(1.5, Math.min(100, (s.leads / top) * 100)) : 0}%;background:var(--green)"></span></div><span class="fv">${n(s.leads)}<small>${top ? (s.leads / top * 100).toFixed(s.leads / top < 0.1 ? 1 : 0) : 0}% of visitors</small></span></div></div>`;
+
+  // ---- GA blocks
+  const gaRows = (rows: Row[], fmt?: (r: Row) => { k: string; v: number; sub?: string; href?: string }) => rows.map(fmt || ((r) => ({ k: r.d[0], v: r.m[0] })));
+  const gaCards = g ? [
+    card("Where visitors come from", "GA", bars(esc, gaRows(g.channels, (r) => ({ k: r.d[0], v: r.m[0], sub: `${n(r.m[1])} sessions · ${pct(r.m[2])} engaged${r.m[3] ? ` · ${n(r.m[3])} key events` : ""}` })))),
+    card("Source / medium", "GA", bars(esc, gaRows(g.sources, (r) => ({ k: r.d[0], v: r.m[0], sub: `${n(r.m[1])} sessions${r.m[2] ? ` · ${n(r.m[2])} key events` : ""}` }))), false, "Instagram, Substack and ad links tagged with utm_source show here by name."),
+    card("Most viewed pages", "GA", bars(esc, gaRows(g.pages, (r) => ({ k: r.d[1] && r.d[1] !== "(not set)" ? r.d[1].replace(/\s*[|·–-]\s*Mandarin Zest.*$/i, "") : r.d[0], v: r.m[0], sub: `${n(r.m[1])} visitors · ${dur(r.m[1] ? r.m[2] / r.m[1] : 0)} each`, href: "https://www.mandarinzest.com" + r.d[0] }))), true),
+    card("Landing pages (first page of a visit)", "GA", bars(esc, gaRows(g.landing, (r) => ({ k: nicePath(r.d[0]), v: r.m[0], sub: `sessions · ${n(r.m[1])} visitors${r.m[2] ? ` · ${n(r.m[2])} key events` : ""}` })))),
+    card("Countries", "GA", bars(esc, gaRows(g.countries))),
+    card("Cities", "GA", bars(esc, gaRows(g.cities))),
+    card("Devices", "GA", bars(esc, gaRows(g.devices, (r) => ({ k: r.d[0][0].toUpperCase() + r.d[0].slice(1), v: r.m[0] })))),
+    card("All tracked events", "GA", bars(esc, gaRows(g.events, (r) => ({ k: r.d[0], v: r.m[0], sub: `${n(r.m[1])} people` }))), false, "generate_lead = a form, begin_checkout = went to payment, purchase = paid, hsk_test_complete = finished the HSK test."),
+    g.leads ? card("Leads by form", "GA", bars(esc, gaRows(g.leads, (r) => ({ k: niceLead(r.d[0]), v: r.m[0] })))) : "",
+  ].join("") : "";
+
+  const gaHeader = g
+    ? `<div class="gabar"><span><b>Google Analytics</b> · ${n(g.totals.views)} page views · ${dur(g.totals.avgSession)} per session · ${pct(g.totals.engagement)} of sessions engaged${g.realtime ? ` · <b class="live">${n(g.realtime.users)} on the site right now</b>` : ""}</span></div>`
+    : gaNote === "notset"
+      ? `<div class="gaset"><b>Google Analytics isn't connected yet.</b> Until it is, the board uses the cookie-free counter and the app's data. To connect it:<ol>
+          <li>In <a href="https://console.cloud.google.com/" target="_blank" rel="noopener">Google Cloud Console</a> (company account), create a project and turn on the <b>Google Analytics Data API</b>.</li>
+          <li>Create a <b>service account</b> in that project, then add a <b>JSON key</b> to it (it downloads a file).</li>
+          <li>In <a href="https://analytics.google.com/" target="_blank" rel="noopener">Google Analytics</a> → Admin → Property access management, add the service account's email as a <b>Viewer</b>.</li>
+          <li>In <a href="https://supabase.com/dashboard/project/eypehvhcqzhwssydvrhn/functions/secrets" target="_blank" rel="noopener">Supabase → Edge Functions → Secrets</a>, add <code>GA_SERVICE_ACCOUNT</code> with the whole JSON file as the value.</li></ol></div>`
+      : `<div class="gaset err">${gaNote}</div>`;
+
+  // ---- counter blocks
+  const tzAgg: Record<string, number> = {};
+  (s.tz as any[]).forEach((r) => { const c = country(r.k); tzAgg[c] = (tzAgg[c] || 0) + r.n; });
+  const counterCards = [
+    card("Where visitors come from", "Counter", bars(esc, (s.refs as any[]).map((r) => ({ k: niceRef(r.k), v: r.n })))),
+    card("Campaign links (utm)", "Counter", bars(esc, (s.utm as any[]).map((r) => ({ k: r.k, v: r.n })), "No tagged links yet. Add ?utm_source=instagram&utm_medium=bio to a link to see it here.")),
+    card("Most viewed pages", "Counter", bars(esc, (s.pages as any[]).map((r) => ({ k: nicePath(r.k), v: r.n, sub: `${n(r.u)} visitors`, href: r.k }))), true),
+    card("Leads by form", "Counter", bars(esc, (s.leads_by as any[]).map((r) => ({ k: niceLead(r.k), v: r.n })))),
+    card("Pages that bring leads", "Counter", bars(esc, (s.lead_pages as any[]).map((r) => ({ k: nicePath(r.k), v: r.n })))),
+    card("Pages that send people to the app", "Counter", bars(esc, (s.app_pages as any[]).map((r) => ({ k: nicePath(r.k), v: r.n })))),
+    card("Countries", "Counter", bars(esc, Object.entries(tzAgg).sort((a, b) => b[1] - a[1]).slice(0, 20).map(([k, v]) => ({ k, v }))), false, "From the visitor's time zone, not their IP."),
+    card("Devices", "Counter", bars(esc, (s.devices as any[]).map((r) => ({ k: r.k[0].toUpperCase() + r.k.slice(1), v: r.n })))),
+    card("Other actions", "Counter", bars(esc, (s.events as any[]).map((r) => ({ k: r.k.replace(/^app_click: /, "App link: ").replace(/^lead: /, "Lead: ").replace(/^checkout: /, "Went to payment: ").replace(/^purchase: /, "Paid: ").replace(/^event: /, ""), v: r.n })))),
+  ].join("");
+
+  // ---- app / business blocks
+  const plans = members.map((p) => ({ k: `${p.tier === "club" ? "Club" : p.tier === "self" ? "Self-Study" : p.tier} ${p.plan}`, v: p.n, sub: `${money(p.cents)}${p.plan === "yearly" ? "/year" : "/month"}${p.canceling ? ` · ${p.canceling} cancelling` : ""}` }));
+  const cancels = (mb.cancel_list as any[]).length
+    ? `<ul class="cl">${(mb.cancel_list as any[]).map((c) => `<li><b>${esc(c.tier === "club" ? "Club" : "Self-Study")} ${esc(c.plan || "")}</b> · ${fmtDay(String(c.canceled_at).slice(0, 10))}${c.reason ? `<br><span>“${esc(c.reason)}”</span>` : ""}</li>`).join("")}</ul>`
+    : `<p class="empty">No cancellations in this period.</p>`;
+  const appCards = [
+    card("Free trials: where they heard of us", "App", bars(esc, (tr.sources as any[]).map((r) => ({ k: trialSource(r.k), v: r.n, sub: r.paid ? `${r.paid} now pay` : "" })))),
+    card("Free trials: page they came from", "App", bars(esc, (tr.refs as any[]).map((r) => ({ k: String(r.k).startsWith("link:") ? "Tagged link: " + String(r.k).slice(5) : niceRef(String(r.k).replace(/^site:/, "")), v: r.n })))),
+    card("Paying members by plan", "Stripe", bars(esc, plans), false, "Friends with free Self-Study access aren't in Stripe, so they aren't counted."),
+    card("Cancellations and reasons", "Stripe", cancels),
+    card("Other sign-ups", "App", bars(esc, [
+      { k: "Contact form messages", v: ot.messages, href: "#messages" },
+      { k: "HSK words map accounts", v: ot.hskmap },
+      { k: "Bootcamp seats bought in the app", v: ot.bootcamp_app },
+    ].filter((r) => r.v || r.k.startsWith("Contact")))),
+  ].join("");
+
+  box.innerHTML = `
+    <div class="kpis">${kpis}</div>
+    ${gaHeader}
+    <div class="grid two">${card("Visitors per day", "", lineChart(labels, series))}${card("Leads and free trials per day", "", lineChart(labels, series2))}</div>
+    ${card("From visitor to paying member", "", funnel, true, "Each step counts what happened in this period, so a trial can come from a visit in an earlier period.")}
+    <h3 class="sh">Visitors and pages ${g ? "· Google Analytics" : ""}</h3>
+    ${g ? `<div class="grid">${gaCards}</div>` : ""}
+    <h3 class="sh">Cookie-free counter <span class="shs">every visitor, no cookies${counterSince ? ` · counting since ${counterSince}` : ""}</span></h3>
+    ${s.views ? `<div class="grid">${counterCards}</div>` : `<p class="empty big">No visits counted yet in this period. The counter runs on the new website, so it fills up once mandarinzest.com points to it.</p>`}
+    <h3 class="sh">Trials, members and revenue</h3>
+    <div class="grid">${appCards}</div>`;
+}
+
+/* ---------- contact form inbox ---------- */
+const TOPIC: Record<string, string> = { general: "General question", app: "App, plan or billing", club: "Club and live sessions", bootcamps: "Bootcamps", partners: "Press, schools, partnerships", work: "Working with us", data: "Data and privacy" };
+export async function messagesView(ctx: Ctx) {
+  const { sb, view, esc } = ctx;
+  view.innerHTML = `<div class="bar"><h1>Messages</h1><span class="grow"></span><span class="note">From the contact form. They also arrive at contact@mandarinzest.com.</span></div><div id="ml"><p class="note">Loading…</p></div>`;
+  const { data, error } = await sb.from("site_messages").select("*").order("created_at", { ascending: false }).limit(200);
+  const box = view.querySelector("#ml")!;
+  if (error) { box.innerHTML = `<p class="msg">${esc(error.message)}</p>`; return; }
+  if (!data?.length) { box.innerHTML = `<p class="empty big">No messages yet.</p>`; return; }
+  box.innerHTML = `<div class="msgs">${data.map((m: any) => `
+    <article class="mi">
+      <header><b>${esc(m.name || m.email)}</b> <span>${esc(m.email)}</span><span class="pill">${esc(TOPIC[m.topic] || m.topic || "")}</span>
+        <time>${new Date(m.created_at).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Taipei" })}</time></header>
+      <p>${esc(m.body).replace(/\n/g, "<br>")}</p>
+      <footer><a class="btn sm alt" href="mailto:${esc(m.email)}?subject=${encodeURIComponent("Re: your message to Mandarin Zest")}" target="_blank" rel="noopener">Reply by email</a>${m.sent ? "" : `<span class="warn">The email copy didn't send</span>`}</footer>
+    </article>`).join("")}</div>`;
+}

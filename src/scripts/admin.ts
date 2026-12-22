@@ -1,9 +1,10 @@
-// Website dashboard (mandarinzest.com/admin): write, edit and publish blog articles.
+// Website dashboard (mandarinzest.com/admin): stats, contact messages, and writing/publishing blog articles.
 // Sign in with the Club app's email code; the database only accepts changes from Club admins.
 // Articles are saved in Supabase (site_posts). "Publish changes" rebuilds the public site on Cloudflare.
 import { createClient } from "@supabase/supabase-js";
 import { pinyin } from "pinyin-pro";
 import { bootcampList, bootcampEditor } from "./admin-bootcamps";
+import { statsView, messagesView } from "./admin-stats";
 
 const W = window as any;
 const sb = createClient(W.MZ.sbUrl, W.MZ.sbKey, { auth: { storageKey: "mz-site-admin" } });
@@ -55,7 +56,7 @@ let lastHash = "";
 function route() {
   if (dirty && !confirm("You have unsaved changes. Leave anyway?")) { history.replaceState(null, "", "#" + lastHash); return; }
   dirty = false;
-  const h = location.hash.slice(1) || "list";
+  const h = location.hash.slice(1) || "stats";
   lastHash = h;
   document.querySelectorAll<HTMLElement>(".nv[data-view]").forEach((n) => n.classList.toggle("on", h.startsWith(n.dataset.view!) || (h.startsWith("edit") && n.dataset.view === "list") || (h.startsWith("bootcamp-") && n.dataset.view === "bootcamps")));
   const ctx = { sb, view, toast, esc, pickImage, publishSite, abs, setDirty: (d: boolean) => { dirty = d; } };
@@ -63,6 +64,9 @@ function route() {
   if (h.startsWith("bootcamp-")) return bootcampEditor(ctx, h.slice(9));
   if (h.startsWith("edit-")) return editor(h.slice(5));
   if (h === "images") return images();
+  if (h === "stats") return statsView(ctx);
+  if (h === "messages") return messagesView(ctx);
+  if (h !== "list") { location.hash = "stats"; return; }
   return list();
 }
 
@@ -77,6 +81,8 @@ async function loadMeta() {
   ]);
   cats = c || []; titles = t || [];
   $("nPosts").textContent = String(titles.length);
+  const { count } = await sb.from("site_messages").select("id", { count: "exact", head: true }).gte("created_at", new Date(Date.now() - 14 * 864e5).toISOString());
+  $("nMsg").textContent = count ? String(count) : "";
 }
 const catName = (s: string) => cats.find((c) => c.slug === s)?.name || s || "";
 const fmt = (iso?: string) => (iso ? new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "—");

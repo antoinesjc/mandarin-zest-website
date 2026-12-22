@@ -71,3 +71,37 @@ document.querySelectorAll<HTMLElement>(".dd").forEach((dd) => {
     }
   });
 }
+
+// Cookie-free stats (Dec 2026): page views, leads, checkouts and clicks to the app go to our own counter
+// (Supabase function site-hit). No cookie, no personal data; see /cookie-policy. Widget events also go to GA, which
+// follows the visitor's consent.
+const HIT = `${w.MZ?.sbUrl}/functions/v1/site-hit`;
+const isAdmin = location.pathname.startsWith("/admin");
+function hit(k: string, n?: string) {
+  if (isAdmin || !w.MZ?.sbUrl) return;
+  const q = new URLSearchParams(location.search);
+  let tz = ""; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch {}
+  const body = JSON.stringify({ k, n, p: location.pathname, h: location.host, r: k === "view" ? document.referrer : "", us: q.get("utm_source"), um: q.get("utm_medium"), uc: q.get("utm_campaign"), tz });
+  try { fetch(HIT, { method: "POST", body, keepalive: true, headers: { "Content-Type": "text/plain" } }).catch(() => {}); } catch {}
+}
+(w as any).mzHit = hit;
+hit("view");
+// widgets (GitHub Pages iframes) post {mz:"track", ga:{event, params}}: same events as on the old site
+window.addEventListener("message", (e) => {
+  const d = e.data;
+  if (!d || d.mz !== "track" || !d.ga?.event) return;
+  const ev = String(d.ga.event), p = d.ga.params || {};
+  if (w.gtag) w.gtag("event", ev, p);
+  if (ev === "generate_lead") hit("lead", p.lead_source);
+  else if (ev === "begin_checkout") hit("checkout", p.item_name || p.items?.[0]?.item_name || p.plan || "");
+  else if (ev === "purchase") hit("purchase", p.item_name || p.items?.[0]?.item_name || p.plan || "");
+  else hit("event", ev);
+});
+// clicks to the app (the main thing the site sells)
+document.addEventListener("click", (e) => {
+  const a = (e.target as HTMLElement).closest?.("a") as HTMLAnchorElement | null;
+  if (!a || !/app\.mandarinzest\.com/.test(a.href)) return;
+  const label = (a.closest("[data-cta]") as HTMLElement | null)?.dataset.cta || (a.textContent || "").trim().replace(/\s+/g, " ").slice(0, 60);
+  hit("app_click", label);
+  if (w.gtag) w.gtag("event", "app_click", { link_text: label });
+}, { capture: true });
