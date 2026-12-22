@@ -1,23 +1,23 @@
 ---
 import Base from "../../layouts/Base.astro";
 import PostCard from "../../components/PostCard.astro";
-import { posts, categories, catName, excerpt, fmtDate, readMins } from "../../lib/data";
-const [first, ...rest] = posts;
-const used = categories.filter((c) => posts.some((p) => p.category === c.slug));
+import BlogHead from "../../components/BlogHead.astro";
+import { catName, excerpt, fmtDate, readMins } from "../../lib/data";
+import { blogPosts } from "../../lib/blog";
+import "../../styles/app.css";
+import "../../styles/blog.css";
+const [first] = blogPosts;
 ---
-<Base title="Mandarin Zest Blog: Chinese Language, Culture and Learning Tips" description="Articles on learning Mandarin Chinese: HSK, characters, pronunciation, culture, Taiwan and China, with free PDFs and vocabulary lists." path="/blog" nav="blog">
-  <section class="bloghead"><div class="wrap">
-    <h1>The Mandarin Zest blog</h1>
-    <p>Learning tips, culture, and the Chinese you actually hear in China and Taiwan. {posts.length} articles and counting.</p>
-    <nav class="chips" aria-label="Categories"><a class="chip" href="/blog" aria-current="page">All</a>{used.map((c) => <a class="chip" href={`/blog/category/${c.slug}`}>{c.name}</a>)}</nav>
-  </div></section>
-  <div class="wrap">
+<Base title="Mandarin Zest Blog: Learn Chinese, Characters, HSK and Culture" description="Articles on learning Mandarin Chinese: study methods, the HSK and free vocabulary lists, characters, pronunciation, everyday phrases, and culture in China and Taiwan." path="/blog" nav="blog">
+  <BlogHead title="Chinese, explained by learners <em>who've been there.</em>" lead="Study methods, the HSK, characters, pronunciation and the culture behind the words, from China and Taiwan. Free vocabulary lists included." />
+  <div class="wrap bbody">
     {first && (
       <a class="feat" href={`/blog/${first.slug}`}>
         {first.cover_url && <img src={first.cover_url} alt="" />}
         <div><span class="kick">Latest · {catName(first.category)}</span><h2>{first.title}</h2><p>{excerpt(first, 200)}</p><p class="meta">{fmtDate(first.published_at)} · {readMins(first)} min read</p></div>
       </a>
     )}
-    <div class="grid">{rest.map((p) => <PostCard p={p} />)}</div>
+    <div class="grid">{blogPosts.map((p, i) => <PostCard p={p} cls={i === 0 ? "isfeat" : ""} />)}</div>
+    <p id="bnone" class="bnone" hidden>No article matches that search yet.</p>
   </div>
 </Base>

@@ -1,19 +1,20 @@
 ---
 import Base from "../../../layouts/Base.astro";
 import PostCard from "../../../components/PostCard.astro";
-import { posts, categories } from "../../../lib/data";
+import BlogHead from "../../../components/BlogHead.astro";
+import { blogCats, blogPosts } from "../../../lib/blog";
+import "../../../styles/app.css";
+import "../../../styles/blog.css";
 export function getStaticPaths() {
-  return categories.filter((c) => posts.some((p) => p.category === c.slug)).map((c) => ({ params: { cat: c.slug }, props: { c } }));
+  return blogCats.map((c) => ({ params: { cat: c.slug }, props: { c } }));
 }
 const { c } = Astro.props;
-const list = posts.filter((p) => p.category === c.slug);
-const used = categories.filter((x) => posts.some((p) => p.category === x.slug));
+const list = blogPosts.filter((p) => p.category === c.slug);
 ---
 <Base title={`${c.name} | Mandarin Zest Blog`} description={c.description || `${c.name} from the Mandarin Zest blog: ${list.length} articles on learning Mandarin Chinese.`} path={`/blog/category/${c.slug}`} nav="blog">
-  <section class="bloghead"><div class="wrap">
-    <h1>{c.name}</h1>
-    {c.description && <p>{c.description}</p>}
-    <nav class="chips" aria-label="Categories"><a class="chip" href="/blog">All</a>{used.map((x) => <a class="chip" href={`/blog/category/${x.slug}`} aria-current={x.slug === c.slug ? "page" : undefined}>{x.name}</a>)}</nav>
-  </div></section>
-  <div class="wrap"><div class="grid">{list.map((p) => <PostCard p={p} />)}</div></div>
+  <BlogHead current={c.slug} eyebrow={`Blog · ${list.length} articles`} title={c.name} lead={c.description || ""} />
+  <div class="wrap bbody">
+    <div class="grid">{list.map((p) => <PostCard p={p} />)}</div>
+    <p id="bnone" class="bnone" hidden>No article matches that search yet.</p>
+  </div>
 </Base>

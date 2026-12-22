@@ -1,0 +1,33 @@
+/* Blog and blog category pages (src/components/BlogHead.astro); builds on app.css */
+.bhero { padding:40px 0 34px; }
+.bhero-in { position:relative; z-index:1; display:grid; grid-template-columns:1.25fr .75fr; gap:30px; align-items:center; }
+.bhero h1 { font-size:clamp(34px,4.6vw,54px); }
+.bhero .lead { margin-bottom:22px; }
+.bhero-art { position:relative; height:330px; }
+.bhero-art .blob { inset:20px 10px 10px 30px; }
+.bhero-art img { position:absolute; left:50%; bottom:0; transform:translateX(-46%); height:300px; width:auto; filter:drop-shadow(0 12px 20px rgba(23,63,23,.18)); }
+.bhero .c1 { top:10%; left:2%; } .bhero .c2 { top:auto; bottom:8%; right:38%; left:auto; }
+.bsearch { display:flex; align-items:center; gap:10px; max-width:520px; background:#fff; border:1.5px solid var(--line); border-radius:99px; padding:0 18px; box-shadow:0 8px 22px rgba(23,63,23,.07); }
+.bsearch:focus-within { border-color:var(--green); }
+.bsearch svg { width:20px; height:20px; fill:none; stroke:var(--mut); stroke-width:2.2; stroke-linecap:round; flex:none; }
+.bsearch input { flex:1; border:0; outline:0; background:none; font:600 16px 'Nunito',sans-serif; color:var(--ink); padding:15px 0; min-width:0; }
+.bcats { background:#fff; border-top:1.5px solid var(--line); border-bottom:1.5px solid var(--line); }
+.bcats .wrap { display:flex; gap:8px; overflow-x:auto; padding-top:12px; padding-bottom:12px; scrollbar-width:none; }
+.bcats .wrap::-webkit-scrollbar { display:none; }
+.bcats a { flex:none; display:inline-flex; align-items:center; gap:7px; padding:8px 15px; border-radius:99px; background:#fff; border:1.5px solid var(--line); color:var(--gdd); font:800 14px 'Montserrat',sans-serif; text-decoration:none; white-space:nowrap; }
+.bcats a small { font:800 12px 'Montserrat',sans-serif; color:var(--mut); background:var(--peach2); border-radius:99px; padding:2px 7px; }
+.bcats a:hover { border-color:var(--green); }
+.bcats a[aria-current] { background:var(--gd); border-color:var(--gd); color:#fff; }
+.bcats a[aria-current] small { background:rgba(255,255,255,.18); color:#fff; }
+.bbody { padding-bottom:70px; }
+.bbody:not(.searching) .card.isfeat { display:none; }
+.bbody.searching .feat { display:none; }
+.bbody .grid { margin-top:30px; }
+.card[hidden] { display:none !important; }
+.bnone { text-align:center; color:var(--mut); font-size:17px; margin:40px 0; }
+@media (max-width:860px) {
+  .bhero-in { grid-template-columns:1fr; }
+  .bhero-art { display:none; }
+}
+.sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+@media (min-width:861px) { .bcats .wrap { flex-wrap:wrap; justify-content:center; overflow:visible; } }

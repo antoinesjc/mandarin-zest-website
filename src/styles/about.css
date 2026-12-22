@@ -89,3 +89,13 @@
 .partner b { display:block; font:900 26px 'Montserrat',sans-serif; color:var(--gdd); margin-bottom:4px; }
 .partner span { font-size:17px; }
 @media (max-width:760px) { .partner { grid-template-columns:1fr; text-align:center; justify-items:center; padding:26px 22px; } .partner .btn { width:100%; font-size:15px; } }
+
+.news { margin:56px auto 0; max-width:1100px; }
+.news h3 { text-align:center; margin:0 0 20px; font:900 26px 'Montserrat',sans-serif; color:var(--gdd); }
+.newsgrid { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:14px; }
+.newsc { display:flex; flex-direction:column; background:#fff; border:1.5px solid var(--line); border-radius:18px; overflow:hidden; text-decoration:none; color:inherit; transition:transform .15s; }
+.newsc:hover { transform:translateY(-3px); }
+.newsc img { width:100%; aspect-ratio:16/10; object-fit:cover; }
+.newsc span { display:flex; flex-direction:column; gap:4px; padding:12px 14px 14px; }
+.newsc small { color:var(--mut); font-size:13px; }
+.newsc b { font:800 15px 'Montserrat',sans-serif; color:var(--gdd); line-height:1.3; }

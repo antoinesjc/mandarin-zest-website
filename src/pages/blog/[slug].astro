@@ -25,7 +25,7 @@ if (faq) jsonld.push({ "@context": "https://schema.org", "@type": "FAQPage", mai
 ---
 <Base title={p.seo_title || `${p.title} | Mandarin Zest`} description={excerpt(p, 158)} path={`/blog/${p.slug}`} image={p.cover_url || undefined} type="article" jsonld={jsonld} nav="blog">
   <header class="post-hero"><div class="wrap">
-    <div class="crumbs"><a href="/blog">Blog</a> › <a href={`/blog/category/${p.category}`}>{catName(p.category)}</a></div>
+    <div class="crumbs"><a href="/blog">Blog</a> › <a href={p.category === "news" ? "/about-us#news" : `/blog/category/${p.category}`}>{catName(p.category)}</a></div>
     <h1>{p.title}</h1>
     {p.subtitle && <p class="sub">{p.subtitle}</p>}
     <div class="meta">{p.author && <>By {p.author} · </>}{fmtDate(p.published_at)} · {readMins(p)} min read</div>

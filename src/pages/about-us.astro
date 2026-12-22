@@ -3,6 +3,8 @@
 // The story and founders text come from the widgets repo's our-story.html and founders.html.
 import Base from "../layouts/Base.astro";
 import { L } from "../lib/links";
+import { newsPosts } from "../lib/blog";
+import { fmtDate } from "../lib/data";
 import "../styles/app.css";
 import "../styles/club.css";
 import "../styles/about.css";
@@ -147,6 +149,19 @@ const logos = [["thinkchinese", "ThinkChinese"], ["asiaglot", "Asiaglot"], ["pol
     <div class="wrap">
       <p class="eyebrow center">Featured in and invited by</p>
       <div class="plogos">{logos.map(([f, a]) => <img src={`/img/logos/${f}.png`} alt={a} height="44" loading="lazy" />)}</div>
+      {newsPosts.length > 0 && (
+        <div class="news" id="news">
+          <h3>Where you've met us</h3>
+          <div class="newsgrid">
+            {newsPosts.map((p) => (
+              <a class="newsc" href={`/blog/${p.slug}`}>
+                {p.cover_url && <img src={p.cover_url} alt="" loading="lazy" width="400" height="250" />}
+                <span><small>{fmtDate(p.published_at)}</small><b>{p.title.replace(/^\s*Mandarin\s+Zest\s+at\s+(the\s+)?/i, "")}</b></span>
+              </a>
+            ))}
+          </div>
+        </div>
+      )}
       <div class="partner">
         <img src="/img/about/mz-handshake.webp" alt="" width="440" height="380" loading="lazy" />
         <div><b>Let's work together</b><span>Press, schools, universities and partners: we'd love to hear from you.</span></div>

@@ -1,9 +1,9 @@
 ---
 import { type Post, catName, excerpt, fmtDate, readMins } from "../lib/data";
-interface Props { p: Post }
-const { p } = Astro.props;
+interface Props { p: Post; cls?: string }
+const { p, cls = "" } = Astro.props;
 ---
-<a class="card" href={`/blog/${p.slug}`}>
+<a class={`card ${cls}`.trim()} href={`/blog/${p.slug}`} data-q={`${p.title} ${p.subtitle || ""} ${(p.tags || []).join(" ")}`}>
   {p.cover_url ? <img src={p.cover_url} alt="" loading="lazy" decoding="async" width="640" height="400" /> : <img src="/img/logo-wordmark.png" alt="" style="object-fit:contain;padding:30px" />}
   <span class="in">
     <span class="kick">{catName(p.category)}</span>

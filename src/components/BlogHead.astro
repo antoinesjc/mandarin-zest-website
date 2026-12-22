@@ -1,0 +1,44 @@
+---
+// Header shared by the blog and its category pages: title, search, mascot, then the category chips.
+import { blogCats, blogPosts, count, MASCOT } from "../lib/blog";
+interface Props { title: string; lead: string; current?: string; eyebrow?: string }
+const { title, lead, current = "all", eyebrow = "The Mandarin Zest blog" } = Astro.props;
+---
+<section class="ahero bhero">
+  <div class="clouds" aria-hidden="true">
+    <img class="cl c1" src="/img/home/cloud1.webp" alt="" /><img class="cl c2" src="/img/home/cloud3.webp" alt="" />
+  </div>
+  <div class="wrap bhero-in">
+    <div>
+      <p class="eyebrow">{eyebrow}</p>
+      <h1 set:html={title} />
+      <p class="lead">{lead}</p>
+      <label class="bsearch"><span class="sr-only">Search the blog</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>
+        <input type="search" id="bsearch" placeholder={current === "all" ? `Search ${blogPosts.length} articles` : "Search this category"} autocomplete="off" />
+      </label>
+    </div>
+    <div class="bhero-art" aria-hidden="true">
+      <div class="blob"></div>
+      <img src={MASCOT[current] || MASCOT.all} alt="" width="320" height="380" />
+    </div>
+  </div>
+</section>
+<nav class="bcats" aria-label="Blog categories"><div class="wrap">
+  <a href="/blog" aria-current={current === "all" ? "page" : undefined}>All <small>{blogPosts.length}</small></a>
+  {blogCats.map((c) => <a href={`/blog/category/${c.slug}`} aria-current={current === c.slug ? "page" : undefined}>{c.name} <small>{count(c.slug)}</small></a>)}
+</div></nav>
+<script>
+  const box = document.getElementById("bsearch") as HTMLInputElement | null;
+  const norm = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "");
+  box?.addEventListener("input", () => {
+    const q = norm(box.value.trim());
+    let shown = 0;
+    document.querySelectorAll<HTMLElement>("[data-q]").forEach((el) => {
+      const hit = !q || norm(el.dataset.q || "").includes(q);
+      el.hidden = !hit; if (hit && el.classList.contains("card")) shown++;
+    });
+    const none = document.getElementById("bnone"); if (none) none.hidden = shown > 0 || !q;
+    document.querySelector(".bbody")?.classList.toggle("searching", !!q);
+  });
+</script>
