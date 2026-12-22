@@ -3,6 +3,7 @@ import Base from "../../layouts/Base.astro";
 import Blocks from "../../components/Blocks.astro";
 import PostCard from "../../components/PostCard.astro";
 import { authorOf } from "../../lib/authors";
+import { postMascot } from "../../lib/post-mascot";
 import { posts, catName, excerpt, fmtDate, readMins, anchor } from "../../lib/data";
 export function getStaticPaths() { return posts.map((p) => ({ params: { slug: p.slug }, props: { p } })); }
 const { p } = Astro.props;
@@ -26,13 +27,21 @@ const jsonld: object[] = [
 if (faq) jsonld.push({ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: faq.items.map((i: any) => ({ "@type": "Question", name: i.q, acceptedAnswer: { "@type": "Answer", text: strip(i.a) } })) });
 ---
 <Base title={p.seo_title || `${p.title} | Mandarin Zest`} description={excerpt(p, 158)} path={`/blog/${p.slug}`} image={p.cover_url || undefined} type="article" jsonld={jsonld} nav="blog">
-  <header class="post-hero"><div class="wrap">
-    <div class="crumbs"><a href="/blog">Blog</a> › <a href={p.category === "news" ? "/about-us#news" : p.category === "podcast" ? "/podcast" : `/blog/category/${p.category}`}>{catName(p.category)}</a></div>
-    <h1>{p.title}</h1>
-    {p.subtitle && <p class="sub">{p.subtitle}</p>}
-    <div class="meta">{p.author && <>By {au ? <a href={`/blog/author/${au.slug}`}>{p.author}</a> : p.author} · </>}{fmtDate(p.published_at)} · {readMins(p)} min read</div>
-  </div></header>
-  {p.cover_url && <div class="cover"><img src={p.cover_url} alt={p.cover_alt || ""} width="1180" height="520" /></div>}
+  <header class="post-hero">
+    <div class="clouds" aria-hidden="true"><img class="cl c1" src="/img/home/cloud1.webp" alt="" /><img class="cl c2" src="/img/home/cloud3.webp" alt="" /></div>
+    <div class="wrap phin">
+      <div class="phtxt">
+        <div class="crumbs"><a href="/blog">Blog</a> › <a href={p.category === "news" ? "/about-us#news" : p.category === "podcast" ? "/podcast" : `/blog/category/${p.category}`}>{catName(p.category)}</a></div>
+        <h1>{p.title}</h1>
+        {p.subtitle && <p class="sub">{p.subtitle}</p>}
+        <div class="meta">
+          {au && <img class="mav" src={au.img} alt="" width="40" height="40" />}
+          <span>{p.author && <>By {au ? <a href={`/blog/author/${au.slug}`}>{p.author}</a> : p.author}<br /></>}{fmtDate(p.published_at)} · {readMins(p)} min read</span>
+        </div>
+      </div>
+      <div class="phart" aria-hidden="true"><div class="phblob"></div><img src={postMascot(p.slug, p.category)} alt="" width="360" height="400" /></div>
+    </div>
+  </header>
   <div class="wrap">
     <div class="post-layout">
       <article>
