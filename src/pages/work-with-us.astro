@@ -1,0 +1,37 @@
+---
+import LegalPage from "../components/LegalPage.astro";
+const jobs = [
+  { title: "Freelance native Chinese teacher", meta: "Remote · freelance, project-based · paid by the hour",
+    about: "Teach with us on a flexible, freelance basis whenever teaching or content needs come up: our bootcamps, Club sessions and new learning materials. The number of hours varies through the year, so we're looking for someone flexible and available as needed.",
+    do: ["Teach learners from different backgrounds and levels, online", "Lead classes in our Chinese learning bootcamps", "Host or co-host speaking sessions in the Mandarin Zest Club", "Help learners practise practical, conversational Chinese", "Record audio and help create learning materials", "Work with the team on new projects and teaching formats"],
+    you: ["Native Chinese speaker", "Experience teaching Chinese as a foreign language", "Comfortable teaching international adult learners online", "Clear communicator, reliable and able to work independently", "Flexible and available to take on projects when they come up", "Experience with content creation is a plus"],
+    gain: ["Teaching within a growing international community of Chinese learners", "Learners from all over the world", "Different formats, from live bootcamps to educational content", "An hourly rate based on your experience and qualifications (no guaranteed minimum of hours)"] },
+  { title: "SEO & content writing intern", meta: "Remote · part-time · 3 months, renewable · unpaid",
+    about: "Write and improve articles for the Mandarin Zest blog, working directly with the founders. A flexible, low-workload internship for students or aspiring writers who want hands-on SEO and content experience.",
+    do: ["Write SEO-friendly guides and explainers about learning Chinese (about 2 to 3 articles a month)", "Do keyword research and find content opportunities", "Improve existing articles: structure, internal links, search intent"],
+    you: ["Strong writing in English (native or near-native)", "Basic understanding of SEO", "Interest in Chinese language or culture", "A student or recent graduate building a portfolio is ideal"],
+    gain: ["Published, credited articles for your portfolio", "Real experience in SEO and content strategy", "Direct work with the founders of a growing brand"] },
+  { title: "Social media intern", meta: "Remote · part-time · 3 months, renewable · unpaid",
+    about: "Help grow Mandarin Zest on Instagram and LinkedIn and look after our community, working directly with the founders.",
+    do: ["Create and schedule posts for Instagram and LinkedIn (about 2 to 4 a week)", "Edit simple short videos", "Come up with ideas tailored to Chinese learners", "Look at what performs and suggest improvements"],
+    you: ["Familiar with Instagram and LinkedIn formats and trends", "Basic video editing skills", "Creative, proactive and independent", "Interest in Chinese language or culture"],
+    gain: ["Published, credited content for your portfolio", "Experience in social media and community building", "Insight into early-stage marketing and audience growth"] },
+];
+---
+<LegalPage title="Work with us" path="/work-with-us" eyebrow="Join the team" mascot="/img/about/mz-handshake.webp"
+  lead="Mandarin Zest is a small team of learners and native teachers helping more than 100,000 people learn Chinese. If you'd like to teach, write or create with us, we'd love to hear from you."
+  description="Open positions at Mandarin Zest: freelance native Chinese teacher, SEO and content writing intern, social media intern. Remote and flexible.">
+  <h2 style="margin-top:0">Open positions</h2>
+  {jobs.map((j, i) => (
+    <details class="job" open={i === 0}>
+      <summary><span>{j.title}<small>{j.meta}</small></span></summary>
+      <p>{j.about}</p>
+      <h3>What you'll do</h3><ul>{j.do.map((x) => <li>{x}</li>)}</ul>
+      <h3>Who we're looking for</h3><ul>{j.you.map((x) => <li>{x}</li>)}</ul>
+      <h3>What you'll get</h3><ul>{j.gain.map((x) => <li>{x}</li>)}</ul>
+    </details>
+  ))}
+  <h2>How to apply</h2>
+  <p>Send us a short introduction and your CV at <a href="mailto:contact@mandarinzest.com?subject=Application">contact@mandarinzest.com</a>, or use the <a href="/contact?topic=work">contact form</a>. Tell us which role you're interested in.</p>
+  <p>Want to host Club sessions as an advanced learner? Write to us too.</p>
+</LegalPage>

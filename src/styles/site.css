@@ -223,3 +223,5 @@ a:focus-visible, button:focus-visible, input:focus-visible, summary:focus-visibl
 .feat .part.big { border-radius:22px; }
 .readnext .part.rn { width:130px; flex:none; border-radius:12px; }
 .readnext .part.rn img { width:auto; height:86%; aspect-ratio:auto; border-radius:0; }
+.foot .small.legal a { color:#cfe3c9; text-decoration:none; } .foot .small.legal a:hover { color:#fff; text-decoration:underline; }
+.foot .small.legal a { display:inline; margin:0; padding:0; }

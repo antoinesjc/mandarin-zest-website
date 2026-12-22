@@ -1,0 +1,57 @@
+---
+// Contact form: sends to the site-contact edge function, which saves the message and emails contact@mandarinzest.com.
+import LegalPage from "../components/LegalPage.astro";
+---
+<LegalPage title="Contact us" path="/contact" eyebrow="We read every message" mascot="/img/about/mz-wave.webp"
+  lead="Questions about the app, the Club or a bootcamp, a partnership idea, or just want to say 你好? Write to us and we'll get back to you within 1 to 2 business days."
+  description="Contact Mandarin Zest about the app, the Club, bootcamps, press or partnerships. We reply within 1 to 2 business days.">
+  <div class="ctiles">
+    <div><b>Email</b><a href="mailto:contact@mandarinzest.com">contact@mandarinzest.com</a></div>
+    <div><b>Your plan</b>Change or cancel it any time in the app: Me → Plan.</div>
+    <div><b>Partnerships</b>Schools, press and creators: pick "Press, schools and partnerships" below.</div>
+  </div>
+  <form class="cform" id="cform" novalidate>
+    <div class="two">
+      <label>Your name<input name="name" autocomplete="name" maxlength="120" /></label>
+      <label>Your email *<input name="email" type="email" autocomplete="email" required maxlength="200" /></label>
+    </div>
+    <label>What is it about?
+      <select name="topic">
+        <option value="general">General question</option>
+        <option value="app">The app, my plan or billing</option>
+        <option value="club">The Club and live sessions</option>
+        <option value="bootcamps">Bootcamps</option>
+        <option value="partners">Press, schools and partnerships</option>
+        <option value="work">Working with Mandarin Zest</option>
+        <option value="data">My data and privacy</option>
+      </select>
+    </label>
+    <label>Your message *<textarea name="body" rows="7" required maxlength="5000"></textarea></label>
+    <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
+    <p style="margin:0;font-size:14px;color:var(--mut)">We use your details only to answer you. See our <a href="/privacy">privacy policy</a>.</p>
+    <p><button class="lgbtn" type="submit">Send message</button></p>
+    <p class="msg" aria-live="polite"></p>
+  </form>
+  <script>
+    const f = document.getElementById("cform") as HTMLFormElement;
+    const msg = f.querySelector(".msg") as HTMLElement;
+    const MZ = (window as any).MZ;
+    const params = new URLSearchParams(location.search);
+    const t = params.get("topic"); if (t) (f.elements.namedItem("topic") as HTMLSelectElement).value = t;
+    f.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const d = Object.fromEntries(new FormData(f)) as Record<string, string>;
+      msg.className = "msg";
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email || "")) { msg.className = "msg err"; msg.textContent = "Please enter a valid email address."; return; }
+      if ((d.body || "").trim().length < 2) { msg.className = "msg err"; msg.textContent = "Please write a message."; return; }
+      const btn = f.querySelector("button") as HTMLButtonElement; btn.disabled = true; btn.textContent = "Sending…";
+      try {
+        const r = await fetch(`${MZ.sbUrl}/functions/v1/site-contact`, { method: "POST", headers: { "Content-Type": "application/json", apikey: MZ.sbKey }, body: JSON.stringify({ ...d, page: document.referrer || location.href }) });
+        const j = await r.json().catch(() => ({}));
+        if (j.ok) { f.reset(); msg.className = "msg ok"; msg.textContent = "Thank you! Your message is on its way. We'll reply within 1 to 2 business days."; }
+        else { msg.className = "msg err"; msg.textContent = j.reason === "wait" ? "You've sent a few messages already. Please try again in an hour, or email us directly." : "Something went wrong. Please email us at contact@mandarinzest.com."; }
+      } catch { msg.className = "msg err"; msg.textContent = "Something went wrong. Please email us at contact@mandarinzest.com."; }
+      btn.disabled = false; btn.textContent = "Send message";
+    });
+  </script>
+</LegalPage>

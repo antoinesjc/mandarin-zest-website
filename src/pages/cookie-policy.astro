@@ -1,0 +1,53 @@
+---
+import LegalPage from "../components/LegalPage.astro";
+---
+<LegalPage title="Cookie policy" path="/cookie-policy" updated="22 December 2026"
+  description="Which cookies and similar technologies mandarinzest.com uses, and how to change your choice about Google Analytics.">
+  <p>Cookies are small files a website saves in your browser. Similar technologies, such as your browser's local storage, work the same way. This page lists everything mandarinzest.com saves on your device and why.</p>
+  <div class="box"><b>In short:</b> the website works without any tracking. We use no advertising cookies. Google Analytics only runs if you click "I agree" in the banner, and you can change your mind below at any time.</div>
+
+  <h2>1. Essential (always on)</h2>
+  <p>These are stored in your browser's local storage, are never used to track you, and are not shared with anyone:</p>
+  <table>
+    <tr><th>Name</th><th>What it does</th><th>How long</th></tr>
+    <tr><td>mz-consent</td><td>Remembers whether you accepted Google Analytics, so we don't ask again on every page</td><td>Until you clear it</td></tr>
+    <tr><td>mz-tz</td><td>Remembers the time zone you picked to see bootcamp and session times</td><td>Until you clear it</td></tr>
+  </table>
+  <p>Our free tools may also save your progress or settings in your browser (for example the HSK level test), so you can pick up where you left off. That data stays on your device.</p>
+
+  <h2>2. Analytics (only with your consent)</h2>
+  <p>If you agree, we use Google Analytics to understand which pages and tools help learners most, for example how many people read an article. Google Analytics then sets these cookies:</p>
+  <table>
+    <tr><th>Name</th><th>What it does</th><th>How long</th></tr>
+    <tr><td>_ga</td><td>Tells visits apart, without telling us who you are</td><td>2 years</td></tr>
+    <tr><td>_ga_*</td><td>Keeps track of your current visit</td><td>2 years</td></tr>
+  </table>
+  <p>We use Google's consent mode: until you agree, these cookies are not set. We have turned off advertising features, and we never use analytics data to identify you. Learn more in <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener">how Google uses data from sites that use its services</a>.</p>
+
+  <h2>3. Embedded content</h2>
+  <p>Some pages show content from other services, such as YouTube videos or our session calendar. When you play or use them, these services may set their own cookies under their own policies.</p>
+
+  <h2>4. The app</h2>
+  <p>The Mandarin Zest app (app.mandarinzest.com) saves your sign-in and settings on your device so you stay signed in. These are essential for the app to work. See our <a href="/privacy">privacy policy</a> for how we handle your account data.</p>
+
+  <h2>5. Change your choice</h2>
+  <p id="cchoice">Your current choice: <b data-choice>not set yet</b></p>
+  <p><button class="lgbtn" type="button" data-reset>Change my cookie choice</button></p>
+  <p>You can also delete or block cookies and local storage in your browser settings at any time. The website keeps working without them.</p>
+
+  <h2>6. Contact</h2>
+  <p>Questions about cookies: <a href="mailto:contact@mandarinzest.com">contact@mandarinzest.com</a>.</p>
+  <script>
+    const el = document.querySelector("[data-choice]");
+    let c: string | null = null; try { c = localStorage.getItem("mz-consent"); } catch {}
+    if (el) el.textContent = c === "yes" ? "analytics accepted" : c === "no" ? "essentials only" : "not set yet";
+    document.querySelector("[data-reset]")?.addEventListener("click", () => {
+      try { localStorage.removeItem("mz-consent"); } catch {}
+      document.cookie.split(";").map((x) => x.split("=")[0].trim()).filter((n) => n.startsWith("_ga")).forEach((n) => {
+        document.cookie = `${n}=; Max-Age=0; path=/; domain=.${location.hostname.replace(/^www\./, "")}`;
+        document.cookie = `${n}=; Max-Age=0; path=/`;
+      });
+      location.reload();
+    });
+  </script>
+</LegalPage>

@@ -1,0 +1,21 @@
+---
+// Where Stripe sends people after they pay for a trial session (same address as on Odoo). The widget shows their booking.
+import Base from "../layouts/Base.astro";
+import "../styles/app.css";
+import "../styles/legal.css";
+---
+<Base title="You're in! Your trial session is booked | Mandarin Zest" description="Your Mandarin Zest Club trial session is booked." path="/you-re-in-trial-session" noindex>
+  <section class="lghero">
+    <div class="wrap lgin">
+      <div>
+        <p class="eyebrow">Mandarin Zest Club</p>
+        <h1>You're in! 🎉</h1>
+        <p class="lead">Your trial session is booked. You'll get an email with the Google Meet invitation at the address you used to pay. If it doesn't arrive, check your spam folder or <a href="/contact?topic=club">contact us</a>.</p>
+      </div>
+      <img class="lgm" src="/img/about/mz-celebrate.webp" alt="" width="220" height="260" />
+    </div>
+  </section>
+  <div class="wrap" style="max-width:860px;padding-top:30px">
+    <iframe src="https://antoinesjc.github.io/Mandarin-Zest-Class-Calendar/trial-booked.html" title="Your trial session" style="width:100%;height:760px;border:0" loading="lazy"></iframe>
+  </div>
+</Base>

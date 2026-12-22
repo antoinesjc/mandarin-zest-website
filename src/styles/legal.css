@@ -1,0 +1,44 @@
+/* Small pages: legal texts, contact, work with us (src/components/LegalPage.astro) */
+.lghero { background:radial-gradient(900px 380px at 85% 30%, var(--gl) 0, rgba(228,241,225,0) 70%), var(--cream); border-bottom:1.5px solid var(--line); padding:36px 0 30px; }
+.lgin { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:30px; align-items:center; }
+.lghero h1 { font-size:clamp(30px,4.2vw,46px); margin:0 0 10px; }
+.lghero .lead { margin:0 0 8px; max-width:640px; }
+.lgdate { margin:0; color:var(--mut); font-size:15px; }
+.lgm { height:200px; width:auto; filter:drop-shadow(0 10px 18px rgba(23,63,23,.15)); }
+.lgbody { padding-top:36px; padding-bottom:20px; }
+.lgbody.withnav { display:grid; grid-template-columns:220px minmax(0,760px); gap:48px; justify-content:center; }
+.lgnav { position:sticky; top:96px; align-self:start; display:flex; flex-direction:column; gap:2px; }
+.lgnav a { padding:8px 12px; border-radius:10px; color:var(--gdd); text-decoration:none; font:700 14.5px 'Montserrat',sans-serif; }
+.lgnav a:hover { background:var(--gl); }
+.lgnav a[aria-current] { background:var(--gd); color:#fff; }
+.lgtext { max-width:760px; margin:0 auto; font-size:17px; line-height:1.7; color:#2f3a33; }
+.lgtext h2 { font:800 22px 'Montserrat',sans-serif; color:var(--gdd); margin:34px 0 10px; }
+.lgtext h3 { font:800 18px 'Montserrat',sans-serif; color:var(--gdd); margin:22px 0 8px; }
+.lgtext p { margin:0 0 14px; }
+.lgtext ul { margin:0 0 16px; padding-left:22px; } .lgtext li { margin:4px 0; }
+.lgtext a { color:var(--green); font-weight:700; }
+.lgtext .box { background:var(--peach2); border:1.5px solid #f6d7c4; border-radius:18px; padding:16px 20px; margin:0 0 20px; }
+.lgtext table { width:100%; border-collapse:collapse; margin:0 0 18px; font-size:15.5px; }
+.lgtext th, .lgtext td { text-align:left; padding:10px 12px; border-bottom:1px solid var(--line); vertical-align:top; }
+.lgtext th { font:800 14px 'Montserrat',sans-serif; color:var(--gdd); background:var(--gl); }
+.lgbtn { display:inline-block; background:var(--or); color:#fff !important; font:800 15px 'Montserrat',sans-serif; padding:12px 22px; border-radius:99px; border:0; cursor:pointer; text-decoration:none !important; }
+.lgbtn:hover { background:var(--ord); }
+.job { background:#fff; border:1.5px solid var(--line); border-radius:22px; padding:6px 24px 10px; margin:0 0 18px; }
+.job summary { cursor:pointer; list-style:none; padding:16px 0; font:900 20px 'Montserrat',sans-serif; color:var(--gdd); display:flex; justify-content:space-between; gap:12px; }
+.job summary::-webkit-details-marker { display:none; }
+.job summary small { font:700 13.5px 'Nunito',sans-serif; color:var(--mut); display:block; margin-top:2px; }
+.job summary::after { content:"+"; color:var(--or); font-size:26px; line-height:1; }
+.job[open] summary::after { content:"–"; }
+.cform { display:grid; gap:14px; background:#fff; border:1.5px solid var(--line); border-radius:22px; padding:24px; }
+.cform .two { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+.cform label { display:flex; flex-direction:column; gap:6px; font:800 14px 'Montserrat',sans-serif; color:var(--gdd); }
+.cform input, .cform select, .cform textarea { font:600 16px 'Nunito',sans-serif; color:var(--ink); border:1.5px solid var(--line); border-radius:12px; padding:12px 14px; background:var(--cream); }
+.cform input:focus, .cform select:focus, .cform textarea:focus { outline:none; border-color:var(--green); background:#fff; }
+.cform .hp { position:absolute; left:-9999px; }
+.cform .msg { margin:0; font-weight:700; }
+.cform .msg.ok { color:var(--green); } .cform .msg.err { color:#c0392b; }
+.ctiles { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin:0 0 26px; }
+.ctiles div { background:var(--gl); border-radius:16px; padding:14px 16px; font-size:15px; }
+.ctiles b { display:block; font:800 15px 'Montserrat',sans-serif; color:var(--gdd); margin-bottom:2px; }
+@media (max-width:900px) { .lgbody.withnav { grid-template-columns:1fr; gap:18px; } .lgnav { position:static; flex-direction:row; flex-wrap:wrap; } .lgm { height:120px; } }
+@media (max-width:600px) { .lgin { grid-template-columns:1fr; } .lgm { display:none; } .cform .two, .ctiles { grid-template-columns:1fr; } }

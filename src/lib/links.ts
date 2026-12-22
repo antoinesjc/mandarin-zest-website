@@ -8,9 +8,9 @@ export const L = {
   club: "/club",
   bootcamps: "/bootcamps",
   about: "/about-us",
-  guide: OLD + "/new-to-chinese-start-here",
+  guide: "/app",
   classes: OLD + "/classes",
-  contact: OLD + "/contactus",
+  contact: "/contact",
   dictionary: "https://dictionary.mandarinzest.com/",
   blog: "/blog",
 };

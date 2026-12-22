@@ -1,0 +1,35 @@
+---
+// Shared layout for the small pages: legal texts, contact, work with us. Content goes in the slot as plain HTML.
+import Base from "../layouts/Base.astro";
+import "../styles/app.css";
+import "../styles/legal.css";
+interface Props { title: string; description: string; path: string; eyebrow?: string; updated?: string; lead?: string; mascot?: string }
+const { title, description, path, eyebrow = "Mandarin Zest", updated, lead, mascot } = Astro.props;
+const LEGAL = [
+  ["/privacy", "Privacy policy"], ["/terms", "Terms of use"], ["/terms/app-and-club", "App & Club terms"],
+  ["/terms/bootcamps", "Bootcamp terms"], ["/cookie-policy", "Cookie policy"],
+];
+const isLegal = LEGAL.some(([h]) => h === path);
+---
+<Base title={`${title} | Mandarin Zest`} description={description} path={path}>
+  <section class="lghero">
+    <div class="wrap lgin">
+      <div>
+        <p class="eyebrow">{eyebrow}</p>
+        <h1>{title}</h1>
+        {lead && <p class="lead">{lead}</p>}
+        {updated && <p class="lgdate">Last updated: {updated}</p>}
+      </div>
+      {mascot && <img class="lgm" src={mascot} alt="" width="220" height="260" />}
+    </div>
+  </section>
+  <div class={`wrap lgbody ${isLegal ? "withnav" : ""}`}>
+    {isLegal && (
+      <nav class="lgnav" aria-label="Legal pages">
+        {LEGAL.map(([h, t]) => <a href={h} aria-current={h === path ? "page" : undefined}>{t}</a>)}
+        <a href="/contact">Contact us</a>
+      </nav>
+    )}
+    <article class="lgtext"><slot /></article>
+  </div>
+</Base>
