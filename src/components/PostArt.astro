@@ -1,0 +1,11 @@
+---
+// The picture for an article on cards: its topic mascot on a soft peach or green background (same mascot as the article header).
+import { postMascot } from "../lib/post-mascot";
+interface Props { slug: string; category?: string | null; cls?: string }
+const { slug, category, cls = "" } = Astro.props;
+const tint = [...slug].reduce((a, c) => a + c.charCodeAt(0), 0) % 2 ? "pg" : "pp";
+---
+<span class={`part ${tint} ${cls}`.trim()} aria-hidden="true">
+  <span class="pblob"></span>
+  <img src={postMascot(slug, category)} alt="" loading="lazy" decoding="async" />
+</span>

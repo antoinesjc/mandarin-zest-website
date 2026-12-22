@@ -2,6 +2,7 @@
 import Base from "../../layouts/Base.astro";
 import PostCard from "../../components/PostCard.astro";
 import BlogHead from "../../components/BlogHead.astro";
+import PostArt from "../../components/PostArt.astro";
 import { catName, excerpt, fmtDate, readMins } from "../../lib/data";
 import { blogPosts } from "../../lib/blog";
 import "../../styles/app.css";
@@ -13,7 +14,7 @@ const [first] = blogPosts;
   <div class="wrap bbody">
     {first && (
       <a class="feat" href={`/blog/${first.slug}`}>
-        {first.cover_url && <img src={first.cover_url} alt="" />}
+        <PostArt slug={first.slug} category={first.category} cls="big" />
         <div><span class="kick">Latest · {catName(first.category)}</span><h2>{first.title}</h2><p>{excerpt(first, 200)}</p><p class="meta">{fmtDate(first.published_at)} · {readMins(first)} min read</p></div>
       </a>
     )}

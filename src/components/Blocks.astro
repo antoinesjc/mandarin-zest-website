@@ -1,6 +1,7 @@
 ---
 // Renders an article's blocks. The same block types are edited in /admin.
 import ArticleCta from "./ArticleCta.astro";
+import PostArt from "./PostArt.astro";
 import { type Block, anchor, dictUrl, fixLinks, postBySlug, excerpt, postUrl } from "../lib/data";
 interface Props { blocks: Block[] }
 const { blocks: all } = Astro.props;
@@ -57,7 +58,7 @@ const CTA: Record<string, { title: string; text: string; href: string; btn: stri
         <aside class="cta"><img src="/img/mascot-head.png" alt="" width="64" height="64" /><div><b>{b.title || c.title}</b><p>{b.text || c.text}</p></div>
           <a class="btn" href={b.href || c.href} target="_blank" rel="noopener">{b.btn || c.btn}</a></aside>); }
       case "readnext": { const p = postBySlug.get(b.slug); return p ? (
-        <a class="readnext" href={postUrl(p.slug)}>{p.cover_url && <img src={p.cover_url} alt="" loading="lazy" />}<span><span class="kick">Read next</span><b>{p.title}</b><span style="color:var(--mut);font-size:15px">{excerpt(p, 110)}</span></span></a>) : null; }
+        <a class="readnext" href={postUrl(p.slug)}><PostArt slug={p.slug} category={p.category} cls="rn" /><span><span class="kick">Read next</span><b>{p.title}</b><span style="color:var(--mut);font-size:15px">{excerpt(p, 110)}</span></span></a>) : null; }
       case "html": return <Fragment set:html={b.html} />;
       default: return null;
     }

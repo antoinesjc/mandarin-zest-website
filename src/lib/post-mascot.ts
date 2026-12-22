@@ -1,7 +1,7 @@
 // The mascot in each article's header: one per category, with a better match for articles on a specific topic.
 // Images are in public/img/blog/ (cut out of the illustration sheets in the Drive folder).
 const BY_CAT: Record<string, string> = {
-  "how-to-learn-chinese": "desk", hsk: "exam", characters: "practice", pronunciation: "talk",
+  "how-to-learn-chinese": "notes", hsk: "exam", characters: "writing", pronunciation: "talk",
   "words-and-phrases": "flashcards", culture: "greeting", "food-travel-life": "eating", podcast: "headset", news: "handshake",
 };
 // first matching rule wins: [slug pattern, image]
