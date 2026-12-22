@@ -1,7 +1,7 @@
 // The mascot in each article's header: one per category, with a better match for articles on a specific topic.
 // Images are in public/img/blog/ (cut out of the illustration sheets in the Drive folder).
 const BY_CAT: Record<string, string> = {
-  "how-to-learn-chinese": "notes", hsk: "hskcert", characters: "writing", pronunciation: "talk",
+  "how-to-learn-chinese": "notes", hsk: "hskcert", characters: "strokeorder", pronunciation: "talk",
   "words-and-phrases": "flashcards", culture: "greeting", "food-travel-life": "eating", podcast: "headset", news: "handshake",
 };
 // first matching rule wins: [slug pattern, image]
@@ -14,7 +14,7 @@ const BY_TOPIC: [RegExp, string][] = [
   [/sports/, "running"], [/seaside/, "photos"], [/countries-in-chinese/, "countries"], [/buddhist/, "meditating"],
   // characters & HSK
   [/hardest-chinese-characters/, "hardest"], [/simplified-vs-traditional|taiwan-vs-hong-kong/, "simptrad"], [/how-to-type/, "typing"],
-  [/214-chinese-radicals|characters-the-structured/, "radicals"], [/stroke-order/, "strokeorder"], [/100-most-common-chinese-characters/, "100chars"],
+  [/214-chinese-radicals|characters-the-structured/, "radicals"], [/stroke-order/, "strokeorder"], [/^huang-/, "hardest"], [/without-memorising/, "100chars"], [/100-most-common-chinese-characters/, "100chars"],
   [/character-of-the-year/, "charyear"], [/new-hsk-\d/, "hskstairs"], [/what-is-the-hsk/, "hskcert"], [/new-hsk-levels/, "exam"], [/hsk-2-study-plan|in-3-months/, "3months"],
   // learning
   [/fluent-in-chinese-online/, "online"], [/self-study-enough/, "selfstudy"], [/with-other-learners/, "studygroup"], [/netflix/, "tv"],
