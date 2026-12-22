@@ -32,7 +32,7 @@ const TOOLS = {
 
 // the new illustrations (public/img/...) in place of the old mascots, and per-tool touch-ups
 const MASCOTS = {
-  "quick-hsk-level-test": [["mascot-reading.png", "/img/tools/mz-ready.webp"]],
+  "quick-hsk-level-test": [["mascot-reading.png", "/img/tools/mz-ready.webp"], ["</body>", "<script src=\"card.js\"></script>\n</body>"]],  // card.js: share card in the new branding
   "chinese-learning-calculator": [["mascot-laptop.png", "/img/club/mz-login.webp"]],
   "learn-pinyin": [["mascot-head.png", "/img/tools/mz-talk.webp"]],
   "learn-bopomofo-zhuyin": [["mascot-head.png", "/img/club/mz-speak.webp"]],
@@ -196,5 +196,8 @@ for (const [slug, [dir, entry, whole]] of Object.entries(TOOLS)) {
     else if (f.endsWith(".css")) { let c = fs.readFileSync(f, "utf8"); for (const [a, b] of Object.entries(COLORS)) c = c.replace(new RegExp(a, "gi"), b); fs.writeFileSync(f, c.replace(/'Outfit'/g, "'Nunito'")); }
     else if (/mascot[^/]*\.png$/.test(f)) { if ((MASCOTS[slug] || []).some(([a]) => f.endsWith(a))) fs.rmSync(f); else outline(f); }
   }
+  // files kept with this script (e.g. the HSK test's share card), copied in after each import
+  const extra = path.join(path.dirname(new URL(import.meta.url).pathname), "tool-extras", slug);
+  if (fs.existsSync(extra)) fs.cpSync(extra, dest, { recursive: true });
   console.log("tool", slug);
 }
