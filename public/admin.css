@@ -177,7 +177,7 @@ input:focus, select:focus, textarea:focus, [contenteditable]:focus { outline:non
 .fk { font-weight:700; } .fb { background:#f5efea; border-radius:8px; height:22px; overflow:hidden; }
 .fb span { display:block; height:100%; background:var(--or); border-radius:8px; }
 .fv { font-weight:900; font-family:'Montserrat',sans-serif; } .fv small { display:block; font:600 11.5px 'Nunito',sans-serif; color:var(--mut); }
-.cl { list-style:none; margin:0; padding:0; display:grid; gap:8px; font-size:13.5px; } .cl span { color:var(--mut); }
+.cxl { list-style:none; margin:0; padding:0; display:grid; gap:8px; font-size:13.5px; } .cxl span { color:var(--mut); }
 .msgs { display:grid; gap:10px; }
 .mi { background:#fff; border:1px solid var(--line); border-radius:16px; padding:14px 16px; }
 .mi header { display:flex; flex-wrap:wrap; gap:8px; align-items:center; font-size:14px; } .mi header span { color:var(--mut); }
@@ -185,3 +185,6 @@ input:focus, select:focus, textarea:focus, [contenteditable]:focus { outline:non
 .mi footer { display:flex; gap:10px; align-items:center; } .warn { color:#a0332a; font-size:13px; font-weight:700; }
 .mi .pill { background:var(--gl); color:var(--gd); }
 @media (max-width:700px) { .fr { grid-template-columns:1fr; gap:4px; } .grid { grid-template-columns:1fr; } }
+.subtabs { display:flex; gap:4px; background:#efe6df; border-radius:14px; padding:4px; width:max-content; margin:0 0 14px; }
+.subtabs button { border:0; background:none; font:800 14.5px 'Montserrat',sans-serif; color:var(--mut); padding:9px 18px; border-radius:10px; cursor:pointer; }
+.subtabs button[aria-selected="true"] { background:#fff; color:var(--gdd); box-shadow:0 1px 3px rgba(23,63,23,.12); }

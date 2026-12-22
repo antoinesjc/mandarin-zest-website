@@ -64,7 +64,7 @@ function route() {
   if (h.startsWith("bootcamp-")) return bootcampEditor(ctx, h.slice(9));
   if (h.startsWith("edit-")) return editor(h.slice(5));
   if (h === "images") return images();
-  if (h === "stats") return statsView(ctx);
+  if (h === "stats" || h === "stats-app") return statsView(ctx, h === "stats-app" ? "app" : "web");
   if (h === "messages") return messagesView(ctx);
   if (h !== "list") { location.hash = "stats"; return; }
   return list();

@@ -66,8 +66,8 @@ function card(title: string, src: string, body: string, wide = false, note = "")
   return `<section class="sc${wide ? " wide" : ""}"><header><h2>${title}</h2>${src ? `<span class="src">${src}</span>` : ""}</header>${body}${note ? `<p class="note">${note}</p>` : ""}</section>`;
 }
 // line chart (SVG): series = [{ name, color, dash?, values }]
-function lineChart(labels: string[], series: { name: string; color: string; dash?: string; values: number[] }[]) {
-  const W = 620, H = 250, L = 38, B = 26, T = 10;
+function lineChart(labels: string[], series: { name: string; color: string; dash?: string; values: number[] }[], W = 620) {
+  const H = 250, L = 38, B = 26, T = 10;
   const max = Math.max(1, ...series.flatMap((s) => s.values));
   const nice = Math.pow(10, Math.floor(Math.log10(max))) * (max / Math.pow(10, Math.floor(Math.log10(max))) > 5 ? 2 : 1);
   const top = Math.ceil(max / nice) * nice || 1;
@@ -84,9 +84,10 @@ function lineChart(labels: string[], series: { name: string; color: string; dash
 const fmtDay = (d: string) => new Date(d + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 
 /* ---------- the stats view ---------- */
-let state = { key: "30", from: "", to: "" };
-export async function statsView(ctx: Ctx) {
+let state: { key: string; from: string; to: string; tab: "web" | "app" } = { key: "30", from: "", to: "", tab: "web" };
+export async function statsView(ctx: Ctx, tab?: "web" | "app") {
   const { sb, view, esc } = ctx;
+  if (tab) state.tab = tab;
   const [from, to] = range(state.key, state.from, state.to);
   view.innerHTML = `
     <div class="bar"><h1>Stats</h1><span class="grow"></span>
@@ -98,7 +99,7 @@ export async function statsView(ctx: Ctx) {
   const per = view.querySelector<HTMLSelectElement>("#per")!;
   per.onchange = () => { state.key = per.value; if (per.value !== "custom") statsView(ctx); else (view.querySelector("#cust") as HTMLElement).hidden = false; };
   const cf = view.querySelector<HTMLInputElement>("#cf")!, ct = view.querySelector<HTMLInputElement>("#ct")!;
-  const custom = () => { if (cf.value && ct.value && cf.value <= ct.value) { state = { key: "custom", from: cf.value, to: ct.value }; statsView(ctx); } };
+  const custom = () => { if (cf.value && ct.value && cf.value <= ct.value) { state = { ...state, key: "custom", from: cf.value, to: ct.value }; statsView(ctx); } };
   cf.onchange = custom; ct.onchange = custom;
   view.querySelector<HTMLButtonElement>("#rf")!.onclick = () => statsView(ctx);
 
@@ -119,16 +120,19 @@ export async function statsView(ctx: Ctx) {
   const paying = members.reduce((a, p) => a + p.n, 0);
   const club = members.filter((p) => p.tier === "club").reduce((a, p) => a + p.n, 0);
   const canceling = members.reduce((a, p) => a + (p.canceling || 0), 0);
-  const kpis = [
+  const webKpis = [
     g ? tile("Visitors", n(g.totals.users), `${delta(g.totals.users, g.prev.users)} · ${n(g.totals.newUsers)} new`, "GA") : "",
     tile("Visitors", n(s.visitors), `${delta(s.visitors, s.prev_visitors)} · ${n(s.views)} page views`, "Counter"),
     g ? tile("Sessions", n(g.totals.sessions), `${delta(g.totals.sessions, g.prev.sessions)} · ${pct(g.totals.engagement)} engaged`, "GA") : "",
     tile("Leads", n(s.leads), `${delta(s.leads, s.prev_leads)}${g ? ` · GA: ${n(gLeads)}` : ""}`, "Counter"),
     tile("Clicks to the app", n(s.app_clicks), delta(s.app_clicks, s.prev_app_clicks), "Counter"),
+  ].join("");
+  const appKpis = [
     tile("Free trials", n(tr.n), delta(tr.n, tr.prev), "App"),
     tile("Trial → paying", tr.n ? pct(tr.paid / tr.n) : "–", `${n(tr.paid)} of ${n(tr.n)} trials now pay`, "App"),
     tile("Paying members", n(paying), `${club} Club · ${paying - club} Self-Study${canceling ? ` · ${canceling} cancelling` : ""}`, "Stripe"),
-    tile("Monthly revenue", money(mb.mrr_cents), `yearly plans ÷ 12 · ${mb.cancellations} cancelled this period`, "Stripe"),
+    tile("Monthly revenue", money(mb.mrr_cents), "yearly plans ÷ 12, cancelling members left out", "Stripe"),
+    tile("Cancellations", n(mb.cancellations), "in this period", "Stripe"),
   ].join("");
 
   // ---- daily chart
@@ -140,10 +144,8 @@ export async function statsView(ctx: Ctx) {
     ...(g ? [{ name: "Visitors (GA)", color: "#2b8a3e", values: daily.map((d) => gaDaily[d.day] || 0) }] : []),
     { name: "Visitors (counter)", color: "#257de0", dash: "8 5", values: daily.map((d) => d.visitors) },
   ];
-  const series2 = [
-    { name: "Leads (forms)", color: "#ec7a36", values: daily.map((d) => d.leads) },
-    { name: "Free trials", color: "#8a5cc2", dash: "8 5", values: daily.map((d) => d.trials) },
-  ];
+  const series2 = [{ name: "Leads (forms)", color: "#ec7a36", values: daily.map((d) => d.leads) }, { name: "Clicks to the app", color: "#8a5cc2", dash: "8 5", values: daily.map((d) => d.app_clicks || 0) }];
+  const series3 = [{ name: "Free trials", color: "#8a5cc2", values: daily.map((d) => d.trials) }];
 
   // ---- funnel
   const top = g ? g.totals.users : s.visitors;
@@ -198,7 +200,7 @@ export async function statsView(ctx: Ctx) {
   // ---- app / business blocks
   const plans = members.map((p) => ({ k: `${p.tier === "club" ? "Club" : p.tier === "self" ? "Self-Study" : p.tier} ${p.plan}`, v: p.n, sub: `${money(p.cents)}${p.plan === "yearly" ? "/year" : "/month"}${p.canceling ? ` · ${p.canceling} cancelling` : ""}` }));
   const cancels = (mb.cancel_list as any[]).length
-    ? `<ul class="cl">${(mb.cancel_list as any[]).map((c) => `<li><b>${esc(c.tier === "club" ? "Club" : "Self-Study")} ${esc(c.plan || "")}</b> · ${fmtDay(String(c.canceled_at).slice(0, 10))}${c.reason ? `<br><span>“${esc(c.reason)}”</span>` : ""}</li>`).join("")}</ul>`
+    ? `<ul class="cxl">${(mb.cancel_list as any[]).map((c) => `<li><b>${esc(c.tier === "club" ? "Club" : "Self-Study")} ${esc(c.plan || "")}</b> · ${fmtDay(String(c.canceled_at).slice(0, 10))}${c.reason ? `<br><span>“${esc(c.reason)}”</span>` : ""}</li>`).join("")}</ul>`
     : `<p class="empty">No cancellations in this period.</p>`;
   const appCards = [
     card("Free trials: where they heard of us", "App", bars(esc, (tr.sources as any[]).map((r) => ({ k: trialSource(r.k), v: r.n, sub: r.paid ? `${r.paid} now pay` : "" })))),
@@ -213,16 +215,30 @@ export async function statsView(ctx: Ctx) {
   ].join("");
 
   box.innerHTML = `
-    <div class="kpis">${kpis}</div>
-    ${gaHeader}
-    <div class="grid two">${card("Visitors per day", "", lineChart(labels, series))}${card("Leads and free trials per day", "", lineChart(labels, series2))}</div>
-    ${card("From visitor to paying member", "", funnel, true, "Each step counts what happened in this period, so a trial can come from a visit in an earlier period.")}
-    <h3 class="sh">Visitors and pages ${g ? "· Google Analytics" : ""}</h3>
-    ${g ? `<div class="grid">${gaCards}</div>` : ""}
-    <h3 class="sh">Cookie-free counter <span class="shs">every visitor, no cookies${counterSince ? ` · counting since ${counterSince}` : ""}</span></h3>
-    ${s.views ? `<div class="grid">${counterCards}</div>` : `<p class="empty big">No visits counted yet in this period. The counter runs on the new website, so it fills up once mandarinzest.com points to it.</p>`}
-    <h3 class="sh">Trials, members and revenue</h3>
-    <div class="grid">${appCards}</div>`;
+    <div class="subtabs" role="tablist">
+      <button role="tab" data-tab="web" aria-selected="${state.tab === "web"}">Website</button>
+      <button role="tab" data-tab="app" aria-selected="${state.tab === "app"}">App &amp; revenue</button>
+    </div>
+    <div data-pane="web" ${state.tab === "web" ? "" : "hidden"}>
+      <div class="kpis">${webKpis}</div>
+      ${gaHeader}
+      <div class="grid two">${card("Visitors per day", "", lineChart(labels, series))}${card("Leads and clicks to the app per day", "Counter", lineChart(labels, series2))}</div>
+      ${card("From visitor to paying member", "", funnel, true, "Each step counts what happened in this period, so a trial can come from a visit in an earlier period.")}
+      ${g ? `<h3 class="sh">Google Analytics <span class="shs">visitors who accepted cookies</span></h3><div class="grid">${gaCards}</div>` : ""}
+      <h3 class="sh">Cookie-free counter <span class="shs">every visitor, no cookies${counterSince ? ` · counting since ${counterSince}` : ""}</span></h3>
+      ${s.views ? `<div class="grid">${counterCards}</div>` : `<p class="empty big">No visits counted yet in this period. The counter runs on the new website, so it fills up once mandarinzest.com points to it.</p>`}
+    </div>
+    <div data-pane="app" ${state.tab === "app" ? "" : "hidden"}>
+      <div class="kpis">${appKpis}</div>
+      ${card("Free trials per day", "App", lineChart(labels, series3, 1240), true)}
+      <div class="grid">${appCards}</div>
+    </div>`;
+  box.querySelectorAll<HTMLButtonElement>("[data-tab]").forEach((t) => (t.onclick = () => {
+    state.tab = t.dataset.tab as "web" | "app";
+    box.querySelectorAll<HTMLButtonElement>("[data-tab]").forEach((x) => x.setAttribute("aria-selected", String(x === t)));
+    box.querySelectorAll<HTMLElement>("[data-pane]").forEach((p) => (p.hidden = p.dataset.pane !== state.tab));
+    history.replaceState(null, "", "#stats" + (state.tab === "app" ? "-app" : ""));
+  }));
 }
 
 /* ---------- contact form inbox ---------- */
