@@ -18,9 +18,7 @@
 .hllevels a[aria-current] { background:var(--gd); border-color:var(--gd); color:#fff; }
 .hllevels a.all { margin-left:auto; border-style:dashed; color:var(--green); }
 .hlpdf { padding-top:22px; }
-.hlpdfin { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.3fr); gap:24px; align-items:center; background:var(--peach2); border:1.5px solid #f6d7c4; border-radius:26px; padding:22px 26px; }
-.hlpdfin h2 { font:900 24px 'Montserrat',sans-serif; color:var(--gdd); margin:0 0 8px; } .hlpdfin p { margin:0; color:var(--mut); }
-.hlpdfin iframe { width:100%; border:0; height:265px; background:transparent; }
+.hlpdf iframe { display:block; width:100%; border:0; }
 .hlwords { padding-top:34px; }
 .hlbar { display:flex; flex-wrap:wrap; align-items:center; gap:12px 18px; margin-bottom:10px; }
 .hlbar h2 { font:900 clamp(22px,2.6vw,30px) 'Montserrat',sans-serif; color:var(--gdd); margin:0; flex:1 1 360px; }
@@ -44,5 +42,5 @@
 .hlpn a { background:#fff; border:1.5px solid var(--line); border-radius:20px; padding:16px 20px; text-decoration:none; color:var(--gdd); }
 .hlpn a:hover { border-color:var(--green); } .hlpn a.nx { text-align:right; }
 .hlpn small { display:block; color:var(--mut); font:700 13px 'Nunito',sans-serif; } .hlpn b { font:900 18px 'Montserrat',sans-serif; }
-@media (max-width:900px) { .hlin { grid-template-columns:1fr; } .hlcard { max-width:300px; transform:none; } .hlpdfin { grid-template-columns:1fr; } }
+@media (max-width:900px) { .hlin { grid-template-columns:1fr; } .hlcard { max-width:300px; transform:none; } }
 @media (max-width:640px) { .hltable .pos, .hltable .n { display:none; } .hltable td, .hltable thead th { padding:8px 10px; } .hltable .w { font-size:19px; } .hllevels a.all { margin-left:0; } .hlpn { grid-template-columns:1fr; } .hltable thead th { top:60px; } }

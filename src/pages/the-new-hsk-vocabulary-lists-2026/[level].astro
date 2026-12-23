@@ -72,10 +72,7 @@ const url = `https://www.mandarinzest.com${HSK_HUB}/hsk-${k}`;
 
   {pdf && (
     <section class="wrap hlpdf" id="pdf">
-      <div class="hlpdfin">
-        <div><h2>Download the {name(k)} list as a free PDF</h2><p>The same list, ready to print, with a box to tick for every word you know.</p></div>
-        <iframe src={pdf.src} title={pdf.title || `Free ${name(k)} vocabulary PDF`} loading="lazy"></iframe>
-      </div>
+      <iframe src={pdf.src} title={pdf.title || `Free ${name(k)} vocabulary PDF`} loading="lazy" style={pdf.style || "width:100%;border:0;height:265px"}></iframe>
     </section>
   )}
 
