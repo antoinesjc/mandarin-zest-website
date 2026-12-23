@@ -32,7 +32,7 @@ const col = (re: RegExp) => head.findIndex((h) => re.test(String(h)));
 const cNo = col(/^no/i), cWord = col(/word|chinese/i), cPy = col(/pinyin/i), cPos = col(/part|speech/i), cEn = col(/translation|english|meaning/i);
 const isNew = TOTAL[k] && i > 0 ? TOTAL[k] - TOTAL[LEVELS[i - 1]] : TOTAL[k];
 const strip = (h: string) => h.replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").trim();
-const title = `New ${name(k)} Vocabulary List (${rows.length.toLocaleString("en-US")} Words${pdf ? ", Free PDF" : ", with Pinyin"})`;
+const title = `New ${name(k)} Vocabulary List (${rows.length.toLocaleString("en-US")} ${i > 0 ? "New " : ""}Words${pdf ? ", Free PDF" : ", with Pinyin"})`;
 const desc = p.seo_description || `${strip(intro[0] || "")}`.slice(0, 155) || `The complete new ${name(k)} vocabulary list with pinyin and English, based on the latest HSK 3.0 syllabus. Search it online or download the free PDF.`;
 const url = `https://www.mandarinzest.com${HSK_HUB}/hsk-${k}`;
 ---
