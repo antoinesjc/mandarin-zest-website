@@ -19,8 +19,16 @@ const allPosts: Post[] = (read("posts.json") as Post[])
 // They are still written and edited as articles in the dashboard.
 export const ZODIAC_RE = /^year-of-the-(rat|ox|tiger|rabbit|dragon|snake|horse|goat|monkey|rooster|dog|pig)$/;
 export const zodiacPosts = allPosts.filter((p) => ZODIAC_RE.test(p.slug));
-export const posts = allPosts.filter((p) => !ZODIAC_RE.test(p.slug));
-export const postUrl = (slug: string) => { const m = slug.match(ZODIAC_RE); return m ? `/chinese-zodiac/${m[1]}` : `/blog/${slug}`; };
+// the 7 "New HSK N Vocab List" articles are pages under the HSK lists hub (/the-new-hsk-vocabulary-lists-2026/hsk-1 …)
+export const HSKLIST_RE = /^new-hsk-(\d|7-9)-vocab-list$/;
+export const HSK_HUB = "/the-new-hsk-vocabulary-lists-2026";
+export const hskListPosts = allPosts.filter((p) => HSKLIST_RE.test(p.slug));
+export const posts = allPosts.filter((p) => !ZODIAC_RE.test(p.slug) && !HSKLIST_RE.test(p.slug));
+export const postUrl = (slug: string) => {
+  const m = slug.match(ZODIAC_RE); if (m) return `/chinese-zodiac/${m[1]}`;
+  const h = slug.match(HSKLIST_RE); if (h) return `${HSK_HUB}/hsk-${h[1]}`;
+  return `/blog/${slug}`;
+};
 export const categories: Category[] = read("categories.json");
 export const catName = (slug?: string | null) => categories.find((c) => c.slug === slug)?.name ?? "Articles";
 const dictWords = new Set<string>(read("dict-words.json"));

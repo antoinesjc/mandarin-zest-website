@@ -32,6 +32,9 @@ const TOOLS = {
 
 // the new illustrations (public/img/...) in place of the old mascots, and per-tool touch-ups
 const MASCOTS = {
+  "the-new-hsk-vocabulary-lists-2026": [  // each level's list is its own page under the hub now (Dec 2026)
+    [/https:\/\/www\.mandarinzest\.com\/blog\/free-resources-2\/new-hsk-(\d|7-9)-vocab-list-\d+/g, "/the-new-hsk-vocabulary-lists-2026/hsk-$1"],
+    ["' + l.url + '\" target=\"_blank\" rel=\"noopener\">Open the ' + l.name + ' vocab list ↗</a>", "' + l.url + '\" target=\"_top\">Open the ' + l.name + ' vocab list →</a>"]],
   "quick-hsk-level-test": [["mascot-reading.png", "/img/tools/mz-ready.webp"], ["</body>", "<script src=\"card.js\"></script>\n</body>"]],  // card.js: share card in the new branding
   "chinese-learning-calculator": [["mascot-laptop.png", "/img/club/mz-login.webp"]],
   "learn-pinyin": [["mascot-head.png", "/img/tools/mz-talk.webp"]],
@@ -147,7 +150,7 @@ document.addEventListener("click", function (e) {
 function restyle(html, fromWidgets, slug) {
   // no "Free tool · …" line above the titles
   html = html.replace(/<(div|p) class="(?:eyebrow|eb)"[^>]*>\s*(?:Free tool\b|FREE ·|Chinese zodiac ·)[\s\S]*?<\/\1>\s*/g, "");
-  for (const [a, b] of MASCOTS[slug] || []) html = html.split(a).join(b);
+  for (const [a, b] of MASCOTS[slug] || []) html = typeof a === "string" ? html.split(a).join(b) : html.replace(a, b);
   for (const [a, b] of NO_SHOP[slug] || []) { if (!html.includes(a)) throw new Error(`${slug}: shop patch not found`); html = html.split(a).join(b); }
   html = html.replace(/<\/head>/i, `<style id="mz-noshop">${NO_SHOP_CSS}</style>\n</head>`);
   if (EXTRA_CSS[slug]) html = html.replace(/<\/head>/i, `<style id="mz-tool">${EXTRA_CSS[slug]}</style>\n</head>`);

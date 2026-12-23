@@ -50,3 +50,8 @@
 
 @media (max-width:900px) { .tcols, .th-in { grid-template-columns:1fr; } .thm { display:none; } .bands.four { grid-template-columns:1fr 1fr; } }
 @media (max-width:640px) { .bands.four { grid-template-columns:1fr; } .tapp { grid-template-columns:1fr; text-align:center; padding:24px 20px; } .tapp img { margin:-60px auto 0; width:110px; } }
+/* HSK lists hub: links to each level's page */
+.hllinks { display:grid; grid-template-columns:repeat(auto-fill,minmax(118px,1fr)); gap:10px; margin:12px 0 8px; }
+.hllinks a { background:#fff; border:1.5px solid var(--line); border-radius:18px; padding:14px 16px; text-decoration:none; color:var(--gdd); display:flex; flex-direction:column; gap:2px; }
+.hllinks a:hover { border-color:var(--green); transform:translateY(-1px); }
+.hllinks b { font:900 20px 'Montserrat',sans-serif; } .hllinks span { color:var(--mut); font-size:14px; font-weight:700; }

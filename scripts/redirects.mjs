@@ -36,9 +36,11 @@ const lines = [
 const enc = (u) => u.split("/").map((s) => encodeURIComponent(decodeURIComponent(s))).join("/");
 // the 12 "Year of the …" articles are zodiac sign pages now
 const ZOD = /^year-of-the-(rat|ox|tiger|rabbit|dragon|snake|horse|goat|monkey|rooster|dog|pig)$/;
-const url = (slug) => { const m = slug.match(ZOD); return m ? `/chinese-zodiac/${m[1]}` : `/blog/${slug}`; };
+// and the 7 HSK vocab list articles are pages under the HSK lists hub
+const HSKL = /^new-hsk-(\d|7-9)-vocab-list$/;
+const url = (slug) => { const m = slug.match(ZOD); if (m) return `/chinese-zodiac/${m[1]}`; const h = slug.match(HSKL); return h ? `/the-new-hsk-vocabulary-lists-2026/hsk-${h[1]}` : `/blog/${slug}`; };
 for (const p of posts) {
-  if (ZOD.test(p.slug)) lines.push(`/blog/${p.slug} ${url(p.slug)} 301`);
+  if (ZOD.test(p.slug) || HSKL.test(p.slug)) lines.push(`/blog/${p.slug} ${url(p.slug)} 301`);
   if (!p.old_url) continue;
   lines.push(`${p.old_url} ${url(p.slug)} 301`);
   const e = enc(p.old_url); if (e !== p.old_url) lines.push(`${e} ${url(p.slug)} 301`);

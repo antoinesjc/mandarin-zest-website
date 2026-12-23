@@ -1,0 +1,143 @@
+---
+// One page per new HSK level (/the-new-hsk-vocabulary-lists-2026/hsk-1 … /hsk-7-9), under the HSK lists hub.
+// The text, PDF form and word table come from the "New HSK N Vocab List" articles in the dashboard (Articles).
+import Base from "../../layouts/Base.astro";
+import { hskListPosts, HSK_HUB, HSKLIST_RE, fixLinks, dictUrl, type Post } from "../../lib/data";
+import "../../styles/app.css";
+import "../../styles/tools.css";
+import "../../styles/hsklist.css";
+
+const LEVELS = ["1", "2", "3", "4", "5", "6", "7-9"];
+const name = (k: string) => `HSK ${k.replace("-", "–")}`;
+const BAND = (k: string) => (["1", "2", "3"].includes(k) ? "Elementary" : k === "7-9" ? "Advanced" : "Intermediate");
+const TOTAL: Record<string, number> = { "1": 300, "2": 500, "3": 1000, "4": 2000, "5": 3600, "6": 5400, "7-9": 11000 };
+
+export function getStaticPaths() {
+  return hskListPosts.map((p) => { const k = p.slug.match(HSKLIST_RE)![1]; return { params: { level: `hsk-${k}` }, props: { p, k } }; });
+}
+const { p, k } = Astro.props as { p: Post; k: string };
+const i = LEVELS.indexOf(k);
+const prev = LEVELS[i - 1], next = LEVELS[i + 1];
+const have = new Set(hskListPosts.map((x) => x.slug.match(HSKLIST_RE)![1]));
+// what to keep from the article: the intro paragraphs, the PDF form and the word table (not the old Discord block)
+const tIdx = p.blocks.findIndex((b) => b.t === "table");
+const table = p.blocks[tIdx] as any;
+const intro = p.blocks.slice(0, tIdx < 0 ? p.blocks.length : tIdx).filter((b) => b.t === "p" && !/discord/i.test(b.html)).map((b) => fixLinks(b.html));
+const pdf = p.blocks.find((b) => b.t === "widget" && /free-pdf/.test(b.src)) as any;
+const after = tIdx < 0 ? [] : p.blocks.slice(tIdx + 1).filter((b) => (b.t === "p" || b.t === "h2") && !/discord/i.test(b.html || b.text || ""));
+const head: string[] = table?.rows?.[0] || [];
+const rows: string[][] = (table?.rows || []).slice(1);
+// columns by meaning, so HSK 1–6 (No., Word, Pinyin, Part of speech, Translation) and HSK 7–9 (No, Chinese, Pinyin, English) both work
+const col = (re: RegExp) => head.findIndex((h) => re.test(String(h)));
+const cNo = col(/^no/i), cWord = col(/word|chinese/i), cPy = col(/pinyin/i), cPos = col(/part|speech/i), cEn = col(/translation|english|meaning/i);
+const isNew = TOTAL[k] && i > 0 ? TOTAL[k] - TOTAL[LEVELS[i - 1]] : TOTAL[k];
+const strip = (h: string) => h.replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").trim();
+const title = `New ${name(k)} Vocabulary List (${rows.length.toLocaleString("en-US")} Words, Free PDF)`;
+const desc = p.seo_description || `${strip(intro[0] || "")}`.slice(0, 155) || `The complete new ${name(k)} vocabulary list with pinyin and English, based on the latest HSK 3.0 syllabus. Search it online or download the free PDF.`;
+const url = `https://www.mandarinzest.com${HSK_HUB}/hsk-${k}`;
+---
+<Base title={p.seo_title && !/vocab list$/i.test(p.seo_title) ? p.seo_title : `${title} | Mandarin Zest`} description={desc} path={`${HSK_HUB}/hsk-${k}`} nav="tools"
+  jsonld={[{ "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Free tools", item: "https://www.mandarinzest.com/tools" },
+      { "@type": "ListItem", position: 2, name: "The new HSK vocabulary lists", item: `https://www.mandarinzest.com${HSK_HUB}` },
+      { "@type": "ListItem", position: 3, name: `${name(k)} vocabulary list`, item: url }] },
+    { "@context": "https://schema.org", "@type": "LearningResource", name: `New ${name(k)} vocabulary list`, description: desc, url, educationalLevel: `${name(k)} (HSK 3.0)`, inLanguage: ["zh", "en"], isAccessibleForFree: true, provider: { "@type": "Organization", name: "Mandarin Zest" } }]}>
+
+  <section class="ahero hlhero">
+    <div class="clouds" aria-hidden="true"><img class="cl c1" src="/img/home/cloud1.webp" alt="" /><img class="cl c2" src="/img/home/cloud3.webp" alt="" /></div>
+    <div class="wrap hlin">
+      <div>
+        <nav class="zcrumb" aria-label="Breadcrumb"><a href="/tools">Free tools</a><span>›</span><a href={HSK_HUB}>The new HSK vocabulary lists</a><span>›</span>{name(k)}</nav>
+        <p class="eyebrow">{BAND(k)} · HSK 3.0</p>
+        <h1>New {name(k)} vocabulary list</h1>
+        {intro.map((h) => <p class="lead" set:html={h} />)}
+        <div class="ctas">
+          <a class="btn big" href="#words">See the {rows.length.toLocaleString("en-US")} words</a>
+          {pdf && <a class="btn ghost big" href="#pdf">Free PDF</a>}
+        </div>
+      </div>
+      <div class="hlcard" aria-hidden="true">
+        <span class="hlband">{BAND(k)}</span>
+        <b>{name(k)}</b>
+        <span class="hlnum">{TOTAL[k]?.toLocaleString("en-US")}<small>words in total</small></span>
+        {i > 0 && <span class="hlnew">+{isNew.toLocaleString("en-US")} new since {name(LEVELS[i - 1])}</span>}
+      </div>
+    </div>
+  </section>
+
+  <nav class="hllevels wrap" aria-label="HSK levels">
+    {LEVELS.filter((x) => have.has(x)).map((x) => <a href={`${HSK_HUB}/hsk-${x}`} aria-current={x === k ? "page" : undefined}>{name(x)}</a>)}
+    <a class="all" href={HSK_HUB}>All levels</a>
+  </nav>
+
+  {pdf && (
+    <section class="wrap hlpdf" id="pdf">
+      <div class="hlpdfin">
+        <div><h2>Download the {name(k)} list as a free PDF</h2><p>The same list, ready to print, with a box to tick for every word you know.</p></div>
+        <iframe src={pdf.src} title={pdf.title || `Free ${name(k)} vocabulary PDF`} loading="lazy"></iframe>
+      </div>
+    </section>
+  )}
+
+  <section class="wrap hlwords" id="words">
+    <div class="hlbar">
+      <h2>{i > 0 ? `The ${rows.length.toLocaleString("en-US")} new words of ${name(k)}` : `All ${rows.length.toLocaleString("en-US")} words of ${name(k)}`}</h2>
+      <label class="hlsearch"><span class="sr">Search the list</span><input type="search" id="q" placeholder="Search: 学习, xuexi or study" autocomplete="off" /></label>
+      <p class="hlcount" id="count" aria-live="polite"></p>
+    </div>
+    {i > 0 && <p class="hlnote">{name(k)} also includes every word of the levels before it. See <a href={`${HSK_HUB}/hsk-${LEVELS[i - 1]}`}>{name(LEVELS[i - 1])}</a>{i > 1 && <> and the <a href={HSK_HUB}>other levels</a></>}.</p>}
+    <div class="hltable">
+      <table>
+        <thead><tr>
+          <th class="n">#</th><th>Word</th><th>Pinyin</th>{cPos >= 0 && <th class="pos">Type</th>}<th>Meaning</th>
+        </tr></thead>
+        <tbody id="tb">
+          {rows.map((r) => { const w = String(r[cWord] ?? "").trim(); const d = dictUrl(w); return (
+            <tr>
+              <td class="n">{cNo >= 0 ? r[cNo] : ""}</td>
+              <td class="w zh">{d ? <a href={d} target="_blank" rel="noopener">{w}</a> : w}</td>
+              <td class="py">{r[cPy]}</td>
+              {cPos >= 0 && <td class="pos">{r[cPos]}</td>}
+              <td class="en">{r[cEn]}</td>
+            </tr>); })}
+        </tbody>
+      </table>
+      <p class="hlnone" id="none" hidden>No word matches your search in {name(k)}.</p>
+    </div>
+    {after.map((b) => (b.t === "h2" ? <h2>{b.text}</h2> : <p set:html={fixLinks(b.html)} />))}
+  </section>
+
+  <nav class="wrap hlpn" aria-label="Other levels">
+    {prev && have.has(prev) ? <a href={`${HSK_HUB}/hsk-${prev}`}><small>← Previous level</small><b>{name(prev)} vocabulary list</b></a> : <span></span>}
+    {next && have.has(next) ? <a class="nx" href={`${HSK_HUB}/hsk-${next}`}><small>Next level →</small><b>{name(next)} vocabulary list</b></a> : <a class="nx" href={HSK_HUB}><small>Back to</small><b>All HSK levels</b></a>}
+  </nav>
+
+  <section class="tmore">
+    <div class="wrap">
+      <a class="tapp" href="/app">
+        <img src="/img/app/mascot-phone-sit.webp" alt="" width="214" height="368" loading="lazy" />
+        <span><b>Learn every {name(k)} word in the Mandarin Zest app</b><small>The full HSK 3.0 word list as flashcards, plus textbooks, graded readers and games. 7 days free, no card needed.</small></span>
+        <em class="btn">See the app</em>
+      </a>
+    </div>
+  </section>
+
+  <script>
+    // search: characters, pinyin with or without tones, or English
+    const plain = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ü/g, "u").replace(/[\s'’·-]+/g, "");
+    const rows = Array.from(document.querySelectorAll<HTMLTableRowElement>("#tb tr"));
+    const keys = rows.map((r) => plain(r.textContent || ""));
+    const q = document.getElementById("q") as HTMLInputElement, count = document.getElementById("count")!, none = document.getElementById("none")!;
+    const total = rows.length.toLocaleString("en-US");
+    const run = () => {
+      const v = plain(q.value);
+      let shown = 0;
+      rows.forEach((r, i) => { const ok = !v || keys[i].includes(v); r.hidden = !ok; if (ok) shown++; });
+      count.textContent = v ? `${shown.toLocaleString("en-US")} of ${total} words` : `${total} words`;
+      none.hidden = shown > 0;
+    };
+    let t: number | undefined;
+    q.addEventListener("input", () => { clearTimeout(t); t = window.setTimeout(run, rows.length > 2000 ? 160 : 60); });
+    run();
+  </script>
+</Base>

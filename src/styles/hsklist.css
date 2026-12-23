@@ -1,0 +1,48 @@
+/* HSK level vocabulary list pages (src/pages/the-new-hsk-vocabulary-lists-2026/[level].astro) */
+.hlhero { padding-bottom:34px; }
+.hlin { display:grid; grid-template-columns:minmax(0,1fr) 300px; gap:40px; align-items:center; position:relative; }
+.hlhero .zcrumb { display:flex; flex-wrap:wrap; gap:6px; font:700 14px 'Nunito',sans-serif; color:var(--mut); margin:0 0 14px; }
+.hlhero .zcrumb a { color:var(--green); text-decoration:none; } .hlhero .zcrumb a:hover { text-decoration:underline; }
+.hlhero h1 { font-size:clamp(32px,4.6vw,52px); margin:0 0 14px; }
+.hlhero .lead { max-width:640px; margin:0 0 10px; }
+.hlhero .lead a { color:var(--green); font-weight:800; }
+.hlhero .ctas { margin-top:20px; }
+.hlcard { background:#fff; border:2px solid var(--line); border-radius:28px; padding:26px 24px; text-align:center; display:flex; flex-direction:column; gap:6px; box-shadow:0 14px 30px rgba(23,63,23,.08); transform:rotate(1.5deg); }
+.hlcard .hlband { align-self:center; background:var(--gl); color:var(--gd); font:800 13px 'Montserrat',sans-serif; padding:5px 12px; border-radius:99px; }
+.hlcard b { font:900 54px 'Montserrat',sans-serif; color:var(--gdd); line-height:1.05; }
+.hlnum { font:900 34px 'Montserrat',sans-serif; color:var(--or); } .hlnum small { display:block; font:700 14px 'Nunito',sans-serif; color:var(--mut); }
+.hlnew { font:800 14px 'Nunito',sans-serif; color:var(--gd); background:var(--peach2); border-radius:12px; padding:6px 10px; }
+.hllevels { display:flex; flex-wrap:wrap; gap:8px; padding-top:22px; padding-bottom:6px; }
+.hllevels a { padding:9px 16px; border-radius:99px; border:1.5px solid var(--line); background:#fff; color:var(--gdd); font:800 14.5px 'Montserrat',sans-serif; text-decoration:none; }
+.hllevels a:hover { border-color:var(--green); }
+.hllevels a[aria-current] { background:var(--gd); border-color:var(--gd); color:#fff; }
+.hllevels a.all { margin-left:auto; border-style:dashed; color:var(--green); }
+.hlpdf { padding-top:22px; }
+.hlpdfin { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.3fr); gap:24px; align-items:center; background:var(--peach2); border:1.5px solid #f6d7c4; border-radius:26px; padding:22px 26px; }
+.hlpdfin h2 { font:900 24px 'Montserrat',sans-serif; color:var(--gdd); margin:0 0 8px; } .hlpdfin p { margin:0; color:var(--mut); }
+.hlpdfin iframe { width:100%; border:0; height:265px; background:transparent; }
+.hlwords { padding-top:34px; }
+.hlbar { display:flex; flex-wrap:wrap; align-items:center; gap:12px 18px; margin-bottom:10px; }
+.hlbar h2 { font:900 clamp(22px,2.6vw,30px) 'Montserrat',sans-serif; color:var(--gdd); margin:0; flex:1 1 360px; }
+.hlsearch input { width:min(340px,80vw); font:600 16px 'Nunito',sans-serif; padding:12px 16px; border:1.5px solid var(--line); border-radius:99px; background:#fff; }
+.hlsearch input:focus { outline:none; border-color:var(--green); }
+.hlcount { margin:0; font:800 14px 'Nunito',sans-serif; color:var(--mut); min-width:120px; }
+.hlnote { margin:0 0 14px; color:var(--mut); } .hlnote a { color:var(--green); font-weight:800; }
+.hltable { background:#fff; border:1.5px solid var(--line); border-radius:22px; overflow:clip; }
+.hltable table { width:100%; border-collapse:collapse; font-size:16px; }
+.hltable thead th { position:sticky; top:72px; z-index:2; background:var(--gl); color:var(--gdd); font:800 13.5px 'Montserrat',sans-serif; text-align:left; padding:11px 14px; }
+.hltable td { padding:9px 14px; border-top:1px solid #f1ebe5; vertical-align:top; }
+.hltable tbody tr:hover td { background:var(--cream); }
+.hltable .n { width:56px; color:#a3968c; font-size:13.5px; }
+.hltable .w { font-size:21px; white-space:nowrap; } .hltable .w a { color:var(--gdd); text-decoration:none; border-bottom:2px dotted #c9dcc5; }
+.hltable .w a:hover { color:var(--green); border-color:var(--green); }
+.hltable .py { color:var(--ord); font-weight:700; white-space:nowrap; }
+.hltable .pos { color:var(--mut); font-size:14px; }
+.hlnone { padding:20px; margin:0; color:var(--mut); text-align:center; }
+.sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); }
+.hlpn { display:grid; grid-template-columns:1fr 1fr; gap:14px; padding-top:28px; }
+.hlpn a { background:#fff; border:1.5px solid var(--line); border-radius:20px; padding:16px 20px; text-decoration:none; color:var(--gdd); }
+.hlpn a:hover { border-color:var(--green); } .hlpn a.nx { text-align:right; }
+.hlpn small { display:block; color:var(--mut); font:700 13px 'Nunito',sans-serif; } .hlpn b { font:900 18px 'Montserrat',sans-serif; }
+@media (max-width:900px) { .hlin { grid-template-columns:1fr; } .hlcard { max-width:300px; transform:none; } .hlpdfin { grid-template-columns:1fr; } }
+@media (max-width:640px) { .hltable .pos, .hltable .n { display:none; } .hltable td, .hltable thead th { padding:8px 10px; } .hltable .w { font-size:19px; } .hllevels a.all { margin-left:0; } .hlpn { grid-template-columns:1fr; } .hltable thead th { top:60px; } }

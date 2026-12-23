@@ -14,6 +14,17 @@ export const EXTRA: Record<string, { top?: string; bottom?: string }> = {
   </ul>
 </div>
 <h2 class="th2">How the new system compares to HSK 2.0</h2>`,
+    bottom: `<h2 class="th2">Open a level's full vocabulary list</h2>
+<p>Every word with its pinyin and meaning, searchable, with a free PDF to download.</p>
+<div class="hllinks">
+  <a href="/the-new-hsk-vocabulary-lists-2026/hsk-1"><b>HSK 1</b><span>300 words</span></a>
+  <a href="/the-new-hsk-vocabulary-lists-2026/hsk-2"><b>HSK 2</b><span>500 words</span></a>
+  <a href="/the-new-hsk-vocabulary-lists-2026/hsk-3"><b>HSK 3</b><span>1,000 words</span></a>
+  <a href="/the-new-hsk-vocabulary-lists-2026/hsk-4"><b>HSK 4</b><span>2,000 words</span></a>
+  <a href="/the-new-hsk-vocabulary-lists-2026/hsk-5"><b>HSK 5</b><span>3,600 words</span></a>
+  <a href="/the-new-hsk-vocabulary-lists-2026/hsk-6"><b>HSK 6</b><span>5,400 words</span></a>
+  <a href="/the-new-hsk-vocabulary-lists-2026/hsk-7-9"><b>HSK 7–9</b><span>11,000 words</span></a>
+</div>`,
   },
   "tocfl-vocab-lists-pdf": {
     top: `<p class="eyebrow">Vocabulary lists</p>

@@ -218,13 +218,13 @@ document.addEventListener("click", function (e) {
 <script>
   // ═══ LEVELS: word counts (total = everything up to and including this level) and list links ═══
   var LEVELS = [
-    { name:"HSK 1",   band:"el", total:300,   old:150,  url:"https://www.mandarinzest.com/blog/free-resources-2/new-hsk-1-vocab-list-12" },
-    { name:"HSK 2",   band:"el", total:500,   old:300,  url:"https://www.mandarinzest.com/blog/free-resources-2/new-hsk-2-vocab-list-13" },
-    { name:"HSK 3",   band:"el", total:1000,  old:600,  url:"https://www.mandarinzest.com/blog/free-resources-2/new-hsk-3-vocab-list-14" },
-    { name:"HSK 4",   band:"in", total:2000,  old:1200, url:"https://www.mandarinzest.com/blog/free-resources-2/new-hsk-4-vocab-list-15" },
-    { name:"HSK 5",   band:"in", total:3600,  old:2500, url:"https://www.mandarinzest.com/blog/free-resources-2/new-hsk-5-vocab-list-16" },
-    { name:"HSK 6",   band:"in", total:5400,  old:5000, url:"https://www.mandarinzest.com/blog/free-resources-2/new-hsk-6-vocab-list-17" },
-    { name:"HSK 7–9", band:"ad", total:11000, old:null, url:"https://www.mandarinzest.com/blog/free-resources-2/new-hsk-7-9-vocab-list-18" }
+    { name:"HSK 1",   band:"el", total:300,   old:150,  url:"/the-new-hsk-vocabulary-lists-2026/hsk-1" },
+    { name:"HSK 2",   band:"el", total:500,   old:300,  url:"/the-new-hsk-vocabulary-lists-2026/hsk-2" },
+    { name:"HSK 3",   band:"el", total:1000,  old:600,  url:"/the-new-hsk-vocabulary-lists-2026/hsk-3" },
+    { name:"HSK 4",   band:"in", total:2000,  old:1200, url:"/the-new-hsk-vocabulary-lists-2026/hsk-4" },
+    { name:"HSK 5",   band:"in", total:3600,  old:2500, url:"/the-new-hsk-vocabulary-lists-2026/hsk-5" },
+    { name:"HSK 6",   band:"in", total:5400,  old:5000, url:"/the-new-hsk-vocabulary-lists-2026/hsk-6" },
+    { name:"HSK 7–9", band:"ad", total:11000, old:null, url:"/the-new-hsk-vocabulary-lists-2026/hsk-7-9" }
   ];
   var BANDS = { el:{ title:"Elementary", sub:"HSK 1–3" }, in:{ title:"Intermediate", sub:"HSK 4–6" }, ad:{ title:"Advanced", sub:"HSK 7–9" } };
 
@@ -279,7 +279,7 @@ document.addEventListener("click", function (e) {
       '<div class="d-lvl">New ' + l.name + '</div>' +
       '<div class="d-big">' + (l.band === "ad" ? "~" : "") + fmt(l.total) + '<small>words in total</small></div>' +
       '<ul class="facts">' + facts.map(function (f) { return "<li><span>" + f + "</span></li>"; }).join("") + '</ul>' +
-      '<a class="btn" href="' + l.url + '" target="_blank" rel="noopener">Open the ' + l.name + ' vocab list ↗</a>' +
+      '<a class="btn" href="' + l.url + '" target="_top">Open the ' + l.name + ' vocab list →</a>' +
       '<div class="nav"><button type="button" data-step="-1"' + (i ? "" : " disabled") + '>← ' + (p ? p.name : "") + '</button>' +
       '<button type="button" data-step="1"' + (i < LEVELS.length - 1 ? "" : " disabled") + '>' + (LEVELS[i + 1] ? LEVELS[i + 1].name : "") + ' →</button></div>';
     // phones: details open right under the chosen level
