@@ -87,15 +87,16 @@ export function render(c: O, person: { name?: string | null; email: string }, op
     return "";
   }).join("\n");
   const pixel = opt.track ? `<img src="${FN}/mk-t?t=${opt.tok}&k=o" width="1" height="1" alt="" style="display:block;border:0;width:1px;height:1px">` : "";
-  const html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>${esc(c.subject)}</title></head>
+  const html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><style>@media (max-width:480px){.mz-pad{padding-left:20px!important;padding-right:20px!important}.mz-cover{display:none!important}}</style><title>${esc(c.subject)}</title></head>
 <body style="margin:0;padding:0;background:#fffaf5">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0">${esc(fill(c.preheader || ""))}&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#fffaf5"><tr><td align="center" style="padding:24px 12px">
 <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background:#ffffff;border:1px solid #efe4da;border-radius:20px">
-<tr><td style="padding:22px 32px 14px;border-bottom:1px solid #f3ebe4"><a href="${esc(link("https://www.mandarinzest.com/"))}"><img src="${ASSETS}/logo.png" alt="Mandarin Zest" width="220" style="display:block;border:0;width:220px;height:auto"></a></td></tr>
-<tr><td style="padding:26px 32px 12px">${body}</td></tr>
+<tr><td class="mz-pad" style="padding:22px 32px 14px;border-bottom:1px solid #f3ebe4"><a href="${esc(link("https://www.mandarinzest.com/"))}"><img src="${ASSETS}/logo.png" alt="Mandarin Zest" width="220" style="display:block;border:0;width:220px;height:auto"></a></td></tr>
+<tr><td class="mz-pad" style="padding:26px 32px 12px">${body}</td></tr>
+<tr><td class="mz-pad" style="padding:0 32px 26px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">${signature((u, l) => esc(link(u)), ASSETS + "/")}</table></td></tr>
 </table>
-<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px"><tr><td style="padding:18px 32px;font:12.5px/1.6 Arial,Helvetica,sans-serif;color:#8a7b70;text-align:center">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px"><tr><td class="mz-pad" style="padding:18px 32px;font:12.5px/1.6 Arial,Helvetica,sans-serif;color:#8a7b70;text-align:center">
 You get this email because you signed up at Mandarin Zest or use the Mandarin Zest app.<br>
 <a href="${esc(opt.unsub)}" style="color:#8a7b70">Unsubscribe</a> · <a href="${esc(link("https://www.mandarinzest.com/"))}" style="color:#8a7b70">mandarinzest.com</a><br>${esc(ADDRESS)}
 </td></tr></table>${pixel}
@@ -103,9 +104,33 @@ You get this email because you signed up at Mandarin Zest or use the Mandarin Ze
   const text = [(c.blocks as Block[] ?? []).map((b) => b.t === "h" || b.t === "h3" ? fill(b.text || "").toUpperCase()
     : b.t === "p" ? fill(clean(b.html || "")).replace(/<a href="([^"]*)">([^<]*)<\/a>/g, "$2 ($1)").replace(/<br>/g, "\n").replace(/<li>/g, "\n• ").replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"')
     : b.t === "btn" ? `${b.label}: ${utm(b.url || "", c.name || "")}` : b.t === "app" ? "Learn Chinese in one app: https://app.mandarinzest.com/" : b.t === "sign" ? `${b.text || ""}\n${S.sign}` : b.t === "hr" ? "---" : "").filter(Boolean).join("\n\n"),
-    `---\nUnsubscribe: ${opt.unsub}\n${ADDRESS}`].join("\n\n");
+    `---\n${SIG_TEXT}`, `Unsubscribe: ${opt.unsub}\n${ADDRESS}`].join("\n\n");
   return { html, text, links, from: S.from, subject: fill(c.subject || "") };
 }
+
+// ---- signature: every Mandarin Zest email ends with it (same block in mk-send and pdf-send; change both) ----
+const SOCIALS: [string, string, string][] = [
+  ["instagram", "Instagram", "https://www.instagram.com/chinese_mandarin_zest/"],
+  ["youtube", "YouTube", "https://www.youtube.com/@ChineseMandarinZest"],
+  ["substack", "Substack", "https://chinesemandarinzest.substack.com/"],
+  ["linkedin", "LinkedIn", "https://www.linkedin.com/company/mandarin-zest/"],
+  ["discord", "Discord", "https://discord.gg/DPyDYmDZEh"],
+];
+function signature(link: (u: string, label: string) => string, assets: string) {
+  const F = "font-family:Arial,Helvetica,sans-serif";
+  const icons = SOCIALS.map(([k, name, url]) => `<td style="padding:0 6px 0 0"><a href="${link(url, k)}" title="Mandarin Zest on ${name}"><img src="${assets}s-${k}.png" alt="${name}" width="32" height="32" style="display:block;width:32px;height:32px;border:0"></a></td>`).join("");
+  return `<tr><td style="padding:24px 0 0"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#fdf1ea;border-radius:18px"><tr>
+      <td width="64" valign="middle" style="padding:14px 0 14px 16px"><a href="${link("https://app.mandarinzest.com/", "sig-app")}"><img src="${assets}mascot-phone.png" alt="" width="52" style="display:block;width:52px;height:auto;border:0"></a></td>
+      <td valign="middle" style="padding:14px 16px 14px 12px;${F}"><p style="margin:0 0 2px;font-size:15.5px;font-weight:bold;color:#173f17">Learn Chinese in one app</p>
+        <p style="margin:0 0 6px;font-size:13.5px;line-height:1.45;color:#5f6b64">Flashcards, graded readers, HSK textbooks and games. 7 days free, no card needed.</p>
+        <a href="${link("https://app.mandarinzest.com/", "sig-app-button")}" style="${F};font-size:14px;font-weight:bold;color:#2b8a3e;text-decoration:none">Try the app free →</a></td>
+    </tr></table></td></tr>
+    <tr><td style="padding:16px 2px 0">
+      <table role="presentation" align="left" cellpadding="0" cellspacing="0" style="margin:0 0 8px"><tr>${icons}</tr></table>
+      <table role="presentation" align="right" cellpadding="0" cellspacing="0"><tr><td style="padding:6px 0 0;${F};font-size:14px;font-weight:bold;white-space:nowrap"><a href="${link("https://www.mandarinzest.com/", "sig-website")}" style="color:#173f17;text-decoration:none">mandarinzest.com →</a></td></tr></table>
+    </td></tr>`;
+}
+const SIG_TEXT = ["Learn Chinese in one app, 7 days free: https://app.mandarinzest.com/", "mandarinzest.com", ...SOCIALS.map(([, n, u]) => `${n}: ${u}`)].join("\n");
 
 async function resend(path: string, body: unknown) {
   const post = (b: unknown) => fetch(`https://api.resend.com/${path}`, { method: "POST", headers: { Authorization: `Bearer ${Deno.env.get("RESEND_API_KEY")}`, "Content-Type": "application/json" }, body: JSON.stringify(b) });

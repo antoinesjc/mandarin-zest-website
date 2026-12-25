@@ -74,6 +74,30 @@ export function pick(list: Pdf[], source = "", file = ""): Pdf[] {
   return [];
 }
 
+// ---- signature: every Mandarin Zest email ends with it (same block in mk-send and pdf-send; change both) ----
+const SOCIALS: [string, string, string][] = [
+  ["instagram", "Instagram", "https://www.instagram.com/chinese_mandarin_zest/"],
+  ["youtube", "YouTube", "https://www.youtube.com/@ChineseMandarinZest"],
+  ["substack", "Substack", "https://chinesemandarinzest.substack.com/"],
+  ["linkedin", "LinkedIn", "https://www.linkedin.com/company/mandarin-zest/"],
+  ["discord", "Discord", "https://discord.gg/DPyDYmDZEh"],
+];
+function signature(link: (u: string, label: string) => string, assets: string) {
+  const F = "font-family:Arial,Helvetica,sans-serif";
+  const icons = SOCIALS.map(([k, name, url]) => `<td style="padding:0 6px 0 0"><a href="${link(url, k)}" title="Mandarin Zest on ${name}"><img src="${assets}s-${k}.png" alt="${name}" width="32" height="32" style="display:block;width:32px;height:32px;border:0"></a></td>`).join("");
+  return `<tr><td style="padding:24px 0 0"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#fdf1ea;border-radius:18px"><tr>
+      <td width="64" valign="middle" style="padding:14px 0 14px 16px"><a href="${link("https://app.mandarinzest.com/", "sig-app")}"><img src="${assets}mascot-phone.png" alt="" width="52" style="display:block;width:52px;height:auto;border:0"></a></td>
+      <td valign="middle" style="padding:14px 16px 14px 12px;${F}"><p style="margin:0 0 2px;font-size:15.5px;font-weight:bold;color:#173f17">Learn Chinese in one app</p>
+        <p style="margin:0 0 6px;font-size:13.5px;line-height:1.45;color:#5f6b64">Flashcards, graded readers, HSK textbooks and games. 7 days free, no card needed.</p>
+        <a href="${link("https://app.mandarinzest.com/", "sig-app-button")}" style="${F};font-size:14px;font-weight:bold;color:#2b8a3e;text-decoration:none">Try the app free →</a></td>
+    </tr></table></td></tr>
+    <tr><td style="padding:16px 2px 0">
+      <table role="presentation" align="left" cellpadding="0" cellspacing="0" style="margin:0 0 8px"><tr>${icons}</tr></table>
+      <table role="presentation" align="right" cellpadding="0" cellspacing="0"><tr><td style="padding:6px 0 0;${F};font-size:14px;font-weight:bold;white-space:nowrap"><a href="${link("https://www.mandarinzest.com/", "sig-website")}" style="color:#173f17;text-decoration:none">mandarinzest.com →</a></td></tr></table>
+    </td></tr>`;
+}
+const SIG_TEXT = ["Learn Chinese in one app, 7 days free: https://app.mandarinzest.com/", "mandarinzest.com", ...SOCIALS.map(([, n, u]) => `${n}: ${u}`)].join("\n");
+
 // ---------- the email ----------
 const esc = (s: unknown) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]!));
 const utm = (u: string, c: string) => u + (u.includes("?") ? "&" : "?") + `utm_source=pdf-email&utm_medium=email&utm_campaign=free-pdf&utm_content=${c}`;
@@ -95,7 +119,7 @@ export function render(pdfs: Pdf[], o: { attached: boolean; unsub: string }) {
       <p style="margin:0 0 6px;${F};font-size:12px;font-weight:bold;letter-spacing:1.6px;color:#b4561f">YOUR FREE PDF${one ? "" : "S"} · 谢谢！</p>
       <h1 style="margin:0 0 10px;${F};font-size:25px;line-height:1.25;color:${GREEN}">${plural ? `Here are your ${esc(what)}` : `Here's your ${esc(what)}`}</h1>
       <p style="margin:0 0 16px;${F};font-size:15.5px;line-height:1.55;color:${INK}">${o.attached ? (one ? (plural ? "They're in the PDF attached to this email, ready to save or print." : "It's attached to this email, ready to save or print.") : "They're attached to this email, ready to save or print.") : "Download them below, ready to save or print."}${one && p0.after ? " " + esc(p0.after) : ""}</p>
-      ${one ? `<table role="presentation" cellpadding="0" cellspacing="0"><tr><td width="64" valign="middle" style="padding-right:14px"><a href="${esc(utm(p0.file, "pdf"))}"><img src="${esc(p0.cover)}" alt="Cover of the PDF" width="60" style="display:block;width:60px;height:auto;border:0;border-radius:4px;box-shadow:0 3px 8px rgba(0,0,0,.2)"></a></td>
+      ${one ? `<table role="presentation" cellpadding="0" cellspacing="0"><tr><td class="mz-cover" width="64" valign="middle" style="padding-right:14px"><a href="${esc(utm(p0.file, "pdf"))}"><img src="${esc(p0.cover)}" alt="Cover of the PDF" width="60" style="display:block;width:60px;height:auto;border:0;border-radius:4px;box-shadow:0 3px 8px rgba(0,0,0,.2)"></a></td>
         <td valign="middle">${btn(utm(p0.file, "pdf"), "Download the PDF")}</td></tr></table>`
         : `<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${pdfs.map(pdfRow).join("")}</table>`}
     </td>
@@ -124,19 +148,19 @@ export function render(pdfs: Pdf[], o: { attached: boolean; unsub: string }) {
       ${`<table role="presentation" cellpadding="0" cellspacing="0" align="center"><tr><td style="background:${ORANGE};border-radius:999px"><a href="${esc(utm("https://app.mandarinzest.com/", "trial"))}" style="display:inline-block;padding:14px 28px;${F};font-size:16px;font-weight:bold;color:#ffffff;text-decoration:none">Start my free week</a></td></tr></table>`}
     </td></tr></table></td></tr>`;
   const sign = `<tr><td style="padding:24px 4px 0;${F};font-size:15px;line-height:1.55;color:${INK}"><p style="margin:0 0 12px">Questions about Chinese, or the PDF? Just reply, it comes straight to us.</p><p style="margin:0">加油！<br><b>Antoine &amp; Dorota</b><br><span style="color:${MUT}">Founders of Mandarin Zest</span></p></td></tr>`;
-  const html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>${esc(subject)}</title></head><body style="margin:0;padding:0;background:#fffaf5">
+  const html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><style>@media (max-width:480px){.mz-pad{padding-left:20px!important;padding-right:20px!important}.mz-cover{display:none!important}}</style><title>${esc(subject)}</title></head><body style="margin:0;padding:0;background:#fffaf5">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0">${o.attached ? "It's attached" : "Your download link is inside"}, plus how to make every word stick.&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#fffaf5"><tr><td align="center" style="padding:22px 12px">
 <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px">
 <tr><td style="padding:4px 4px 18px"><a href="${esc(utm("https://www.mandarinzest.com/", "logo"))}"><img src="${ASSETS}logo.png" alt="Mandarin Zest" width="200" style="display:block;border:0;width:200px;height:auto"></a></td></tr>
-${hero}${app}${cta}${sign}
+${hero}${app}${cta}${sign}${signature((u, l) => esc(utm(u, l)), ASSETS)}
 <tr><td style="padding:26px 4px 6px;${F};font-size:12.5px;line-height:1.6;color:#8a7b70;border-top:1px solid #efe4da">You get this email because you asked for this PDF on mandarinzest.com. Now and then we'll also send you new free materials and Mandarin Zest news.<br><a href="${esc(o.unsub)}" style="color:#8a7b70">Unsubscribe</a> · ${esc(ADDRESS)}</td></tr>
 </table></td></tr></table></body></html>`;
   const text = [`${plural ? `Here are your ${what}` : `Here's your ${what}`}.`, o.attached ? "It's attached to this email." : "",
     ...pdfs.map((p) => `${p.title}: ${utm(p.file, "pdf")}`), "",
     "NOW MAKE IT STICK: the Mandarin Zest app", ...features.map((f) => `- ${f[1]}. ${f[2]}`), "",
     `Try it all free for 7 days, no card needed: ${utm("https://app.mandarinzest.com/", "trial")}`, "", "加油！ Antoine & Dorota, founders of Mandarin Zest", "",
-    `Unsubscribe: ${o.unsub}`, ADDRESS].filter((x) => x !== "").join("\n");
+    SIG_TEXT, "", `Unsubscribe: ${o.unsub}`, ADDRESS].filter((x, i, a) => x !== "" || a[i - 1] !== "").join("\n");
   return { subject, html, text };
 }
 
