@@ -1,0 +1,497 @@
+// Dashboard › Email: email marketing sent through Resend.
+// Campaigns: write an email from blocks, pick who sends it and who gets it, send a test, then send now or schedule it.
+// Contacts: our own email list (mk_contacts): imports from Kit (CSV), sign-ups from the website's forms, plus app users.
+// Sending, tracking and unsubscribing run on Supabase (mk-send, mk-t, mk-unsub, mk-subscribe).
+type Ctx = { sb: any; view: HTMLElement; toast: (t: string, bad?: boolean) => void; esc: (s: any) => string; setDirty: (d: boolean) => void };
+
+export const SENDERS: { k: string; name: string; addr: string; use: string }[] = [
+  { k: "antoine", name: "Antoine from Mandarin Zest", addr: "antoine@mandarinzest.com", use: "Personal notes, stories, news from Antoine" },
+  { k: "dorota", name: "Dorota from Mandarin Zest", addr: "dorota@mandarinzest.com", use: "Learning tips, bootcamps, notes from Dorota" },
+  { k: "founders", name: "Antoine & Dorota · Mandarin Zest", addr: "hello@mandarinzest.com", use: "Big announcements from both of you" },
+  { k: "team", name: "Mandarin Zest", addr: "hello@mandarinzest.com", use: "Newsletters, product updates, offers" },
+  { k: "club", name: "Mandarin Zest Club", addr: "club@mandarinzest.com", use: "Speaking Club news and sessions" },
+];
+const APP_LISTS: [string, string][] = [
+  ["app-all", "Everyone in the app"], ["app-paying", "Paying members (Club + Self-Study)"], ["app-club", "Club members"],
+  ["app-self", "Self-Study members"], ["app-trial", "On a free trial now"], ["app-ended", "Trial ended, never paid / left"],
+];
+const SRC: Record<string, string> = {
+  kit: "Imported from Kit", "free-pdf": "Free PDF downloads", "subscribe-bar": "Newsletter bar", "hsk-vocab-pdfs": "HSK vocab PDFs", "hsk-levels": "HSK levels PDF",
+  "hsk-map": "HSK words map", "bootcamp-waitlist": "Bootcamp waitlists", "account-hub": "Account hub", app: "App users (added when emailed)", manual: "Added by hand", website: "Website",
+};
+const STATUS: Record<string, [string, string]> = {
+  draft: ["Draft", "#efe6df;color:#6b5a4e"], scheduled: ["Scheduled", "#fff1d6;color:#8a5a00"], sending: ["Sending…", "#e3f0ff;color:#1d4f91"],
+  sent: ["Sent", "#e3f3df;color:#1d5e2b"], cancelled: ["Cancelled", "#f6e1e1;color:#8b2c2c"],
+};
+type Block = { t: string; text?: string; html?: string; src?: string; alt?: string; href?: string; url?: string; label?: string };
+type Camp = { id: string; name: string; subject: string; preheader: string; sender: string; blocks: Block[]; audience: { lists: string[]; exclude: string[] }; status: string; scheduled_at: string | null; sent_at?: string | null; total?: number };
+
+const n = (x: number) => (x ?? 0).toLocaleString("en-US");
+const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 1000) / 10}%` : "–");
+const when = (s?: string | null) => (s ? new Date(s).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "");
+const tile = (l: string, v: string, s = "") => `<div class="kpi"><p class="kl">${l}</p><p class="kv">${v}</p><p class="ks">${s}</p></div>`;
+const listName = (k: string) => k === "all" ? "Email list (everyone subscribed)" : k.startsWith("src:") ? SRC[k.slice(4)] || k.slice(4) : APP_LISTS.find((x) => x[0] === k)?.[1] || k;
+
+async function fn(c: Ctx, body: Record<string, unknown>) {
+  const { data, error } = await c.sb.functions.invoke("mk-send", { body });
+  if (error) {
+    let msg = error.message; try { msg = (await error.context.json()).error || msg; } catch { /* keep */ }
+    throw new Error(msg);
+  }
+  if (!data?.ok) throw new Error(data?.error || "Something went wrong");
+  return data;
+}
+
+function tabs(on: "camp" | "contacts") {
+  return `<div class="subtabs" role="tablist"><button role="tab" data-go="email" aria-selected="${on === "camp"}">Campaigns</button><button role="tab" data-go="email-contacts" aria-selected="${on === "contacts"}">Contacts</button></div>`;
+}
+function wireTabs(view: HTMLElement) {
+  view.querySelectorAll<HTMLElement>("[data-go]").forEach((b) => (b.onclick = () => (location.hash = b.dataset.go!)));
+}
+
+export async function emailView(c: Ctx, h: string) {
+  if (h === "email-contacts") return contacts(c);
+  if (h === "email-new") return newCampaign(c);
+  if (h.startsWith("email-")) return campaign(c, h.slice(6));
+  return campaigns(c);
+}
+
+/* ---------------- campaign list ---------------- */
+async function campaigns(c: Ctx) {
+  const { sb, view, esc } = c;
+  view.innerHTML = `<div class="bar"><h1>Email</h1><span class="grow"></span><a class="btn" href="#email-new">+ New email</a></div>${tabs("camp")}<div id="cl"><p class="note">Loading…</p></div>`;
+  wireTabs(view);
+  const [{ data, error }, lists] = await Promise.all([sb.rpc("mk_campaign_stats"), sb.rpc("mk_lists")]);
+  const box = view.querySelector("#cl")!;
+  if (error) { box.innerHTML = `<p class="msg">${esc(error.message)}</p>`; return; }
+  const L = lists.data || {}, rows = (data || []) as any[];
+  const sent = rows.filter((r) => r.status === "sent" || r.status === "sending");
+  const tot = sent.reduce((a, r) => ({ s: a.s + Number(r.sent), o: a.o + Number(r.opened), k: a.k + Number(r.clicked), u: a.u + Number(r.unsubscribed) }), { s: 0, o: 0, k: 0, u: 0 });
+  box.innerHTML = `
+    <div class="kpis">
+      ${tile("On the email list", n(L.all), `${n(L.unsubscribed)} unsubscribed${L.bounced ? ` · ${n(L.bounced)} bounced` : ""}`)}
+      ${tile("App users you can email", n(L.app?.["app-all"]), `${n(L.app?.["app-paying"])} paying · ${n(L.app?.["app-trial"])} on a trial`)}
+      ${tile("Emails sent", n(tot.s), `${sent.length} campaign${sent.length === 1 ? "" : "s"}`)}
+      ${tile("Opened", pct(tot.o, tot.s), "of emails sent (Apple Mail can count opens that weren't)")}
+      ${tile("Clicked", pct(tot.k, tot.s), `${n(tot.u)} unsubscribed after an email`)}
+    </div>
+    <section class="sc"><div class="mtab"><table class="mkl">
+      <tr><th>Email</th><th>From</th><th>Status</th><th>Sent to</th><th>Opened</th><th>Clicked</th><th>Unsub.</th></tr>
+      ${rows.map((r) => {
+        const st = STATUS[r.status] || [r.status, ""];
+        const s = Number(r.sent);
+        return `<tr data-id="${esc(r.id)}"><td><b>${esc(r.subject || "(no subject yet)")}</b><br><small>${esc(r.name)} · ${esc(r.status === "scheduled" ? "for " + when(r.scheduled_at) : r.sent_at ? when(r.sent_at) : "edited " + when(r.updated_at))}</small></td>
+          <td><small>${esc(SENDERS.find((x) => x.k === r.sender)?.name || r.sender)}</small></td>
+          <td><span class="pill" style="background:${st[1]}">${st[0]}</span></td>
+          <td>${r.status === "draft" || r.status === "scheduled" ? "<small>–</small>" : n(s) + (Number(r.total) > s ? ` <small>/ ${n(r.total)}</small>` : "")}</td>
+          <td>${s ? `${pct(r.opened, s)} <small>${n(r.opened)}</small>` : ""}</td><td>${s ? `${pct(r.clicked, s)} <small>${n(r.clicked)}</small>` : ""}</td><td>${s ? n(r.unsubscribed) : ""}</td></tr>`;
+      }).join("") || `<tr><td colspan="7"><p class="empty">No emails yet. Click “New email” to write the first one.</p></td></tr>`}
+    </table></div></section>`;
+  box.querySelectorAll<HTMLElement>("tr[data-id]").forEach((tr) => (tr.onclick = () => (location.hash = "email-" + tr.dataset.id)));
+}
+
+async function newCampaign(c: Ctx, from?: Camp) {
+  const { data: u } = await c.sb.auth.getUser();
+  const base = from
+    ? { name: from.name + " (copy)", subject: from.subject, preheader: from.preheader, sender: from.sender, blocks: from.blocks, audience: from.audience }
+    : { name: "New email " + new Date().toLocaleDateString("en-GB", { day: "numeric", month: "short" }), blocks: [{ t: "p", html: "Hi {{first_name}}," }, { t: "p", html: "" }, { t: "sign", text: "Talk soon," }], audience: { lists: ["all"], exclude: [] } };
+  const { data, error } = await c.sb.from("mk_campaigns").insert({ ...base, created_by: u?.user?.id ?? null }).select("id").single();
+  if (error) { c.toast(error.message, true); location.hash = "email"; return; }
+  history.replaceState(null, "", "#email-" + data.id);
+  campaign(c, data.id);
+}
+
+/* ---------------- one campaign ---------------- */
+let timer: any = 0;
+async function campaign(c: Ctx, id: string) {
+  const { sb, view, esc } = c;
+  clearInterval(timer);
+  view.innerHTML = `<p class="note">Loading…</p>`;
+  const [{ data: camp, error }, { data: L }] = await Promise.all([sb.from("mk_campaigns").select("*").eq("id", id).single(), sb.rpc("mk_lists")]);
+  if (error || !camp) { view.innerHTML = `<p class="msg">Email not found.</p>`; return; }
+  if (["sending", "sent", "cancelled"].includes(camp.status)) return report(c, camp);
+  editor(c, camp as Camp, L || {});
+}
+
+function blockHTML(c: Ctx, b: Block, i: number, sender: string) {
+  const { esc } = c;
+  const tools = `<span class="mkt"><button type="button" data-up="${i}" title="Move up">↑</button><button type="button" data-down="${i}" title="Move down">↓</button><button type="button" data-del="${i}" title="Remove">✕</button></span>`;
+  const lab = (t: string) => `<div class="lab">${t}${tools}</div>`;
+  switch (b.t) {
+    case "h": return lab("Heading") + `<input data-k="text" value="${esc(b.text)}" placeholder="Heading" class="mkh">`;
+    case "h3": return lab("Subheading") + `<input data-k="text" value="${esc(b.text)}" placeholder="Subheading" class="mkh3">`;
+    case "p": return lab(`Text <span class="mkfmt"><button type="button" data-cmd="bold"><b>B</b></button><button type="button" data-cmd="italic"><i>I</i></button><button type="button" data-cmd="link">Link</button><button type="button" data-cmd="insertUnorderedList">• List</button><button type="button" data-cmd="first">+ First name</button></span>`) +
+      `<div class="ce-p mkp" contenteditable="true" data-ph="Write here…">${b.html || ""}</div>`;
+    case "img": return lab("Image") + `<div class="mkimg">${b.src ? `<img src="${esc(b.src)}" alt="">` : `<div class="pick">No image yet</div>`}
+      <div class="g2"><div class="fld"><label>Image <span class="hint">JPEG or PNG, resized for email</span></label><div class="mini"><button type="button" data-upl="${i}">Upload an image</button></div></div>
+      <div class="fld"><label>Or its address</label><input data-k="src" value="${esc(b.src)}" placeholder="https://…"></div>
+      <div class="fld"><label>Description <span class="hint">for screen readers</span></label><input data-k="alt" value="${esc(b.alt)}"></div>
+      <div class="fld"><label>Link <span class="hint">optional</span></label><input data-k="href" value="${esc(b.href)}" placeholder="https://…"></div></div></div>`;
+    case "btn": return lab("Button") + `<div class="g2"><div class="fld"><label>Text</label><input data-k="label" value="${esc(b.label)}" placeholder="Try the app free"></div><div class="fld"><label>Link</label><input data-k="url" value="${esc(b.url)}" placeholder="https://app.mandarinzest.com/"></div></div>`;
+    case "app": return lab("App card") + `<p class="note" style="margin:0">A card for the Mandarin Zest app with a “Try the app free” button.</p>`;
+    case "hr": return lab("Divider") + `<hr style="border:0;border-top:2px dotted #f0c7a6;margin:6px 0">`;
+    case "sign": return lab("Signature") + `<div class="g2"><div class="fld"><label>Closing line</label><input data-k="text" value="${esc(b.text)}" placeholder="Talk soon,"></div><div class="fld"><label>Signed</label><input disabled value="${esc({ antoine: "Antoine 杰安", dorota: "Dorota 東方洛", founders: "Antoine & Dorota", team: "The Mandarin Zest team", club: "The Mandarin Zest Club team" }[sender] || "")}"></div></div>`;
+  }
+  return "";
+}
+
+function editor(c: Ctx, camp: Camp, L: any) {
+  const { sb, view, esc, toast } = c;
+  let saved = JSON.stringify(camp), count = -1, prevT: any = 0, cntT: any = 0, saveT: any = 0;
+  const srcs = Object.keys(L.sources || {}).sort((a, b) => (L.sources[b] - L.sources[a]));
+  const opt = (k: string, nn: number, kind: "lists" | "exclude") => `<label class="mkchk"><input type="checkbox" data-${kind}="${esc(k)}" ${camp.audience[kind].includes(k) ? "checked" : ""}> ${esc(listName(k))} <small>${n(nn)}</small></label>`;
+  const aud = (kind: "lists" | "exclude") => `
+    <div class="mkg"><b>Email list</b>${opt("all", L.all, kind)}${srcs.map((s) => opt("src:" + s, L.sources[s], kind)).join("")}</div>
+    <div class="mkg"><b>App users</b>${APP_LISTS.map(([k]) => opt(k, L.app?.[k] ?? 0, kind)).join("")}</div>`;
+  const localNow = () => { const d = new Date(Date.now() + 36e5); d.setMinutes(0, 0, 0); return new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 16); };
+
+  view.innerHTML = `<div class="mkroot">
+    <div class="bar"><a class="btn alt sm" href="#email">← All emails</a><h1 style="font-size:22px">${esc(camp.status === "scheduled" ? "Scheduled email" : "Write an email")}</h1><span class="grow"></span>
+      <span class="note" id="svd"></span><button class="btn alt sm" id="dup" type="button">Duplicate</button><button class="btn alt sm" id="delc" type="button">Delete</button></div>
+    ${camp.status === "scheduled" ? `<div class="mksched">Scheduled for <b>${esc(when(camp.scheduled_at))}</b>. You can still edit it: the latest saved version goes out. <button class="btn alt sm" id="unsch" type="button">Cancel the schedule</button></div>` : ""}
+    <div class="mked">
+      <div class="mkl1">
+        <section class="sc"><div class="g2">
+          <div class="fld wide"><label>Subject <span class="hint" id="sjn"></span></label><input id="subject" value="${esc(camp.subject)}" placeholder="What the inbox shows first" maxlength="150"></div>
+          <div class="fld wide"><label>Preview text <span class="hint">the grey line after the subject in the inbox</span></label><input id="preheader" value="${esc(camp.preheader)}" placeholder="Optional, one short sentence" maxlength="200"></div>
+          <div class="fld"><label>From</label><select id="sender">${SENDERS.map((s) => `<option value="${s.k}" ${s.k === camp.sender ? "selected" : ""}>${esc(s.name)}</option>`).join("")}</select><p class="note" id="sndr" style="margin:4px 0 0"></p></div>
+          <div class="fld"><label>Name <span class="hint">only you see it</span></label><input id="cname" value="${esc(camp.name)}"></div>
+        </div></section>
+        <section class="sc"><header><h2>Content</h2><span class="note">Type <b>{{first_name}}</b> for the person's first name (“there” when we don't know it)</span></header>
+          <div id="blocks"></div>
+          <div class="adder"><b>Add</b>${[["p", "Text"], ["h", "Heading"], ["h3", "Subheading"], ["img", "Image"], ["btn", "Button"], ["app", "App card"], ["hr", "Divider"], ["sign", "Signature"]].map(([t, l]) => `<button type="button" data-add="${t}">${l}</button>`).join("")}</div>
+        </section>
+        <section class="sc"><header><h2>Who gets it</h2><span class="mkcount" id="cnt">…</span></header>
+          ${aud("lists")}
+          <details class="mkex" ${camp.audience.exclude.length ? "open" : ""}><summary>Leave people out</summary><p class="note">Anyone in these groups won't get this email, even if they're in a group above.</p>${aud("exclude")}</details>
+          <p class="note">People who unsubscribed or whose address bounced never get emails. Each person gets the email once, even if they're in several groups.</p>
+        </section>
+        <section class="sc"><header><h2>Send</h2></header>
+          <div class="mksend">
+            <div class="fld"><label>Send a test to <span class="hint">up to 5 addresses, separated by commas</span></label><div style="display:flex;gap:8px"><input id="testto" placeholder="Your email"><button class="btn alt" id="test" type="button">Send test</button></div></div>
+            <div class="mkgo"><button class="btn green" id="now" type="button">Send now</button>
+              <span>or schedule for</span><input type="datetime-local" id="at" value="${camp.scheduled_at ? new Date(new Date(camp.scheduled_at).getTime() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 16) : localNow()}"><button class="btn alt" id="sch" type="button">Schedule</button></div>
+            <p class="note">Times are in your computer's time zone (${esc(Intl.DateTimeFormat().resolvedOptions().timeZone)}). Replies go to contact@mandarinzest.com.</p>
+          </div>
+        </section>
+      </div>
+      <div class="mkr"><div class="mkpv"><div class="mkpvh"><span id="pfrom"></span><b id="psubj"></b><span id="ppre"></span></div><iframe id="pv" title="Preview"></iframe></div>
+        <p class="note">Preview, with your name as the first name. Tracking and the unsubscribe link are added when it's sent.</p></div>
+    </div></div>`;
+  const root = view.querySelector(".mkroot") as HTMLElement; // listeners go on this, not on #view (it stays between pages)
+  const $ = (s: string) => view.querySelector(s) as HTMLElement;
+  const inp = (s: string) => view.querySelector(s) as HTMLInputElement;
+  const sndr = () => { const s = SENDERS.find((x) => x.k === camp.sender)!; $("#sndr").textContent = `${s.addr} · ${s.use}`; };
+  const sj = () => { const l = inp("#subject").value.length; $("#sjn").textContent = l > 60 ? `${l} characters: phones cut it after about 40 to 60` : ""; };
+  sndr(); sj();
+
+  const draw = () => {
+    $("#blocks").innerHTML = camp.blocks.map((b, i) => `<div class="blk" data-i="${i}">${blockHTML(c, b, i, camp.sender)}</div>`).join("") || `<p class="note">Add a block below.</p>`;
+  };
+  const collect = () => {
+    camp.subject = inp("#subject").value; camp.preheader = inp("#preheader").value; camp.name = inp("#cname").value || "Untitled email";
+    camp.sender = (view.querySelector("#sender") as HTMLSelectElement).value;
+    view.querySelectorAll<HTMLElement>("#blocks .blk").forEach((el) => {
+      const b = camp.blocks[Number(el.dataset.i)];
+      el.querySelectorAll<HTMLInputElement>("input[data-k]").forEach((x) => ((b as any)[x.dataset.k!] = x.value.trim()));
+      const ce = el.querySelector<HTMLElement>("[contenteditable]"); if (ce) b.html = ce.innerHTML.replace(/<br>$/, "");
+    });
+    const pick = (k: string) => [...view.querySelectorAll<HTMLInputElement>(`input[data-${k}]:checked`)].map((x) => x.getAttribute("data-" + k)!);
+    camp.audience = { lists: pick("lists"), exclude: pick("exclude") };
+  };
+  const save = async (quiet = true) => {
+    collect();
+    const now = JSON.stringify(camp);
+    if (now === saved) return true;
+    const { error } = await sb.from("mk_campaigns").update({ name: camp.name, subject: camp.subject, preheader: camp.preheader, sender: camp.sender, blocks: camp.blocks, audience: camp.audience, updated_at: new Date().toISOString() }).eq("id", camp.id);
+    if (error) { toast(error.message, true); return false; }
+    saved = now; c.setDirty(false); $("#svd").textContent = "Saved " + new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+    if (!quiet) toast("Saved");
+    return true;
+  };
+  const preview = () => {
+    clearTimeout(prevT);
+    prevT = setTimeout(async () => {
+      collect();
+      try {
+        const r = await fn(c, { action: "preview", draft: camp });
+        (view.querySelector("#pv") as HTMLIFrameElement).srcdoc = r.html.replace("<head>", '<head><base target="_blank">');
+        $("#pfrom").textContent = r.from.replace(/<.*>/, "").trim(); $("#psubj").textContent = r.subject || "(no subject)"; $("#ppre").textContent = camp.preheader;
+      } catch (e) { $("#psubj").textContent = "Preview failed: " + (e as Error).message; }
+    }, 600);
+  };
+  const recount = () => {
+    clearTimeout(cntT);
+    cntT = setTimeout(async () => {
+      collect();
+      $("#cnt").textContent = "counting…";
+      try { count = (await fn(c, { action: "count", audience: camp.audience })).count; $("#cnt").textContent = `${n(count)} ${count === 1 ? "person" : "people"}`; }
+      catch (e) { $("#cnt").textContent = (e as Error).message; }
+    }, 400);
+  };
+  const changed = () => { c.setDirty(true); $("#svd").textContent = "Not saved yet"; clearTimeout(saveT); saveT = setTimeout(() => save(), 2000); preview(); };
+
+  draw(); preview(); recount();
+  root.addEventListener("input", (e) => {
+    const t = e.target as HTMLElement;
+    if (t.matches("input[data-lists],input[data-exclude]")) { recount(); changed(); return; }
+    if (t.id === "subject") sj();
+    changed();
+  });
+  root.addEventListener("change", (e) => {
+    const t = e.target as HTMLElement;
+    if (t.id === "sender") { collect(); sndr(); draw(); changed(); }
+    if (t.matches("input[data-k=src]")) { collect(); draw(); }
+  });
+  root.addEventListener("mousedown", (e) => { if ((e.target as HTMLElement).closest("[data-cmd]")) e.preventDefault(); });
+  root.addEventListener("click", async (e) => {
+    const t = e.target as HTMLElement, btn = t.closest<HTMLElement>("button");
+    if (!btn) return;
+    const d = btn.dataset;
+    if (d.add) { collect(); camp.blocks.push(d.add === "btn" ? { t: "btn", label: "Try the app free", url: "https://app.mandarinzest.com/" } : d.add === "sign" ? { t: "sign", text: "Talk soon," } : { t: d.add }); draw(); changed(); return; }
+    if (d.del || d.up || d.down) {
+      collect();
+      const i = Number(d.del ?? d.up ?? d.down), j = d.up ? i - 1 : i + 1;
+      if (d.del) camp.blocks.splice(i, 1);
+      else if (j >= 0 && j < camp.blocks.length) [camp.blocks[i], camp.blocks[j]] = [camp.blocks[j], camp.blocks[i]];
+      draw(); changed(); return;
+    }
+    if (d.cmd) {
+      const ce = btn.closest(".blk")?.querySelector<HTMLElement>("[contenteditable]"); if (!ce) return;
+      if (document.activeElement !== ce) ce.focus();
+      if (d.cmd === "link") { const u = prompt("Link address (https://…)"); if (u && /^(https?:\/\/|mailto:)/i.test(u.trim())) document.execCommand("createLink", false, u.trim()); }
+      else if (d.cmd === "first") document.execCommand("insertText", false, "{{first_name}}");
+      else document.execCommand(d.cmd);
+      changed(); return;
+    }
+    if (d.upl) { const url = await uploadEmailImage(c); if (url) { collect(); camp.blocks[Number(d.upl)].src = url; draw(); changed(); } return; }
+    if (btn.id === "test") {
+      if (!(await save())) return;
+      btn.setAttribute("disabled", ""); btn.textContent = "Sending…";
+      try { const r = await fn(c, { action: "test", campaign: camp.id, to: inp("#testto").value.split(/[,;\s]+/).filter(Boolean) }); toast("Test sent to " + r.sent.join(", ")); }
+      catch (er) { toast((er as Error).message, true); }
+      btn.removeAttribute("disabled"); btn.textContent = "Send test"; return;
+    }
+    if (btn.id === "now" || btn.id === "sch") {
+      if (!(await save())) return;
+      if (!camp.subject.trim()) { toast("Add a subject first", true); return; }
+      if (count <= 0) { toast("Nobody would get this email: pick who gets it", true); return; }
+      const at = btn.id === "sch" ? new Date(inp("#at").value) : null;
+      if (at && (isNaN(+at) || +at < Date.now() + 6e4)) { toast("Pick a time in the future", true); return; }
+      const who = `${n(count)} ${count === 1 ? "person" : "people"}`;
+      if (!confirm(at ? `Schedule “${camp.subject}” for ${when(at.toISOString())}, to about ${who}?` : `Send “${camp.subject}” to ${who} now, from ${SENDERS.find((s) => s.k === camp.sender)!.name}?\n\nThis can't be undone once it's sent.`)) return;
+      btn.setAttribute("disabled", "");
+      try {
+        await fn(c, { action: "start", campaign: camp.id, at: at ? at.toISOString() : undefined });
+        toast(at ? "Scheduled" : "Sending started"); c.setDirty(false); campaign(c, camp.id);
+      } catch (er) { toast((er as Error).message, true); btn.removeAttribute("disabled"); }
+      return;
+    }
+    if (btn.id === "unsch") {
+      const { error } = await sb.from("mk_campaigns").update({ status: "draft", scheduled_at: null }).eq("id", camp.id).eq("status", "scheduled");
+      if (error) toast(error.message, true); else { toast("Back to draft"); campaign(c, camp.id); }
+      return;
+    }
+    if (btn.id === "dup") { await save(); return newCampaign(c, camp); }
+    if (btn.id === "delc") {
+      if (!confirm("Delete this draft? This can't be undone.")) return;
+      const { error } = await sb.from("mk_campaigns").delete().eq("id", camp.id).in("status", ["draft", "scheduled"]);
+      if (error) toast(error.message, true); else { c.setDirty(false); location.hash = "email"; }
+    }
+  });
+}
+
+// email images: JPEG (or PNG when transparent), max 1200 px wide. WebP doesn't show in Outlook.
+async function uploadEmailImage(c: Ctx): Promise<string | null> {
+  const file = await new Promise<File | null>((res) => { const i = document.createElement("input"); i.type = "file"; i.accept = "image/*"; i.onchange = () => res(i.files?.[0] || null); i.click(); });
+  if (!file) return null;
+  const img = await createImageBitmap(file).catch(() => null);
+  if (!img) { c.toast("That file isn't an image", true); return null; }
+  const scale = Math.min(1, 1200 / img.width), cv = document.createElement("canvas");
+  cv.width = Math.round(img.width * scale); cv.height = Math.round(img.height * scale);
+  const g = cv.getContext("2d")!; g.drawImage(img, 0, 0, cv.width, cv.height);
+  const px = g.getImageData(0, 0, cv.width, cv.height).data; let alpha = false;
+  for (let k = 3; k < px.length; k += 4 * 7) if (px[k] < 250) { alpha = true; break; }
+  const type = alpha ? "image/png" : "image/jpeg";
+  const blob = await new Promise<Blob | null>((r) => cv.toBlob(r, type, 0.86));
+  if (!blob) return null;
+  const name = `email/${Date.now().toString(36)}-${file.name.replace(/\.[^.]+$/, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 40) || "image"}.${alpha ? "png" : "jpg"}`;
+  c.toast("Uploading…");
+  const { error } = await c.sb.storage.from("site-images").upload(name, blob, { contentType: type, cacheControl: "31536000" });
+  if (error) { c.toast(error.message, true); return null; }
+  return c.sb.storage.from("site-images").getPublicUrl(name).data.publicUrl;
+}
+
+/* ---------------- report (sending / sent) ---------------- */
+async function report(c: Ctx, camp: any) {
+  const { sb, view, esc } = c;
+  const [{ data: rows }, { data: lk }, pv] = await Promise.all([
+    sb.rpc("mk_campaign_stats"), sb.rpc("mk_link_clicks", { p_campaign: camp.id }), fn(c, { action: "preview", draft: camp }).catch(() => null),
+  ]);
+  const r = (rows || []).find((x: any) => x.id === camp.id) || {};
+  const s = Number(r.sent || 0), total = Number(r.total || 0), st = STATUS[camp.status];
+  const links: string[] = lk?.links || [], clicks = lk?.clicks || {};
+  const linkRows = links.map((u, i) => ({ u, k: Number(clicks[i] || 0) })).sort((a, b) => b.k - a.k);
+  view.innerHTML = `
+    <div class="bar"><a class="btn alt sm" href="#email">← All emails</a><h1 style="font-size:22px">${esc(camp.subject)}</h1><span class="pill" style="background:${st[1]}">${st[0]}</span><span class="grow"></span>
+      ${camp.status === "sending" ? `<button class="btn alt sm" id="stop" type="button">Stop sending</button>` : ""}<button class="btn alt sm" id="dup" type="button">Duplicate as a new email</button></div>
+    <p class="period">${esc(camp.name)} · from ${esc(SENDERS.find((x) => x.k === camp.sender)?.name || camp.sender)} · to ${esc((camp.audience?.lists || []).map(listName).join(", "))}${camp.audience?.exclude?.length ? ` · leaving out ${esc(camp.audience.exclude.map(listName).join(", "))}` : ""}${camp.sent_at ? ` · sent ${esc(when(camp.sent_at))}` : camp.started_at ? ` · started ${esc(when(camp.started_at))}` : ""}</p>
+    ${camp.status === "sending" ? `<div class="mkprog"><span style="width:${total ? (s / total) * 100 : 0}%"></span></div><p class="note">${n(s)} of ${n(total)} sent. About 400 go out every minute; this page updates by itself.</p>` : ""}
+    <div class="kpis">
+      ${tile("Sent", n(s), total > s && camp.status !== "sending" ? `${n(total - s)} not sent (${n(r.failed)} failed)` : "")}
+      ${tile("Opened", pct(r.opened, s), `${n(r.opened)} people`)}
+      ${tile("Clicked", pct(r.clicked, s), `${n(r.clicked)} people · ${pct(r.clicked, r.opened)} of openers`)}
+      ${tile("Unsubscribed", n(r.unsubscribed), pct(r.unsubscribed, s))}
+    </div>
+    <div class="mked"><div class="mkl1">
+      <section class="sc"><header><h2>Clicks per link</h2></header>${linkRows.length ? `<div class="mtab"><table><tr><th>Link</th><th>People</th></tr>${linkRows.map((x) => `<tr><td><a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.u.replace(/^https?:\/\//, "").replace(/[?&]utm_[^&]+/g, "").replace(/\?$/, "").slice(0, 70))}</a></td><td>${n(x.k)}</td></tr>`).join("")}</table></div>` : `<p class="empty">No links yet.</p>`}
+        <p class="note">Opens are counted when the email's images load, so some apps count more or fewer than the real number. Clicks are reliable.</p></section>
+      <section class="sc"><header><h2>Recipients</h2><input id="rq" placeholder="Search an email" style="max-width:220px"></header><div id="rl" class="mtab"><p class="note">Loading…</p></div></section>
+    </div><div class="mkr"><div class="mkpv"><iframe id="pv" title="The email"></iframe></div></div></div>`;
+  if (pv) (view.querySelector("#pv") as HTMLIFrameElement).srcdoc = pv.html.replace("<head>", '<head><base target="_blank">');
+  const loadR = async (q = "") => {
+    let qq = sb.from("mk_sends").select("email,status,sent_at,opened_at,clicked_at,error").eq("campaign_id", camp.id).order("clicked_at", { ascending: false, nullsFirst: false }).order("opened_at", { ascending: false, nullsFirst: false }).limit(200);
+    if (q) qq = qq.ilike("email", `%${q}%`);
+    const { data } = await qq;
+    (view.querySelector("#rl") as HTMLElement).innerHTML = `<table><tr><th>Email</th><th>Status</th><th>Opened</th><th>Clicked</th></tr>${(data || []).map((x: any) => `<tr><td>${esc(x.email)}</td><td><small title="${esc(x.error || "")}">${esc(x.status)}</small></td><td>${x.opened_at ? "✓" : ""}</td><td>${x.clicked_at ? "✓" : ""}</td></tr>`).join("")}</table>`;
+  };
+  loadR();
+  let qT: any; (view.querySelector("#rq") as HTMLInputElement).oninput = (e) => { clearTimeout(qT); qT = setTimeout(() => loadR((e.target as HTMLInputElement).value.trim()), 300); };
+  (view.querySelector("#dup") as HTMLElement).onclick = () => newCampaign(c, camp);
+  const stop = view.querySelector("#stop") as HTMLElement | null;
+  if (stop) stop.onclick = async () => { if (!confirm("Stop sending? People who haven't got it yet won't get it.")) return; try { await fn(c, { action: "cancel", campaign: camp.id }); campaign(c, camp.id); } catch (e) { c.toast((e as Error).message, true); } };
+  clearInterval(timer);
+  if (camp.status === "sending") timer = setInterval(() => { if (location.hash === "#email-" + camp.id) campaign(c, camp.id); else clearInterval(timer); }, 15000);
+}
+
+/* ---------------- contacts ---------------- */
+function parseCSV(t: string): string[][] {
+  const rows: string[][] = []; let row: string[] = [], f = "", q = false;
+  t = t.replace(/^\uFEFF/, "");
+  const semi = !t.slice(0, t.indexOf("\n") > 0 ? t.indexOf("\n") : 500).includes(",");
+  for (let i = 0; i < t.length; i++) {
+    const ch = t[i];
+    if (q) { if (ch === '"') { if (t[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += ch; }
+    else if (ch === '"') q = true;
+    else if (ch === "," || (semi && ch === ";")) { row.push(f); f = ""; }
+    else if (ch === "\n" || ch === "\r") { if (ch === "\r" && t[i + 1] === "\n") i++; row.push(f); f = ""; if (row.some((x) => x.trim())) rows.push(row); row = []; }
+    else f += ch;
+  }
+  row.push(f); if (row.some((x) => x.trim())) rows.push(row);
+  return rows;
+}
+
+async function contacts(c: Ctx) {
+  const { sb, view, esc, toast } = c;
+  view.innerHTML = `<div class="bar"><h1>Email</h1><span class="grow"></span><button class="btn alt sm" id="exp" type="button">Download CSV</button><button class="btn" id="imp" type="button">Import from Kit (CSV)</button></div>${tabs("contacts")}<div id="cs"><p class="note">Loading…</p></div>`;
+  wireTabs(view);
+  const { data: L } = await sb.rpc("mk_lists");
+  const srcs = Object.entries((L?.sources || {}) as Record<string, number>).sort((a, b) => b[1] - a[1]);
+  const box = view.querySelector("#cs") as HTMLElement;
+  box.innerHTML = `
+    <div class="kpis">${tile("Subscribed", n(L?.all), "on the email list")}${tile("Unsubscribed", n(L?.unsubscribed))}${tile("Bounced or spam", n(L?.bounced), "never emailed again")}${tile("App users", n(L?.app?.["app-all"]), "can be emailed from Campaigns")}</div>
+    <section class="sc"><header><h2>Where they came from</h2></header>${srcs.length ? `<div class="chips">${srcs.map(([k, v]) => `<span class="chip" data-src="${esc(k)}">${esc(SRC[k] || k)} · ${n(v)}</span>`).join("")}</div>` : `<p class="empty">Nobody yet. Import your Kit list, and new sign-ups from the website's forms appear here by themselves.</p>`}</section>
+    <section class="sc"><header><h2>People</h2>
+      <input id="q" placeholder="Search a name or email" style="max-width:240px">
+      <select id="fs"><option value="">Everyone</option><option value="subscribed">Subscribed</option><option value="unsubscribed">Unsubscribed</option><option value="bounced">Bounced / spam</option></select>
+      <select id="fsrc"><option value="">All sources</option>${srcs.map(([k]) => `<option value="${esc(k)}">${esc(SRC[k] || k)}</option>`).join("")}</select></header>
+      <form id="add" class="mkadd"><input name="email" type="email" required placeholder="Add someone: email"><input name="first" placeholder="First name"><button class="btn alt sm" type="submit">Add</button></form>
+      <div id="pl" class="mtab"><p class="note">Loading…</p></div></section>`;
+  const q = box.querySelector("#q") as HTMLInputElement, fs = box.querySelector("#fs") as HTMLSelectElement, fsrc = box.querySelector("#fsrc") as HTMLSelectElement;
+  const load = async () => {
+    let qq = sb.from("mk_contacts").select("email,name,first_name,sources,tags,status,created_at,sent_n,open_n,click_n", { count: "exact" }).order("created_at", { ascending: false }).limit(200);
+    const s = q.value.trim().replace(/[%,()]/g, "");
+    if (s) qq = qq.or(`email.ilike.%${s}%,name.ilike.%${s}%,first_name.ilike.%${s}%`);
+    if (fs.value === "bounced") qq = qq.in("status", ["bounced", "complained"]); else if (fs.value) qq = qq.eq("status", fs.value);
+    if (fsrc.value) qq = qq.contains("sources", [fsrc.value]);
+    const { data, count, error } = await qq;
+    const pl = box.querySelector("#pl") as HTMLElement;
+    if (error) { pl.innerHTML = `<p class="msg">${esc(error.message)}</p>`; return; }
+    pl.innerHTML = `<table class="mlist"><tr><th>Person</th><th>From</th><th>Joined</th><th>Emails</th><th>Opened</th><th>Clicked</th><th></th></tr>
+      ${(data || []).map((p: any) => `<tr class="${p.status === "subscribed" ? "" : "off"}"><td><b>${esc(p.first_name || p.name || "")}</b> ${esc(p.email)}${p.tags?.length ? `<br><small>${esc(p.tags.join(", "))}</small>` : ""}</td>
+        <td><small>${esc((p.sources || []).map((x: string) => SRC[x] || x).join(", "))}</small></td><td><small>${esc(new Date(p.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "2-digit" }))}</small></td>
+        <td>${n(p.sent_n)}</td><td>${n(p.open_n)}</td><td>${n(p.click_n)}</td>
+        <td>${p.status === "subscribed" ? `<button class="btn alt sm" data-un="${esc(p.email)}">Unsubscribe</button>` : p.status === "unsubscribed" ? `<button class="btn alt sm" data-re="${esc(p.email)}" title="Only if they asked to come back">Resubscribe</button>` : `<small>${esc(p.status)}</small>`}</td></tr>`).join("") || `<tr><td colspan="7"><p class="empty">Nobody matches.</p></td></tr>`}</table>
+      ${(count || 0) > 200 ? `<p class="note">Showing the newest 200 of ${n(count || 0)}. Search to find someone.</p>` : ""}`;
+  };
+  let t: any; q.oninput = () => { clearTimeout(t); t = setTimeout(load, 300); }; fs.onchange = load; fsrc.onchange = load;
+  box.querySelectorAll<HTMLElement>("[data-src]").forEach((ch) => (ch.onclick = () => { fsrc.value = ch.dataset.src!; load(); }));
+  load();
+  box.addEventListener("click", async (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>("[data-un],[data-re]"); if (!b) return;
+    const un = !!b.dataset.un, em = b.dataset.un || b.dataset.re!;
+    if (!un && !confirm(`Resubscribe ${em}? Only do this if they asked to get emails again.`)) return;
+    const { error } = await sb.from("mk_contacts").update({ status: un ? "unsubscribed" : "subscribed", unsub_at: un ? new Date().toISOString() : null, updated_at: new Date().toISOString() }).eq("email", em);
+    if (error) toast(error.message, true); else { toast(un ? "Unsubscribed" : "Subscribed again"); load(); }
+  });
+  (box.querySelector("#add") as HTMLFormElement).onsubmit = async (e) => {
+    e.preventDefault();
+    const fd = new FormData(e.target as HTMLFormElement), em = String(fd.get("email")).trim(), first = String(fd.get("first")).trim();
+    const { data, error } = await sb.rpc("mk_import", { p_rows: [{ email: em, first_name: first, name: first }], p_source: "manual", p_tags: [] });
+    if (error) toast(error.message, true); else { toast(data.added ? "Added" : "Already on the list (updated)"); (e.target as HTMLFormElement).reset(); load(); }
+  };
+  (view.querySelector("#imp") as HTMLElement).onclick = () => importKit(c, () => contacts(c));
+  (view.querySelector("#exp") as HTMLElement).onclick = async () => {
+    const all: any[] = [];
+    for (let from = 0; ; from += 1000) {
+      const { data } = await sb.from("mk_contacts").select("email,first_name,name,status,sources,tags,created_at").order("created_at").range(from, from + 999);
+      all.push(...(data || [])); if (!data || data.length < 1000) break;
+    }
+    const cell = (v: any) => `"${String(Array.isArray(v) ? v.join(", ") : v ?? "").replace(/"/g, '""')}"`;
+    const csv = ["email,first_name,name,status,sources,tags,joined", ...all.map((p) => [p.email, p.first_name, p.name, p.status, p.sources, p.tags, p.created_at?.slice(0, 10)].map(cell).join(","))].join("\n");
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["\uFEFF" + csv], { type: "text/csv" })); a.download = "mandarin-zest-email-list.csv"; a.click();
+  };
+}
+
+function importKit(c: Ctx, done: () => void) {
+  const { esc, sb, toast } = c;
+  const m = document.createElement("div"); m.className = "modal";
+  m.innerHTML = `<div class="box" style="max-width:640px"><div class="bar"><b style="font-size:18px">Import your Kit list</b><span class="grow"></span><button class="btn alt sm" type="button" data-x>Close</button></div>
+    <ol class="note" style="margin:0 0 12px;padding-left:18px;line-height:1.6"><li>In Kit, open <b>Subscribers</b>, select all, and choose <b>Export</b> (Kit emails you a CSV file).</li><li>Drop that file here. People who unsubscribed or bounced in Kit come in as unsubscribed, so they never get our emails.</li></ol>
+    <div class="drop" id="kd"><b>Drop the CSV file here, or click to choose</b></div><div id="kr"></div></div>`;
+  document.body.appendChild(m);
+  m.addEventListener("click", (e) => { const t = e.target as HTMLElement; if (t === m || t.closest("[data-x]")) m.remove(); });
+  const drop = m.querySelector("#kd") as HTMLElement, out = m.querySelector("#kr") as HTMLElement;
+  const inp = document.createElement("input"); inp.type = "file"; inp.accept = ".csv,text/csv"; inp.hidden = true; drop.appendChild(inp);
+  const go = async (f?: File | null) => {
+    if (!f) return;
+    const rows = parseCSV(await f.text());
+    if (rows.length < 2) { out.innerHTML = `<p class="msg">This file looks empty.</p>`; return; }
+    const head = rows[0].map((h) => h.trim().toLowerCase());
+    const col = (re: RegExp) => head.findIndex((h) => re.test(h));
+    const ce = col(/^(email|e-mail|email[ _]address|email_address|subscriber email)$/) >= 0 ? col(/^(email|e-mail|email[ _]address|email_address|subscriber email)$/) : col(/mail/);
+    const cf = col(/^(first[ _]?name|firstname|prénom)$/), cn = col(/^(name|full[ _]name)$/), ct = col(/^tags?$/), cs = col(/^(state|status|subscriber state)$/);
+    if (ce < 0) { out.innerHTML = `<p class="msg">No email column found. Columns in this file: ${esc(head.join(", "))}</p>`; return; }
+    const people: any[] = []; let unsub = 0, unconf = 0;
+    for (const r of rows.slice(1)) {
+      const email = (r[ce] || "").trim(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) continue;
+      const st = cs >= 0 ? (r[cs] || "").trim().toLowerCase() : "active";
+      if (/inactive|unconfirm|pending/.test(st)) { unconf++; continue; }
+      const off = /cancel|unsub|bounce|complain|cold|spam/.test(st);
+      if (off) unsub++;
+      people.push({ email, first_name: cf >= 0 ? r[cf] : (cn >= 0 ? (r[cn] || "").split(/\s+/)[0] : ""), name: cn >= 0 ? r[cn] : (cf >= 0 ? r[cf] : ""), tags: ct >= 0 ? r[ct] : "", unsub: off });
+    }
+    out.innerHTML = `<div class="sc" style="margin-top:12px"><p style="margin:0 0 8px"><b>${n(people.length)}</b> people found${unsub ? `, of whom <b>${n(unsub)}</b> unsubscribed or bounced in Kit (they'll stay unsubscribed)` : ""}.${unconf ? ` ${n(unconf)} never confirmed their sign-up in Kit and are skipped.` : ""}</p>
+      <p class="note" style="margin:0 0 10px">Columns used: email “${esc(head[ce])}”${cf >= 0 ? `, first name “${esc(head[cf])}”` : ""}${ct >= 0 ? `, tags “${esc(head[ct])}”` : ""}${cs >= 0 ? `, status “${esc(head[cs])}”` : ""}.</p>
+      <div class="fld"><label>Add a tag to all of them <span class="hint">optional</span></label><input id="ktag" placeholder="e.g. kit-2026"></div>
+      <div style="margin-top:12px"><button class="btn" id="kgo" type="button">Import ${n(people.length)} people</button></div><p class="note" id="kst"></p></div>`;
+    (out.querySelector("#kgo") as HTMLElement).onclick = async (e) => {
+      const b = e.target as HTMLButtonElement; b.disabled = true;
+      const tag = (out.querySelector("#ktag") as HTMLInputElement).value.trim();
+      let added = 0, updated = 0;
+      for (let i = 0; i < people.length; i += 500) {
+        (out.querySelector("#kst") as HTMLElement).textContent = `Importing… ${n(Math.min(i + 500, people.length))} / ${n(people.length)}`;
+        const { data, error } = await sb.rpc("mk_import", { p_rows: people.slice(i, i + 500), p_source: "kit", p_tags: tag ? [tag] : [] });
+        if (error) { toast(error.message, true); b.disabled = false; return; }
+        added += data.added; updated += data.updated;
+      }
+      toast(`Imported: ${n(added)} new, ${n(updated)} already there`);
+      m.remove(); done();
+    };
+  };
+  drop.addEventListener("click", (e) => { if (e.target !== inp) inp.click(); });
+  inp.onchange = () => go(inp.files?.[0]);
+  drop.addEventListener("dragover", (e) => { e.preventDefault(); drop.classList.add("over"); });
+  drop.addEventListener("dragleave", () => drop.classList.remove("over"));
+  drop.addEventListener("drop", (e) => { e.preventDefault(); drop.classList.remove("over"); go(e.dataTransfer?.files?.[0]); });
+}
