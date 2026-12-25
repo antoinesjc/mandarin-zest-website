@@ -15,17 +15,19 @@ Deno.serve(async (req) => {
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || email.length > 200) return ok();
     const raw = String(b.source ?? (b.bootcamp ? "bootcamp-waitlist" : "website"));
     const source = raw.split("|")[0].trim().toLowerCase().replace(/[^a-z0-9-]+/g, "-").slice(0, 40) || "website";
-    const tag = b.bootcamp ? String(b.bootcamp).slice(0, 80) : (raw.split("|")[1] || "").trim().slice(0, 80);
+    // bootcamp waitlists: tag "bootcamp" for everyone, plus one for the bootcamp they picked ("Seed (absolute beginner)" → bootcamp-seed)
+    const camp = (t: string) => { const w = t.replace(/\(.*?\)/g, "").trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60); return !w || /^all-bootcamps?$/.test(w) ? "" : w.includes("bootcamp") ? w : "bootcamp-" + w; };
+    const tags = b.bootcamp ? ["bootcamp", camp(String(b.bootcamp))].filter(Boolean) : [(raw.split("|")[1] || "").trim().slice(0, 80)].filter(Boolean);
     const name = String(b.name ?? "").trim().slice(0, 80) || null;
     const { data: old } = await db.from("mk_contacts").select("sources, tags, status, name").eq("email", email).maybeSingle();
     const now = new Date().toISOString();
     if (old) {
       await db.from("mk_contacts").update({
-        sources: [...new Set([...(old.sources ?? []), source])], tags: [...new Set([...(old.tags ?? []), ...(tag ? [tag] : [])])],
+        sources: [...new Set([...(old.sources ?? []), source])], tags: [...new Set([...(old.tags ?? []), ...tags])],
         name: old.name || name, status: old.status === "unsubscribed" ? "subscribed" : old.status, unsub_at: old.status === "unsubscribed" ? null : undefined, updated_at: now,
       }).eq("email", email);
     } else {
-      await db.from("mk_contacts").insert({ email, name, first_name: name ? name.split(/\s+/)[0] : null, sources: [source], tags: tag ? [tag] : [] });
+      await db.from("mk_contacts").insert({ email, name, first_name: name ? name.split(/\s+/)[0] : null, sources: [source], tags });
     }
   } catch (e) { console.error(e); }
   return ok();

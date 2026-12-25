@@ -19,6 +19,11 @@ const SRC: Record<string, string> = {
   kit: "Imported from Kit", "free-pdf": "Free PDF downloads", "subscribe-bar": "Newsletter bar", "hsk-vocab-pdfs": "HSK vocab PDFs", "hsk-levels": "HSK levels PDF",
   "hsk-map": "HSK words map", "bootcamp-waitlist": "Bootcamp waitlists", "account-hub": "Account hub", app: "App users (added when emailed)", manual: "Added by hand", website: "Website",
 };
+const TAGS: Record<string, string> = {
+  bootcamp: "Interested in a bootcamp (all)", "bootcamp-seed": "Bootcamp: Seed", "bootcamp-sprout": "Bootcamp: Sprout", "bootcamp-seedling": "Bootcamp: Seedling",
+  "taiwanese-mandarin-minibootcamp": "Bootcamp: Taiwanese Mandarin", "chinese-pronunciation-bootcamp": "Bootcamp: Pronunciation", "former-customers": "Former customers (Kit)",
+};
+const tagName = (t: string) => TAGS[t] || (t.startsWith("bootcamp-") ? "Bootcamp: " + t.slice(9).replace(/-/g, " ") : t.replace(/-/g, " "));
 const STATUS: Record<string, [string, string]> = {
   draft: ["Draft", "#efe6df;color:#6b5a4e"], scheduled: ["Scheduled", "#fff1d6;color:#8a5a00"], sending: ["Sending…", "#e3f0ff;color:#1d4f91"],
   sent: ["Sent", "#e3f3df;color:#1d5e2b"], cancelled: ["Cancelled", "#f6e1e1;color:#8b2c2c"],
@@ -30,7 +35,7 @@ const n = (x: number) => (x ?? 0).toLocaleString("en-US");
 const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 1000) / 10}%` : "–");
 const when = (s?: string | null) => (s ? new Date(s).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "");
 const tile = (l: string, v: string, s = "") => `<div class="kpi"><p class="kl">${l}</p><p class="kv">${v}</p><p class="ks">${s}</p></div>`;
-const listName = (k: string) => k === "all" ? "Email list (everyone subscribed)" : k.startsWith("src:") ? SRC[k.slice(4)] || k.slice(4) : APP_LISTS.find((x) => x[0] === k)?.[1] || k;
+const listName = (k: string) => k === "all" ? "Email list (everyone subscribed)" : k.startsWith("tag:") ? tagName(k.slice(4)) : k.startsWith("src:") ? SRC[k.slice(4)] || k.slice(4) : APP_LISTS.find((x) => x[0] === k)?.[1] || k;
 
 async function fn(c: Ctx, body: Record<string, unknown>) {
   const { data, error } = await c.sb.functions.invoke("mk-send", { body });
@@ -139,9 +144,11 @@ function editor(c: Ctx, camp: Camp, L: any) {
   const { sb, view, esc, toast } = c;
   let saved = JSON.stringify(camp), count = -1, prevT: any = 0, cntT: any = 0, saveT: any = 0;
   const srcs = Object.keys(L.sources || {}).sort((a, b) => (L.sources[b] - L.sources[a]));
+  const tagsL = Object.keys(L.tags || {}).sort((a, b) => (a === "bootcamp" ? -1 : b === "bootcamp" ? 1 : L.tags[b] - L.tags[a]));
   const opt = (k: string, nn: number, kind: "lists" | "exclude") => `<label class="mkchk"><input type="checkbox" data-${kind}="${esc(k)}" ${camp.audience[kind].includes(k) ? "checked" : ""}> ${esc(listName(k))} <small>${n(nn)}</small></label>`;
   const aud = (kind: "lists" | "exclude") => `
     <div class="mkg"><b>Email list</b>${opt("all", L.all, kind)}${srcs.map((s) => opt("src:" + s, L.sources[s], kind)).join("")}</div>
+    ${tagsL.length ? `<div class="mkg"><b>Tags</b>${tagsL.map((t) => opt("tag:" + t, L.tags[t], kind)).join("")}</div>` : ""}
     <div class="mkg"><b>App users</b>${APP_LISTS.map(([k]) => opt(k, L.app?.[k] ?? 0, kind)).join("")}</div>`;
   const localNow = () => { const d = new Date(Date.now() + 36e5); d.setMinutes(0, 0, 0); return new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 16); };
 
@@ -387,35 +394,40 @@ async function contacts(c: Ctx) {
   wireTabs(view);
   const { data: L } = await sb.rpc("mk_lists");
   const srcs = Object.entries((L?.sources || {}) as Record<string, number>).sort((a, b) => b[1] - a[1]);
+  const tgs = Object.entries((L?.tags || {}) as Record<string, number>).sort((a, b) => (a[0] === "bootcamp" ? -1 : b[0] === "bootcamp" ? 1 : b[1] - a[1]));
   const box = view.querySelector("#cs") as HTMLElement;
   box.innerHTML = `
     <div class="kpis">${tile("Subscribed", n(L?.all), "on the email list")}${tile("Unsubscribed", n(L?.unsubscribed))}${tile("Bounced or spam", n(L?.bounced), "never emailed again")}${tile("App users", n(L?.app?.["app-all"]), "can be emailed from Campaigns")}</div>
-    <section class="sc"><header><h2>Where they came from</h2></header>${srcs.length ? `<div class="chips">${srcs.map(([k, v]) => `<span class="chip" data-src="${esc(k)}">${esc(SRC[k] || k)} · ${n(v)}</span>`).join("")}</div>` : `<p class="empty">Nobody yet. Import your Kit list, and new sign-ups from the website's forms appear here by themselves.</p>`}</section>
+    <section class="sc"><header><h2>Where they came from</h2></header>${srcs.length ? `<div class="chips">${srcs.map(([k, v]) => `<span class="chip" data-src="${esc(k)}">${esc(SRC[k] || k)} · ${n(v)}</span>`).join("")}</div>` : `<p class="empty">Nobody yet. Import your Kit list, and new sign-ups from the website's forms appear here by themselves.</p>`}
+      ${tgs.length ? `<h2 style="margin:14px 0 8px">Tags</h2><div class="chips">${tgs.map(([k, v]) => `<span class="chip" data-tag="${esc(k)}">${esc(tagName(k))} · ${n(v)}</span>`).join("")}</div>` : ""}</section>
     <section class="sc"><header><h2>People</h2>
       <input id="q" placeholder="Search a name or email" style="max-width:240px">
       <select id="fs"><option value="">Everyone</option><option value="subscribed">Subscribed</option><option value="unsubscribed">Unsubscribed</option><option value="bounced">Bounced / spam</option></select>
-      <select id="fsrc"><option value="">All sources</option>${srcs.map(([k]) => `<option value="${esc(k)}">${esc(SRC[k] || k)}</option>`).join("")}</select></header>
+      <select id="fsrc"><option value="">All sources</option>${srcs.map(([k]) => `<option value="${esc(k)}">${esc(SRC[k] || k)}</option>`).join("")}</select>
+      <select id="ftag"><option value="">All tags</option>${tgs.map(([k]) => `<option value="${esc(k)}">${esc(tagName(k))}</option>`).join("")}</select></header>
       <form id="add" class="mkadd"><input name="email" type="email" required placeholder="Add someone: email"><input name="first" placeholder="First name"><button class="btn alt sm" type="submit">Add</button></form>
       <div id="pl" class="mtab"><p class="note">Loading…</p></div></section>`;
-  const q = box.querySelector("#q") as HTMLInputElement, fs = box.querySelector("#fs") as HTMLSelectElement, fsrc = box.querySelector("#fsrc") as HTMLSelectElement;
+  const q = box.querySelector("#q") as HTMLInputElement, fs = box.querySelector("#fs") as HTMLSelectElement, fsrc = box.querySelector("#fsrc") as HTMLSelectElement, ftag = box.querySelector("#ftag") as HTMLSelectElement;
   const load = async () => {
     let qq = sb.from("mk_contacts").select("email,name,first_name,sources,tags,status,created_at,sent_n,open_n,click_n", { count: "exact" }).order("created_at", { ascending: false }).limit(200);
     const s = q.value.trim().replace(/[%,()]/g, "");
     if (s) qq = qq.or(`email.ilike.%${s}%,name.ilike.%${s}%,first_name.ilike.%${s}%`);
     if (fs.value === "bounced") qq = qq.in("status", ["bounced", "complained"]); else if (fs.value) qq = qq.eq("status", fs.value);
     if (fsrc.value) qq = qq.contains("sources", [fsrc.value]);
+    if (ftag.value) qq = qq.contains("tags", [ftag.value]);
     const { data, count, error } = await qq;
     const pl = box.querySelector("#pl") as HTMLElement;
     if (error) { pl.innerHTML = `<p class="msg">${esc(error.message)}</p>`; return; }
     pl.innerHTML = `<table class="mlist"><tr><th>Person</th><th>From</th><th>Joined</th><th>Emails</th><th>Opened</th><th>Clicked</th><th></th></tr>
-      ${(data || []).map((p: any) => `<tr class="${p.status === "subscribed" ? "" : "off"}"><td><b>${esc(p.first_name || p.name || "")}</b> ${esc(p.email)}${p.tags?.length ? `<br><small>${esc(p.tags.join(", "))}</small>` : ""}</td>
+      ${(data || []).map((p: any) => `<tr class="${p.status === "subscribed" ? "" : "off"}"><td><b>${esc(p.first_name || p.name || "")}</b> ${esc(p.email)}${p.tags?.length ? `<br><small>${esc(p.tags.map(tagName).join(", "))}</small>` : ""}</td>
         <td><small>${esc((p.sources || []).map((x: string) => SRC[x] || x).join(", "))}</small></td><td><small>${esc(new Date(p.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "2-digit" }))}</small></td>
         <td>${n(p.sent_n)}</td><td>${n(p.open_n)}</td><td>${n(p.click_n)}</td>
         <td>${p.status === "subscribed" ? `<button class="btn alt sm" data-un="${esc(p.email)}">Unsubscribe</button>` : p.status === "unsubscribed" ? `<button class="btn alt sm" data-re="${esc(p.email)}" title="Only if they asked to come back">Resubscribe</button>` : `<small>${esc(p.status)}</small>`}</td></tr>`).join("") || `<tr><td colspan="7"><p class="empty">Nobody matches.</p></td></tr>`}</table>
       ${(count || 0) > 200 ? `<p class="note">Showing the newest 200 of ${n(count || 0)}. Search to find someone.</p>` : ""}`;
   };
-  let t: any; q.oninput = () => { clearTimeout(t); t = setTimeout(load, 300); }; fs.onchange = load; fsrc.onchange = load;
+  let t: any; q.oninput = () => { clearTimeout(t); t = setTimeout(load, 300); }; fs.onchange = load; fsrc.onchange = load; ftag.onchange = load;
   box.querySelectorAll<HTMLElement>("[data-src]").forEach((ch) => (ch.onclick = () => { fsrc.value = ch.dataset.src!; load(); }));
+  box.querySelectorAll<HTMLElement>("[data-tag]").forEach((ch) => (ch.onclick = () => { ftag.value = ch.dataset.tag!; load(); }));
   load();
   box.addEventListener("click", async (e) => {
     const b = (e.target as HTMLElement).closest<HTMLElement>("[data-un],[data-re]"); if (!b) return;
