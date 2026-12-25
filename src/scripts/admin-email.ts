@@ -460,7 +460,7 @@ function importKit(c: Ctx, done: () => void) {
     const head = rows[0].map((h) => h.trim().toLowerCase());
     const col = (re: RegExp) => head.findIndex((h) => re.test(h));
     const ce = col(/^(email|e-mail|email[ _]address|email_address|subscriber email)$/) >= 0 ? col(/^(email|e-mail|email[ _]address|email_address|subscriber email)$/) : col(/mail/);
-    const cf = col(/^(first[ _]?name|firstname|prénom)$/), cn = col(/^(name|full[ _]name)$/), ct = col(/^tags?$/), cs = col(/^(state|status|subscriber state)$/);
+    const cf = col(/^(first[ _]?name|firstname|prénom)$/), cn = col(/^(name|full[ _]name)$/), ct = col(/^tags?$/), cs = col(/^(status|subscriber state)$/) >= 0 ? col(/^(status|subscriber state)$/) : col(/^state$/); // Kit also has a "state" column for the region
     if (ce < 0) { out.innerHTML = `<p class="msg">No email column found. Columns in this file: ${esc(head.join(", "))}</p>`; return; }
     const people: any[] = []; let unsub = 0, unconf = 0;
     for (const r of rows.slice(1)) {
@@ -469,7 +469,10 @@ function importKit(c: Ctx, done: () => void) {
       if (/inactive|unconfirm|pending/.test(st)) { unconf++; continue; }
       const off = /cancel|unsub|bounce|complain|cold|spam/.test(st);
       if (off) unsub++;
-      people.push({ email, first_name: cf >= 0 ? r[cf] : (cn >= 0 ? (r[cn] || "").split(/\s+/)[0] : ""), name: cn >= 0 ? r[cn] : (cf >= 0 ? r[cf] : ""), tags: ct >= 0 ? r[ct] : "", unsub: off });
+      // Kit's tags are comma-separated, and its automatic "Imported October 16th, 2026 at 10:22 PM" tags contain commas too: drop those
+      const tags = ct >= 0 ? (r[ct] || "").replace(/Imported [A-Z][a-z]+ \d{1,2}(st|nd|rd|th)?, \d{4} at \d{1,2}:\d{2} [AP]M,?/g, "").split(",").map((t) => t.trim()).filter(Boolean).map((t) => t.toLowerCase().replace(/\s+/g, "-")).join(",") : "";
+      const nm = (cf >= 0 ? r[cf] : cn >= 0 ? r[cn] : "").replace(/\s*\|\s*/g, " ").trim();
+      people.push({ email, first_name: nm.split(/\s+/)[0] || "", name: nm, tags, unsub: off });
     }
     out.innerHTML = `<div class="sc" style="margin-top:12px"><p style="margin:0 0 8px"><b>${n(people.length)}</b> people found${unsub ? `, of whom <b>${n(unsub)}</b> unsubscribed or bounced in Kit (they'll stay unsubscribed)` : ""}.${unconf ? ` ${n(unconf)} never confirmed their sign-up in Kit and are skipped.` : ""}</p>
       <p class="note" style="margin:0 0 10px">Columns used: email “${esc(head[ce])}”${cf >= 0 ? `, first name “${esc(head[cf])}”` : ""}${ct >= 0 ? `, tags “${esc(head[ct])}”` : ""}${cs >= 0 ? `, status “${esc(head[cs])}”` : ""}.</p>
