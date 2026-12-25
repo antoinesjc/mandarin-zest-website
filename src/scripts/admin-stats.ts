@@ -272,8 +272,8 @@ const usd = (v: number, dp = 0) => "US$" + (Math.round(v * 10 ** dp) / 10 ** dp)
 const monthName = (m: string, long = false) => new Date(m + "-01T00:00:00Z").toLocaleDateString("en-GB", { month: long ? "long" : "short", year: long ? "numeric" : undefined, timeZone: "UTC" });
 const growth = (now: number, prev: number) => (!prev ? (now ? `<span class="dl up">new</span>` : "") : `<span class="dl ${now >= prev ? "up" : "down"}">${now >= prev ? "+" : ""}${Math.round(((now - prev) / prev) * 100)}%</span>`);
 // stacked bars (SVG): series = [{ name, color, values }]
-function stackBars(labels: string[], series: { name: string; color: string; values: number[] }[], fmt = (v: number) => n(v)) {
-  const W = 620, H = 250, L = 46, B = 26, T = 14;
+function stackBars(labels: string[], series: { name: string; color: string; values: number[] }[], fmt = (v: number) => n(v), opt: { proj?: number; foot?: string[] } = {}) {
+  const W = 630, H = opt.foot ? 268 : 250, L = 58, B = opt.foot ? 44 : 26, T = 14;
   const tot = labels.map((_, i) => series.reduce((a, s) => a + s.values[i], 0));
   const max = Math.max(1, ...tot);
   const p10 = Math.pow(10, Math.floor(Math.log10(max))), top = Math.ceil(max / p10) * p10;
@@ -282,14 +282,44 @@ function stackBars(labels: string[], series: { name: string; color: string; valu
   const grid = [0, 0.5, 1].map((f) => `<line x1="${L}" x2="${W}" y1="${y(top * f)}" y2="${y(top * f)}" class="gl"/><text x="${L - 6}" y="${y(top * f) + 4}" class="ax" text-anchor="end">${fmt(top * f)}</text>`).join("");
   const bars = labels.map((l, i) => {
     let acc = 0;
-    const segs = series.map((s) => { const v = s.values[i]; if (!v) return ""; const y1 = y(acc + v), y0 = y(acc); acc += v; return `<rect x="${x(i) - bw / 2}" y="${y1}" width="${bw}" height="${Math.max(0, y0 - y1 - 1.5)}" rx="3" fill="${s.color}"><title>${l}: ${s.name} ${fmt(v)}</title></rect>`; }).join("");
-    return `${segs}<text x="${x(i)}" y="${y(tot[i]) - 5}" class="ax" text-anchor="middle" style="font-weight:800;fill:#173f17">${tot[i] ? fmt(tot[i]) : ""}</text><text x="${x(i)}" y="${H - 6}" class="ax" text-anchor="middle">${l}</text>`;
+    const pj = i === opt.proj;
+    const segs = series.map((s) => { const v = s.values[i]; if (!v) return ""; const y1 = y(acc + v), y0 = y(acc); acc += v; return `<rect x="${x(i) - bw / 2}" y="${y1}" width="${bw}" height="${Math.max(0, y0 - y1 - 1.5)}" rx="3" fill="${s.color}"${pj ? ` fill-opacity=".35" stroke="${s.color}" stroke-width="1.5" stroke-dasharray="4 3"` : ""}><title>${l}: ${s.name} ${pj ? "about " : ""}${fmt(v)}</title></rect>`; }).join("");
+    return `${segs}<text x="${x(i)}" y="${y(tot[i]) - 5}" class="ax" text-anchor="middle" style="font-weight:800;fill:${pj ? "#8a7b70" : "#173f17"}">${tot[i] ? (pj ? "~" : "") + fmt(tot[i]) : ""}</text><text x="${x(i)}" y="${H - (opt.foot ? 24 : 6)}" class="ax" text-anchor="middle"${pj ? ' style="font-style:italic"' : ""}>${l}</text>${opt.foot?.[i] ? `<text x="${x(i)}" y="${H - 7}" class="ax" text-anchor="middle" style="fill:#b4401a;font-weight:700">${opt.foot[i]}</text>` : ""}`;
   }).join("");
   const legend = `<div class="lg">${series.map((s) => `<span><i style="background:${s.color};height:10px;width:10px"></i>${s.name}</span>`).join("")}</div>`;
   return `${legend}<svg viewBox="0 0 ${W} ${H}" class="lc" role="img" aria-label="${labels.map((l, i) => `${l}: ${fmt(tot[i])}`).join(", ")}">${grid}${bars}</svg>`;
 }
 
-async function memView(ctx: Ctx, el: HTMLElement, fresh = false) {
+const shortDay = (s: string) => new Date(s).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Asia/Taipei" });
+
+// next month's monthly revenue: today's, minus members who cancelled and are leaving, plus what new members brought in on
+// average (last 3 months, or since the plan launched), minus the usual share of cancellations (average of the last 3 months)
+function project(M: any[], members: any[]) {
+  const recent = M.slice(-3);
+  const rates = recent.map((r) => { const i = M.indexOf(r), p = M[i - 1]; const base = p ? p.mrr.club + p.mrr.self : 0; return base ? ((r.cancelled_mrr?.club ?? 0) + (r.cancelled_mrr?.self ?? 0)) / base : null; }).filter((x) => x !== null) as number[];
+  const rate = rates.length ? rates.reduce((a, b) => a + b, 0) / rates.length : 0;
+  const now = M[M.length - 1];
+  const [y, m] = now.month.split("-").map(Number), month = `${m === 12 ? y + 1 : y}-${String((m % 12) + 1).padStart(2, "0")}`;
+  const lo: number[] = [], hi: number[] = [];
+  const tier = (t: "club" | "self") => {
+    const first = M.findIndex((r) => r.new[t] > 0);
+    const use = first < 0 ? [] : M.slice(Math.max(first, M.length - 3));
+    const avg = (f: (r: any) => number) => (use.length ? use.reduce((a, r) => a + f(r), 0) / use.length : 0);
+    const added = avg((r) => r.new_mrr?.[t] ?? 0), joins = avg((r) => r.new[t]);
+    const out = members.filter((x) => x.active && x.canceling && x.tier === t);
+    const leaving = out.reduce((a, x) => a + (x.mrr || 0), 0);
+    const base = Math.max(0, now.mrr[t] - leaving);
+    const lost = base * rate;
+    lo.push(base + Math.min(...use.map((r) => r.new_mrr?.[t] ?? 0), added) - base * Math.max(rate, ...rates));
+    hi.push(base + Math.max(...use.map((r) => r.new_mrr?.[t] ?? 0), added) - base * Math.min(rate, ...rates));
+    const members_ = Math.max(0, Math.round(now.members[t] - out.length + joins - (now.members[t] - out.length) * rate));
+    return { mrr: Math.round((base + added - lost) * 100) / 100, leaving, added, lost, months: use.length, members: members_ };
+  };
+  const club = tier("club"), self = tier("self");
+  return { month, rate, club, self, low: Math.max(0, lo[0] + lo[1]), high: hi[0] + hi[1] };
+}
+
+export async function memView(ctx: Ctx, el: HTMLElement, fresh = false) {
   const { sb, esc } = ctx;
   if (fresh) el.innerHTML = `<p class="note">Asking Stripe for the latest numbers (about half a minute)…</p>`;
   const { data, error } = await sb.functions.invoke("site-stripe", { body: { fresh } });
@@ -298,6 +328,7 @@ async function memView(ctx: Ctx, el: HTMLElement, fresh = false) {
   const mrr = (r: any) => r.mrr.club + r.mrr.self, mem = (r: any) => r.members.club + r.members.self;
   const startMembers = mem(prev), lost = now.cancelled.club + now.cancelled.self, joined = now.new.club + now.new.self;
   const churn = startMembers ? lost / startMembers : 0;
+  const leaving = (data.members as any[]).filter((m) => m.active && m.canceling);
   const collected = (r: any) => Object.values(r.collected_usd || {}).reduce((a: number, b: any) => a + Number(b), 0) as number;
   const kpis = [
     tile("Monthly revenue now", usd(mrr(now)), `${growth(mrr(now), mrr(prev))} vs end of ${monthName(prev.month || now.month)}`, "Stripe"),
@@ -306,17 +337,31 @@ async function memView(ctx: Ctx, el: HTMLElement, fresh = false) {
     tile("Yearly run rate", usd(mrr(now) * 12), "monthly revenue × 12", "Stripe"),
     tile("Per member", usd(mem(now) ? mrr(now) / mem(now) : 0, 2), "average a month", "Stripe"),
     tile(`New in ${monthName(now.month)}`, n(joined), `${now.new.club} Club · ${now.new.self} Self-Study`, "Stripe"),
-    tile(`Left in ${monthName(now.month)}`, n(lost), startMembers ? `${pct(churn)} of ${startMembers} members` : "", "Stripe"),
+    tile(`Left in ${monthName(now.month)}`, n(lost), `${startMembers ? `${pct(churn)} of ${startMembers} members` : ""}${leaving.length ? ` · ${leaving.length} still have access until ${leaving.map((m) => shortDay(m.ends)).join(", ")}` : ""}`, "Stripe"),
     tile(`Collected in ${monthName(now.month)}`, usd(collected(now)), "all payments, after refunds", "Stripe"),
   ].join("");
   const labels = M.map((r) => monthName(r.month) + (r.partial ? "*" : ""));
-  const mrrChart = stackBars(labels, [{ name: "Club", color: "#2b8a3e", values: M.map((r) => r.mrr.club) }, { name: "Self-Study", color: "#ec7a36", values: M.map((r) => r.mrr.self) }], (v) => usd(v));
+  const pr = project(M, data.members as any[]);
+  const nextLabel = monthName(pr.month) + " (proj.)";
+  const mrrChart = stackBars([...labels, nextLabel], [{ name: "Club", color: "#2b8a3e", values: [...M.map((r) => r.mrr.club), pr.club.mrr] }, { name: "Self-Study", color: "#ec7a36", values: [...M.map((r) => r.mrr.self), pr.self.mrr] }], (v) => usd(v), { proj: M.length });
+  const newChart = stackBars(labels, [{ name: "New Club members", color: "#2b8a3e", values: M.map((r) => r.new.club) }, { name: "New Self-Study members", color: "#ec7a36", values: M.map((r) => r.new.self) }], (v) => n(v),
+    { foot: M.map((r) => { const l = r.cancelled.club + r.cancelled.self; return l ? `${l} left` : ""; }) });
+  const projBox = `<div class="proj">
+      <div><p class="kl">Projected monthly revenue, end of ${monthName(pr.month, true)}</p><p class="kv">~${usd(pr.club.mrr + pr.self.mrr)}</p>
+        <p class="ks">${growth(pr.club.mrr + pr.self.mrr, mrr(now))} vs now · likely between ${usd(pr.low)} and ${usd(pr.high)}</p></div>
+      <table><tr><th></th><th>Club</th><th>Self-Study</th></tr>
+        <tr><td>Monthly revenue now</td><td>${usd(now.mrr.club)}</td><td>${usd(now.mrr.self)}</td></tr>
+        <tr><td>− members who cancelled and are leaving</td><td>−${usd(pr.club.leaving)}</td><td>${pr.self.leaving ? "−" + usd(pr.self.leaving) : "–"}</td></tr>
+        <tr><td>+ new members (average of ${pr.club.months} months / ${pr.self.months} month${pr.self.months === 1 ? "" : "s"})</td><td>+${usd(pr.club.added)}</td><td>+${usd(pr.self.added)}</td></tr>
+        <tr><td>− more cancellations (${pct(pr.rate)} a month on average)</td><td>−${usd(pr.club.lost)}</td><td>−${usd(pr.self.lost)}</td></tr>
+        <tr class="t"><td>Projected for ${monthName(pr.month, true)}</td><td>~${usd(pr.club.mrr)} <small>${pr.club.members} members</small></td><td>~${usd(pr.self.mrr)} <small>${pr.self.members} members</small></td></tr></table>
+    </div>`;
   const memChart = stackBars(labels, [{ name: "Club", color: "#2b8a3e", values: M.map((r) => r.members.club) }, { name: "Self-Study", color: "#ec7a36", values: M.map((r) => r.members.self) }]);
   const kinds = [...new Set(M.flatMap((r) => Object.keys(r.collected_usd || {})))];
   const KC: Record<string, string> = { Club: "#2b8a3e", "Self-Study": "#ec7a36", Bootcamps: "#8a5cc2", "Trial sessions and classes": "#257de0", "Library books": "#f2a541", "Writing sheets": "#5e9e57", "Shop (Odoo PDFs)": "#b9aca2", Other: "#d8cfc7" };
   const colChart = stackBars(labels, kinds.map((k) => ({ name: k, color: KC[k] || "#ccc", values: M.map((r) => (r.collected_usd || {})[k] || 0) })), (v) => usd(v));
   const rows = M.map((r, i) => { const p = M[i - 1]; return `<tr><td>${monthName(r.month, true)}${r.partial ? " <small>(so far)</small>" : ""}</td>
-      <td>${r.new.club}</td><td>${r.new.self}</td><td>${r.cancelled.club + r.cancelled.self || ""}</td>
+      <td>${r.new.club}</td><td>${r.new.self}</td><td>${r.new_mrr ? "+" + usd(r.new_mrr.club + r.new_mrr.self) : ""}</td><td>${r.cancelled.club + r.cancelled.self || ""}</td><td>${r.cancelled_mrr && r.cancelled_mrr.club + r.cancelled_mrr.self ? "−" + usd(r.cancelled_mrr.club + r.cancelled_mrr.self) : ""}</td>
       <td>${r.members.club}</td><td>${r.members.self}</td><td>${usd(r.mrr.club)}</td><td>${usd(r.mrr.self)}</td><td><b>${usd(mrr(r))}</b></td>
       <td>${p ? growth(mrr(r), mrr(p)) : ""}</td><td>${usd(collected(r))}</td></tr>`; }).reverse().join("");
   const members = (data.members as any[]);
@@ -324,11 +369,13 @@ async function memView(ctx: Ctx, el: HTMLElement, fresh = false) {
       <td>${m.tier === "club" ? "Club" : "Self-Study"} ${m.plan}${m.source === "one-time" ? " <small>(paid once)</small>" : ""}</td>
       <td>${new Date(m.since).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}</td>
       <td>${m.active ? usd(m.mrr, 2) : "–"}</td>
-      <td>${!m.active ? `Ended${m.until ? " " + new Date(m.until).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : ""}` : m.canceling ? `<span class="warn">Cancelling</span>` : `<span class="okc">Active</span>`}</td></tr>`;
+      <td>${!m.active ? `Ended${m.until ? " " + new Date(m.until).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : ""}` : m.canceling ? `<span class="warn">Leaving${m.ends ? " " + shortDay(m.ends) : ""}</span>${m.canceled_at ? `<br><small>cancelled ${shortDay(m.canceled_at)}</small>` : ""}` : `<span class="okc">Active</span>`}</td></tr>`;
   el.innerHTML = `
     <div class="kpis">${kpis}</div>
-    <div class="grid two">${card("Monthly revenue (MRR) at the end of each month", "Stripe", mrrChart)}${card("Paying members at the end of each month", "Stripe", memChart)}</div>
-    ${card("Month by month", "Stripe", `<div class="mtab"><table><thead><tr><th>Month</th><th>New Club</th><th>New Self-Study</th><th>Left</th><th>Club</th><th>Self-Study</th><th>Club MRR</th><th>Self-Study MRR</th><th>MRR</th><th>Growth</th><th>Collected</th></tr></thead><tbody>${rows}</tbody></table></div>`, true,
+    ${card(`Monthly revenue (MRR) at the end of each month, and ${monthName(pr.month, true)} projected`, "Stripe", `<div class="projw"><div>${mrrChart}</div>${projBox}</div>`, true,
+      `The projection starts from today's monthly revenue, removes the members who already cancelled, adds what new members brought in on average over the last ${pr.club.months} months (Self-Study: since it launched), and removes the usual share of cancellations. A rough guide, not a promise: one big month moves it a lot.`)}
+    <div class="grid two">${card("New members each month", "Stripe", newChart, false, "In red: members who cancelled that month. Plans paid once count when they run out.")}${card("Paying members at the end of each month", "Stripe", memChart)}</div>
+    ${card("Month by month", "Stripe", `<div class="mtab"><table><thead><tr><th>Month</th><th>New Club</th><th>New Self-Study</th><th>New revenue</th><th>Left</th><th>Lost revenue</th><th>Club</th><th>Self-Study</th><th>Club MRR</th><th>Self-Study MRR</th><th>MRR</th><th>Growth</th><th>Collected</th></tr></thead><tbody>${rows}</tbody></table></div>`, true,
       "MRR = what the memberships bring in a month: yearly plans count for a twelfth. Old one-time yearly Club payments count for a twelfth for the 12 months they cover. Collected = every payment that month (memberships, bootcamps, sessions, books, shop), after refunds. Euros are converted to US$ at today's rate.")}
     ${card("Money collected each month, by what it was for", "Stripe", colChart, true)}
     ${card(`Members (${members.filter((m) => m.active).length} paying now)`, "Stripe", `<p style="margin:0 0 8px"><label class="small"><input type="checkbox" id="mAll"> Show people who left too</label></p><div class="mtab"><table class="mlist"><thead><tr><th>Member</th><th>Plan</th><th>Since</th><th>A month</th><th>Status</th></tr></thead><tbody>${members.filter((m) => m.active).map(mrow).join("")}</tbody></table></div>`, true,

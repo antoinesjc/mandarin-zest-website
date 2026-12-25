@@ -55,7 +55,7 @@ function kindOf(name: string): string {
   return "Other";
 }
 
-type Span = { email: string; name: string; tier: "club" | "self"; plan: "monthly" | "yearly"; start: number; end: number | null; mrr: number; mrrUntil?: number; discount?: { start: number; end: number | null; pct?: number; off?: number }[]; status: string; canceling: boolean; currency: string; price: number; source: string };
+type Span = { email: string; name: string; tier: "club" | "self"; plan: "monthly" | "yearly"; start: number; end: number | null; mrr: number; mrrUntil?: number; discount?: { start: number; end: number | null; pct?: number; off?: number }[]; status: string; canceling: boolean; canceledAt?: number; endsAt?: number; currency: string; price: number; source: string };
 
 function mrrAt(s: Span, t: number) {
   if (t < s.start || (s.end !== null && t >= s.end)) return 0;
@@ -101,6 +101,9 @@ async function compute() {
       start: (s.start_date ?? s.created) * 1000, end: s.ended_at ? s.ended_at * 1000 : null,
       mrr: yearly ? per / 12 : per, mrrUntil: s.trial_end ? s.trial_end * 1000 : undefined, discount: discounts,
       status: s.status, canceling: !s.ended_at && (!!s.cancel_at_period_end || !!s.cancel_at), currency: pr.currency, price: per, source: "subscription",
+      // when they asked to leave (Stripe counts churn then) and the last day of what they paid for
+      canceledAt: s.canceled_at ? s.canceled_at * 1000 : undefined,
+      endsAt: s.ended_at ? s.ended_at * 1000 : s.cancel_at ? s.cancel_at * 1000 : s.cancel_at_period_end ? (s.current_period_end ?? it.current_period_end) * 1000 : undefined,
     });
   }
 
@@ -148,19 +151,29 @@ async function compute() {
   const activeAt = (list: Span[], t: number) => list.filter((s) => t >= s.start && (s.end === null || t < s.end));
   for (let m = START; m <= cur; m = nextMonth(m)) {
     const t0 = monthEnd(m), t1 = m === cur ? now : monthEnd(nextMonth(m)) - 1;
-    const row: O = { month: m, partial: m === cur, mrr: { club: 0, self: 0 }, members: { club: 0, self: 0 }, plans: { "club-monthly": 0, "club-yearly": 0, "self-monthly": 0, "self-yearly": 0 }, new: { club: 0, self: 0 }, cancelled: { club: 0, self: 0 } };
+    const row: O = { month: m, partial: m === cur, mrr: { club: 0, self: 0 }, members: { club: 0, self: 0 }, plans: { "club-monthly": 0, "club-yearly": 0, "self-monthly": 0, "self-yearly": 0 }, new: { club: 0, self: 0 }, new_mrr: { club: 0, self: 0 }, cancelled: { club: 0, self: 0 }, cancelled_mrr: { club: 0, self: 0 } };
     for (const [, list] of people) {
       const live = activeAt(list, t1);
       const best = live.sort((a, b) => (a.tier === "club" ? -1 : 1) - (b.tier === "club" ? -1 : 1))[0];
       for (const s of live) row.mrr[s.tier] += usd(mrrAt(s, t1), s.currency) / 100;
       if (best) { row.members[best.tier]++; row.plans[`${best.tier}-${best.plan}`]++; }
       const first = Math.min(...list.map((s) => s.start));
-      if (first >= t0 && first <= t1) row.new[list.find((s) => s.start === first)!.tier]++;
-      const wasLive = activeAt(list, t0 - 1);
-      if (wasLive.length && !live.length) row.cancelled[wasLive[0].tier]++;
-      else if (!wasLive.length && !live.length && first >= t0 && first <= t1) row.cancelled[list[0].tier]++; // joined and left the same month
+      if (first >= t0 && first <= t1) {
+        const f = list.find((s) => s.start === first)!;
+        row.new[f.tier]++;
+        // what new members bring in a month (after their free trial ends)
+        row.new_mrr[f.tier] += usd(mrrAt(f, Math.max(f.start, f.mrrUntil ?? 0) + 1), f.currency) / 100;
+      }
+      // left: counted in the month they cancelled, like Stripe (they keep access until the end of what they paid for).
+      // A plan paid once counts when it runs out. Someone who comes back later isn't counted as gone.
+      const leftAt = Math.max(...list.map((s) => s.canceledAt ?? (s.source === "one-time" ? s.end ?? Infinity : s.end ?? Infinity)));
+      if (leftAt >= t0 && leftAt <= t1) {
+        const last = list.find((s) => (s.canceledAt ?? s.end) === leftAt)!;
+        row.cancelled[last.tier]++;
+        row.cancelled_mrr[last.tier] += usd(mrrAt(last, Math.min(leftAt, (last.end ?? leftAt)) - 1), last.currency) / 100;
+      }
     }
-    row.mrr.club = Math.round(row.mrr.club * 100) / 100; row.mrr.self = Math.round(row.mrr.self * 100) / 100;
+    for (const k of ["mrr", "new_mrr", "cancelled_mrr"]) for (const t of ["club", "self"]) row[k][t] = Math.round(row[k][t] * 100) / 100;
     row.collected = collected[m] ?? {};
     // everything collected that month, in US$ (other currencies converted at today's rate)
     const tot: Record<string, number> = {};
@@ -173,7 +186,8 @@ async function compute() {
   const list = [...people.values()].map((l) => {
     const live = activeAt(l, now).sort((a, b) => (a.tier === "club" ? -1 : 1) - (b.tier === "club" ? -1 : 1));
     const s = live[0] ?? l.sort((a, b) => (b.end ?? 9e15) - (a.end ?? 9e15))[0];
-    return { email: s.email, name: s.name || l.find((x) => x.name)?.name || "", tier: s.tier, plan: s.plan, active: !!live.length, canceling: s.canceling,
+    return { email: s.email, name: s.name || l.find((x) => x.name)?.name || "", tier: s.tier, plan: s.plan, active: !!live.length, canceling: s.canceling && !!live.length,
+      canceled_at: s.canceledAt ? new Date(s.canceledAt).toISOString() : null, ends: s.endsAt ? new Date(s.endsAt).toISOString() : null,
       since: new Date(Math.min(...l.map((x) => x.start))).toISOString(), until: s.end ? new Date(s.end).toISOString() : null,
       mrr: Math.round(usd(mrrAt(s, now), s.currency)) / 100, price: s.price / 100, currency: String(s.currency).toUpperCase(), source: s.source };
   }).sort((a, b) => Number(b.active) - Number(a.active) || b.since.localeCompare(a.since));
