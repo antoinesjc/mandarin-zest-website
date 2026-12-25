@@ -145,11 +145,21 @@ async function resend(path: string, body: unknown) {
 }
 const unsubUrl = (token: string, tok = "") => `${FN}/mk-unsub?c=${token}${tok ? `&s=${tok}` : ""}`;
 
+// everyone in the audience (the database answers 1,000 rows at a time, so read it in pages)
+async function audience(lists: string[], exclude: string[]) {
+  const out: { email: string; name: string | null }[] = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await db.rpc("mk_audience", { p_lists: lists, p_exclude: exclude }).range(from, from + 999);
+    if (error) throw error;
+    out.push(...(data ?? []));
+    if (!data || data.length < 1000) break;
+  }
+  return out;
+}
+
 // the audience → mk_sends rows (app users join the contacts first, with source "app")
 async function materialize(c: O) {
-  const { data: people, error } = await db.rpc("mk_audience", { p_lists: c.audience?.lists ?? ["all"], p_exclude: c.audience?.exclude ?? [] });
-  if (error) throw error;
-  const rows = (people ?? []) as { email: string; name: string | null }[];
+  const rows = await audience(c.audience?.lists ?? ["all"], c.audience?.exclude ?? []);
   for (let i = 0; i < rows.length; i += 500) {
     const part = rows.slice(i, i + 500);
     await db.from("mk_contacts").upsert(part.map((p) => ({ email: p.email, name: p.name, sources: ["app"] })), { onConflict: "email", ignoreDuplicates: true });
@@ -245,9 +255,7 @@ Deno.serve(async (req) => {
       return json({ ok: true, html: r.html, subject: r.subject, from: r.from });
     }
     if (b.action === "count") {
-      const { data, error } = await db.rpc("mk_audience", { p_lists: b.audience?.lists ?? ["all"], p_exclude: b.audience?.exclude ?? [] });
-      if (error) throw error;
-      return json({ ok: true, count: (data ?? []).length });
+      return json({ ok: true, count: (await audience(b.audience?.lists ?? ["all"], b.audience?.exclude ?? [])).length });
     }
     if (b.action === "test") {
       const c = await getC();
