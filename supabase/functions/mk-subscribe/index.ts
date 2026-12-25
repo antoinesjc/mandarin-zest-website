@@ -13,7 +13,8 @@ Deno.serve(async (req) => {
     if (b.website) return ok(); // honeypot field of the bootcamp form
     const email = String(b.email ?? "").trim().toLowerCase();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || email.length > 200) return ok();
-    const raw = String(b.source ?? (b.bootcamp ? "bootcamp-waitlist" : "website"));
+    // the new website's PDF forms mark their sheet rows "email-pdf | …" (the PDF goes out by email, see pdf-send)
+    const raw = String(b.source ?? (b.bootcamp ? "bootcamp-waitlist" : "website")).replace(/^email-pdf\s*\|\s*/i, "");
     const source = raw.split("|")[0].trim().toLowerCase().replace(/[^a-z0-9-]+/g, "-").slice(0, 40) || "website";
     // bootcamp waitlists: tag "bootcamp" for everyone, plus one for the bootcamp they picked ("Seed (absolute beginner)" → bootcamp-seed)
     const camp = (t: string) => { const w = t.replace(/\(.*?\)/g, "").trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60); return !w || /^all-bootcamps?$/.test(w) ? "" : w.includes("bootcamp") ? w : "bootcamp-" + w; };

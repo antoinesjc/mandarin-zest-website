@@ -20,6 +20,8 @@ const allPosts: Post[] = (read("posts.json") as Post[])
 export const ZODIAC_RE = /^year-of-the-(rat|ox|tiger|rabbit|dragon|snake|horse|goat|monkey|rooster|dog|pig)$/;
 export const zodiacPosts = allPosts.filter((p) => ZODIAC_RE.test(p.slug));
 // the 7 "New HSK N Vocab List" articles are pages under the HSK lists hub (/the-new-hsk-vocabulary-lists-2026/hsk-1 …)
+// the free PDF widget sends the PDF by email on this site (the old site still downloads it): see pdf-by-email.js
+export const widgetSrc = (src: string) => (/free-pdf\.html/.test(src) && !/[?&]delivery=/.test(src) ? src + (src.includes("?") ? "&" : "?") + "delivery=email" : src);
 export const HSKLIST_RE = /^new-hsk-(\d|7-9)-vocab-list$/;
 export const HSK_HUB = "/the-new-hsk-vocabulary-lists-2026";
 export const hskListPosts = allPosts.filter((p) => HSKLIST_RE.test(p.slug));

@@ -2,7 +2,7 @@
 // One page per new HSK level (/the-new-hsk-vocabulary-lists-2026/hsk-1 … /hsk-7-9), under the HSK lists hub.
 // The text, PDF form and word table come from the "New HSK N Vocab List" articles in the dashboard (Articles).
 import Base from "../../layouts/Base.astro";
-import { hskListPosts, HSK_HUB, HSKLIST_RE, fixLinks, dictUrl, type Post } from "../../lib/data";
+import { hskListPosts, HSK_HUB, HSKLIST_RE, fixLinks, dictUrl, widgetSrc, type Post } from "../../lib/data";
 import "../../styles/app.css";
 import "../../styles/tools.css";
 import "../../styles/hsklist.css";
@@ -72,7 +72,7 @@ const url = `https://www.mandarinzest.com${HSK_HUB}/hsk-${k}`;
 
   {pdf && (
     <section class="wrap hlpdf" id="pdf">
-      <iframe src={pdf.src} title={pdf.title || `Free ${name(k)} vocabulary PDF`} loading="lazy" style={pdf.style || "width:100%;border:0;height:265px"}></iframe>
+      <iframe src={widgetSrc(pdf.src)} title={pdf.title || `Free ${name(k)} vocabulary PDF`} loading="lazy" style={pdf.style || "width:100%;border:0;height:265px"}></iframe>
     </section>
   )}
 

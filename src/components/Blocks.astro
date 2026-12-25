@@ -2,7 +2,7 @@
 // Renders an article's blocks. The same block types are edited in /admin.
 import ArticleCta from "./ArticleCta.astro";
 import PostArt from "./PostArt.astro";
-import { type Block, anchor, dictUrl, fixLinks, postBySlug, excerpt, postUrl } from "../lib/data";
+import { type Block, anchor, dictUrl, fixLinks, postBySlug, excerpt, postUrl, widgetSrc } from "../lib/data";
 interface Props { blocks: Block[] }
 const { blocks: all } = Astro.props;
 // paid PDFs and books are not sold on the new site: never show their banners, even if an old block comes back
@@ -51,7 +51,7 @@ const CTA: Record<string, { title: string; text: string; href: string; btn: stri
         if (/banners\/bootcamps\.html/.test(src)) return <ArticleCta kind="bootcamps" />;
         const one = src.match(/banners\/bootcamp\.html\?bootcamp=([\w-]+)/);
         if (one) return <ArticleCta kind="bootcamp" bootcamp={one[1]} />;
-        return <div class="widget"><iframe src={b.src} title={b.title || "Mandarin Zest widget"} loading="lazy" scrolling="no" style={b.style || "height:420px"} /></div>; }
+        return <div class="widget"><iframe src={widgetSrc(src)} title={b.title || "Mandarin Zest widget"} loading="lazy" scrolling="no" style={b.style || "height:420px"} /></div>; }
       case "youtube": return <div class="yt"><iframe src={`https://www.youtube-nocookie.com/embed/${b.id}`} title="YouTube video" loading="lazy" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen /></div>;
       case "cta": { if (["app", "club", "bootcamps", "bootcamp"].includes(b.kind) && !b.title && !b.text) return <ArticleCta kind={b.kind} bootcamp={b.bootcamp} />;
         const c = CTA[b.kind] || CTA.app; return (

@@ -166,6 +166,9 @@ function restyle(html, fromWidgets, slug) {
     const i = html.indexOf("<script");
     if (i > 0) html = html.slice(0, i) + `<script src="${GHP}mk-capture.js"></script>\n` + html.slice(i);
   }
+  // on this site the free PDFs go out by email instead of downloading (pdf-by-email.js in the widgets repo)
+  if (["the-new-hsk-vocabulary-lists-2026", "tocfl-vocab-lists-pdf", "your-zodiac-sign", "china-travel-checklist"].includes(slug) && !html.includes("pdf-by-email.js"))
+    html = html.replace(`<script src="${GHP}mk-capture.js"></script>\n`, (m) => m + `<script src="${GHP}pdf-by-email.js" data-mode="email"></script>\n`);
   html = html.replace(/href="\.\.\/index\.html"/g, 'href="../tool.html"').replace(/(["'])\.\.\/brand\//g, `$1${GHP}brand/`);
   if (fromWidgets) html = html.replace(/(["'(`])(downloads|zodiac|numbers|app|hskmap|img|banners)\//g, `$1${GHP}$2/`);
   if (!html.includes('id="mz-brand"')) html = html.replace(/<\/head>/i, `${FONTS}\n${BRAND}\n${LINKJS}\n<meta name="robots" content="noindex">\n</head>`);

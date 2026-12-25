@@ -108,8 +108,13 @@ You get this email because you signed up at Mandarin Zest or use the Mandarin Ze
 }
 
 async function resend(path: string, body: unknown) {
-  const r = await fetch(`https://api.resend.com/${path}`, { method: "POST", headers: { Authorization: `Bearer ${Deno.env.get("RESEND_API_KEY")}`, "Content-Type": "application/json" }, body: JSON.stringify(body) });
-  const j = await r.json().catch(() => ({}));
+  const post = (b: unknown) => fetch(`https://api.resend.com/${path}`, { method: "POST", headers: { Authorization: `Bearer ${Deno.env.get("RESEND_API_KEY")}`, "Content-Type": "application/json" }, body: JSON.stringify(b) });
+  let r = await post(body), j = await r.json().catch(() => ({}));
+  // until the Resend key is allowed to send from news.mandarinzest.com: send from mandarinzest.com instead
+  if (r.status === 403 && /not authorized to send emails from/i.test(j?.message ?? "")) {
+    const swap = (m: Record<string, unknown>) => ({ ...m, from: String(m.from).replace("@news.mandarinzest.com", "@mandarinzest.com") });
+    r = await post(Array.isArray(body) ? body.map(swap) : swap(body as Record<string, unknown>)); j = await r.json().catch(() => ({}));
+  }
   if (!r.ok) throw new Error(`Resend ${r.status}: ${j?.message ?? JSON.stringify(j).slice(0, 200)}`);
   return j;
 }
