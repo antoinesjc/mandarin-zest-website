@@ -12,12 +12,13 @@ const FN = `${URL_}/functions/v1`;
 const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { ...cors, "Content-Type": "application/json" } });
 const REPLY_TO = "contact@mandarinzest.com";
+// marketing goes out from news.mandarinzest.com so its reputation stays apart from the app's sign-in emails (mandarinzest.com)
 export const SENDERS: Record<string, { from: string; sign: string }> = {
-  antoine: { from: "Antoine from Mandarin Zest <antoine@mandarinzest.com>", sign: "Antoine 杰安" },
-  dorota: { from: "Dorota from Mandarin Zest <dorota@mandarinzest.com>", sign: "Dorota 東方洛" },
-  founders: { from: "Antoine & Dorota · Mandarin Zest <hello@mandarinzest.com>", sign: "Antoine & Dorota" },
-  team: { from: "Mandarin Zest <hello@mandarinzest.com>", sign: "The Mandarin Zest team" },
-  club: { from: "Mandarin Zest Club <club@mandarinzest.com>", sign: "The Mandarin Zest Club team" },
+  antoine: { from: "Antoine from Mandarin Zest <antoine@news.mandarinzest.com>", sign: "Antoine 杰安" },
+  dorota: { from: "Dorota from Mandarin Zest <dorota@news.mandarinzest.com>", sign: "Dorota 東方洛" },
+  founders: { from: "Antoine & Dorota · Mandarin Zest <hello@news.mandarinzest.com>", sign: "Antoine & Dorota" },
+  team: { from: "Mandarin Zest <hello@news.mandarinzest.com>", sign: "The Mandarin Zest team" },
+  club: { from: "Mandarin Zest Club <club@news.mandarinzest.com>", sign: "The Mandarin Zest Club team" },
 };
 const ASSETS = "https://antoinesjc.github.io/Mandarin-Zest-Class-Calendar/email";
 const ADDRESS = "Mandarin Zest is a brand of Polylocal OÜ, Tallinn, Estonia";

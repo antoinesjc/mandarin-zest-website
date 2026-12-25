@@ -5,11 +5,11 @@
 type Ctx = { sb: any; view: HTMLElement; toast: (t: string, bad?: boolean) => void; esc: (s: any) => string; setDirty: (d: boolean) => void };
 
 export const SENDERS: { k: string; name: string; addr: string; use: string }[] = [
-  { k: "antoine", name: "Antoine from Mandarin Zest", addr: "antoine@mandarinzest.com", use: "Personal notes, stories, news from Antoine" },
-  { k: "dorota", name: "Dorota from Mandarin Zest", addr: "dorota@mandarinzest.com", use: "Learning tips, bootcamps, notes from Dorota" },
-  { k: "founders", name: "Antoine & Dorota · Mandarin Zest", addr: "hello@mandarinzest.com", use: "Big announcements from both of you" },
-  { k: "team", name: "Mandarin Zest", addr: "hello@mandarinzest.com", use: "Newsletters, product updates, offers" },
-  { k: "club", name: "Mandarin Zest Club", addr: "club@mandarinzest.com", use: "Speaking Club news and sessions" },
+  { k: "antoine", name: "Antoine from Mandarin Zest", addr: "antoine@news.mandarinzest.com", use: "Personal notes, stories, news from Antoine" },
+  { k: "dorota", name: "Dorota from Mandarin Zest", addr: "dorota@news.mandarinzest.com", use: "Learning tips, bootcamps, notes from Dorota" },
+  { k: "founders", name: "Antoine & Dorota · Mandarin Zest", addr: "hello@news.mandarinzest.com", use: "Big announcements from both of you" },
+  { k: "team", name: "Mandarin Zest", addr: "hello@news.mandarinzest.com", use: "Newsletters, product updates, offers" },
+  { k: "club", name: "Mandarin Zest Club", addr: "club@news.mandarinzest.com", use: "Speaking Club news and sessions" },
 ];
 const APP_LISTS: [string, string][] = [
   ["app-all", "Everyone in the app"], ["app-paying", "Paying members (Club + Self-Study)"], ["app-club", "Club members"],
