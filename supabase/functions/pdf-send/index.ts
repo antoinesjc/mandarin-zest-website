@@ -44,11 +44,17 @@ export function parseCatalog(js: string): Pdf[] {
   }
   return out;
 }
+// how each PDF is named in the email (the widget titles are written as headlines); others keep their widget title
+const NAMES: Record<string, string> = {
+  phrases: "Essential Mandarin Phrases guide", adult: "Adult Vocabulary booklet", slang: "Chinese slang guide", zodiac: "Chinese Zodiac vocabulary guide",
+  radicals: "214 Chinese radicals list", huang: "huáng writing guide", "100-characters": "100 most common characters list",
+  countries: "Countries of the World list", "hsk-7-9": "New HSK 7-9 vocabulary list",
+};
 let cache: { at: number; list: Pdf[] } | null = null;
 async function catalog() {
   if (cache && Date.now() - cache.at < 10 * 60e3) return cache.list;
   const r = await fetch(GHP + "downloads/free-pdfs.js?v=" + Math.floor(Date.now() / 600e3));
-  const list = [...(r.ok ? parseCatalog(await r.text()) : []), ...EXTRA];
+  const list = [...(r.ok ? parseCatalog(await r.text()) : []), ...EXTRA].map((p) => (NAMES[p.id] ? { ...p, title: NAMES[p.id] } : p));
   if (list.length > EXTRA.length) cache = { at: Date.now(), list };
   return list;
 }
@@ -77,7 +83,9 @@ export function render(pdfs: Pdf[], o: { attached: boolean; unsub: string }) {
   const one = pdfs.length === 1, p0 = pdfs[0];
   const hsk = pdfs.every((p) => p.hsk) ? pdfs.map((p) => p.hsk!) : null;
   const what = one ? p0.title : hsk ? `HSK ${Math.min(...hsk)} to ${Math.max(...hsk)} vocabulary lists` : pdfs.every((p) => p.id.startsWith("tocfl-")) ? "TOCFL vocabulary lists" : "free PDFs";
-  const subject = one ? `Your ${what} is here` : `Your ${what} are here`;
+  // "the HSK 1 list is here" but "the 20 slang words are here"
+  const plural = !one || /[^s]s$/i.test(what.trim().split(/\s+/).pop() || "");
+  const subject = plural ? `Your ${what} are here` : `Your ${what} is here`;
   const btn = (href: string, label: string, bg = ORANGE, color = "#ffffff") => `<table role="presentation" cellpadding="0" cellspacing="0"><tr><td style="background:${bg};border-radius:999px"><a href="${esc(href)}" style="display:inline-block;padding:13px 22px;${F};font-size:15px;font-weight:bold;color:${color};text-decoration:none;white-space:nowrap">${label}</a></td></tr></table>`;
   const pdfRow = (p: Pdf) => `<tr><td width="58" valign="top" style="padding:8px 12px 8px 0"><a href="${esc(utm(p.file, "pdf"))}"><img src="${esc(p.cover)}" alt="" width="52" style="display:block;width:52px;height:auto;border:0;border-radius:4px;box-shadow:0 2px 6px rgba(0,0,0,.18)"></a></td>
       <td valign="middle" style="padding:8px 0;${F};font-size:15px;line-height:1.4;color:${INK}"><b>${esc(p.title)}</b><br><a href="${esc(utm(p.file, "pdf"))}" style="color:#2b8a3e;font-weight:bold;font-size:14px">Download the PDF</a></td></tr>`;
@@ -85,8 +93,8 @@ export function render(pdfs: Pdf[], o: { attached: boolean; unsub: string }) {
   const hero = `<tr><td style="padding:0 0 18px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#fdf1ea;border-radius:22px"><tr>
     <td valign="top" style="padding:26px 0 22px 26px">
       <p style="margin:0 0 6px;${F};font-size:12px;font-weight:bold;letter-spacing:1.6px;color:#b4561f">YOUR FREE PDF${one ? "" : "S"} · 谢谢！</p>
-      <h1 style="margin:0 0 10px;${F};font-size:25px;line-height:1.25;color:${GREEN}">${one ? `Here's your ${esc(what)}` : `Here are your ${esc(what)}`}</h1>
-      <p style="margin:0 0 16px;${F};font-size:15.5px;line-height:1.55;color:${INK}">${o.attached ? (one ? "It's attached to this email, ready to save or print." : "They're attached to this email, ready to save or print.") : "Download them below, ready to save or print."}${one && p0.after ? " " + esc(p0.after) : ""}</p>
+      <h1 style="margin:0 0 10px;${F};font-size:25px;line-height:1.25;color:${GREEN}">${plural ? `Here are your ${esc(what)}` : `Here's your ${esc(what)}`}</h1>
+      <p style="margin:0 0 16px;${F};font-size:15.5px;line-height:1.55;color:${INK}">${o.attached ? (one ? (plural ? "They're in the PDF attached to this email, ready to save or print." : "It's attached to this email, ready to save or print.") : "They're attached to this email, ready to save or print.") : "Download them below, ready to save or print."}${one && p0.after ? " " + esc(p0.after) : ""}</p>
       ${one ? `<table role="presentation" cellpadding="0" cellspacing="0"><tr><td width="64" valign="middle" style="padding-right:14px"><a href="${esc(utm(p0.file, "pdf"))}"><img src="${esc(p0.cover)}" alt="Cover of the PDF" width="60" style="display:block;width:60px;height:auto;border:0;border-radius:4px;box-shadow:0 3px 8px rgba(0,0,0,.2)"></a></td>
         <td valign="middle">${btn(utm(p0.file, "pdf"), "Download the PDF")}</td></tr></table>`
         : `<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${pdfs.map(pdfRow).join("")}</table>`}
@@ -124,7 +132,7 @@ export function render(pdfs: Pdf[], o: { attached: boolean; unsub: string }) {
 ${hero}${app}${cta}${sign}
 <tr><td style="padding:26px 4px 6px;${F};font-size:12.5px;line-height:1.6;color:#8a7b70;border-top:1px solid #efe4da">You get this email because you asked for this PDF on mandarinzest.com. Now and then we'll also send you new free materials and Mandarin Zest news.<br><a href="${esc(o.unsub)}" style="color:#8a7b70">Unsubscribe</a> · ${esc(ADDRESS)}</td></tr>
 </table></td></tr></table></body></html>`;
-  const text = [`${one ? `Here's your ${what}` : `Here are your ${what}`}.`, o.attached ? "It's attached to this email." : "",
+  const text = [`${plural ? `Here are your ${what}` : `Here's your ${what}`}.`, o.attached ? "It's attached to this email." : "",
     ...pdfs.map((p) => `${p.title}: ${utm(p.file, "pdf")}`), "",
     "NOW MAKE IT STICK: the Mandarin Zest app", ...features.map((f) => `- ${f[1]}. ${f[2]}`), "",
     `Try it all free for 7 days, no card needed: ${utm("https://app.mandarinzest.com/", "trial")}`, "", "加油！ Antoine & Dorota, founders of Mandarin Zest", "",
