@@ -172,6 +172,7 @@ function editor(c: Ctx, camp: Camp, L: any) {
         </div></section>
         <section class="sc"><header><h2>Content</h2><span class="note">Type <b>{{first_name}}</b> for the person's first name (“there” when we don't know it)</span></header>
           <div id="blocks"></div>
+          <p class="note" style="margin:4px 0 10px">Every email ends with the Mandarin Zest signature by itself: the app, mandarinzest.com and the Instagram, YouTube, Substack, LinkedIn and Discord icons. No need to add them.</p>
           <div class="adder"><b>Add</b>${[["p", "Text"], ["h", "Heading"], ["h3", "Subheading"], ["img", "Image"], ["btn", "Button"], ["app", "App card"], ["hr", "Divider"], ["sign", "Signature"]].map(([t, l]) => `<button type="button" data-add="${t}">${l}</button>`).join("")}</div>
         </section>
         <section class="sc"><header><h2>Who gets it</h2><span class="mkcount" id="cnt">…</span></header>
