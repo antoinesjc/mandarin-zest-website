@@ -46,7 +46,7 @@ const niceRef = (s: string) => {
 };
 const niceLead = (s: string) => ({ "subscribe-bar": "Newsletter bar", "hsk-vocab-pdfs": "Free HSK vocabulary PDFs", "bootcamp-waitlist": "Bootcamp waitlist", "start-here": "Start-here guide", "hsk-test": "HSK level test", "writing-sheets": "Writing sheets", "stroke-order": "Stroke order tool", "contact-form": "Contact form", "hsk-map": "HSK words map", calculator: "Calculator", pinyin: "Pinyin tool", zhuyin: "Zhuyin tool" } as Record<string, string>)[s] || s;
 const nicePath = (p: string) => (p === "/" ? "Homepage" : p);
-const trialSource = (s: string) => ({ "(not answered)": "Not answered (signed up before the question)", skipped: "Skipped the question", friend: "A friend", instagram: "Instagram", google: "Google", website: "Website", tiktok: "TikTok", youtube: "YouTube", other: "Other" } as Record<string, string>)[s] || s;
+const trialSource = (s: string) => ({ "(not answered)": "Not answered (signed up before the question)", skipped: "Skipped the question", friend: "A friend", instagram: "Instagram", google: "Google", website: "Website", email: "Email", tiktok: "TikTok", youtube: "YouTube", facebook: "Facebook", other: "Other" } as Record<string, string>)[s] || s;
 
 /* ---------- small drawing helpers ---------- */
 function delta(now: number, prev: number) {
