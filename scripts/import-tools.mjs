@@ -161,6 +161,11 @@ function restyle(html, fromWidgets, slug) {
   for (const [re, to] of LINKS) html = html.replace(re, to);
   // the tool's page is tool.html, not index.html: Cloudflare serves /tools/x/ as /tools/x (no slash), which would
   // break relative paths, while /tools/x/tool.html becomes /tools/x/tool and keeps them working
+  // sign-ups from the tool's email form also go to the website's email list (dashboard › Email), see mk-capture.js in the widgets repo
+  if (/script\.google\.com\/macros\/s\/AKfycb(wPWbx4|zI5QAO)/.test(html) && !html.includes("mk-capture.js")) {
+    const i = html.indexOf("<script");
+    if (i > 0) html = html.slice(0, i) + `<script src="${GHP}mk-capture.js"></script>\n` + html.slice(i);
+  }
   html = html.replace(/href="\.\.\/index\.html"/g, 'href="../tool.html"').replace(/(["'])\.\.\/brand\//g, `$1${GHP}brand/`);
   if (fromWidgets) html = html.replace(/(["'(`])(downloads|zodiac|numbers|app|hskmap|img|banners)\//g, `$1${GHP}$2/`);
   if (!html.includes('id="mz-brand"')) html = html.replace(/<\/head>/i, `${FONTS}\n${BRAND}\n${LINKJS}\n<meta name="robots" content="noindex">\n</head>`);
