@@ -245,3 +245,13 @@ input:focus, select:focus, textarea:focus, [contenteditable]:focus { outline:non
 .segr .sv { text-align:right; font-variant-numeric:tabular-nums; } .segr .sv small { display:block; font-size:11px; color:var(--mut); font-weight:400; }
 .segsp { border-top:1px dashed #eadfd6; margin:6px 0; }
 .segme { color:var(--mut); } .segme .lvl { display:inline-block; padding:0 6px; border-radius:6px; background:#e3f3df; color:#1d5e2b; font-size:11px; }
+.segw { align-items:start; }
+.segc > summary { display:flex; align-items:center; gap:10px; cursor:pointer; list-style:none; margin:-12px -14px; padding:12px 14px; border-radius:14px; }
+.segc > summary::-webkit-details-marker { display:none; }
+.segc > summary::before { content:""; width:8px; height:8px; border-right:2px solid var(--mut); border-bottom:2px solid var(--mut); transform:rotate(-45deg); transition:transform .15s; flex:none; }
+.segc[open] > summary::before { transform:rotate(45deg); }
+.segc > summary:hover { background:#fbefe4; }
+.segc > summary h3 { margin:0; }
+.segc .segh { margin-left:auto; font-size:13px; color:var(--mut); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .segc .segh b { color:var(--ink, #222); margin-left:4px; }
+.segc[open] > summary { margin-bottom:0; }
+.segc[open] > .segr:first-of-type, .segc[open] > summary + * { margin-top:14px; }

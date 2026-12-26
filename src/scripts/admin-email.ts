@@ -428,7 +428,12 @@ function segCard(title: string, rows: [string, string, number][], of: number, no
   const e = (x: any) => String(x ?? "").replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]!));
   const max = Math.max(1, ...rows.map((r) => r[2]), ...top.map((r) => r[2]));
   const line = (r: [string, string, number], big = false) => `<button type="button" class="segr${big ? " big" : ""}" data-seg="${e(r[0])}"><span class="sk">${e(r[1])}</span><span class="sb"><i style="width:${r[2] ? Math.max(2, (r[2] / max) * 100) : 0}%"></i></span><span class="sv">${n(r[2])}<small>${of ? pct(r[2], of) : ""}</small></span></button>`;
-  return `<div class="segc"><h3>${e(title)}</h3>${top.length ? top.map((r) => line(r, true)).join("") + `<div class="segsp"></div>` : ""}${rows.map((r) => line(r)).join("")}${foot ? `<p class="note">${e(foot)}</p>` : ""}<p class="note">${e(note)}</p></div>`;
+  // a toggle: closed by default, the headline (first big row, else first row) on the title; open state remembered
+  const head = (top[0] || rows[0]);
+  const key = "mk-seg-open:" + title;
+  let open = false; try { open = localStorage.getItem(key) === "1"; } catch { /* private mode */ }
+  return `<details class="segc" data-key="${e(key)}"${open ? " open" : ""}><summary><h3>${e(title)}</h3>${head ? `<span class="segh">${e(head[1])} <b>${n(head[2])}</b></span>` : ""}</summary>
+    ${top.length ? top.map((r) => line(r, true)).join("") + `<div class="segsp"></div>` : ""}${rows.map((r) => line(r)).join("")}${foot ? `<p class="note">${e(foot)}</p>` : ""}<p class="note">${e(note)}</p></details>`;
 }
 // under a person's email: their level, downloads and what they clicked
 function about(p: any) {
@@ -490,6 +495,7 @@ async function contacts(c: Ctx) {
       ${(count || 0) > 200 ? `<p class="note">Showing the newest 200 of ${n(count || 0)}. Search to find someone.</p>` : ""}`;
   };
   let t: any; q.oninput = () => { clearTimeout(t); t = setTimeout(load, 300); }; fs.onchange = load; fsrc.onchange = load; ftag.onchange = load; fseg.onchange = load;
+  box.querySelectorAll<HTMLDetailsElement>("details.segc").forEach((d) => d.addEventListener("toggle", () => { try { localStorage.setItem(d.dataset.key!, d.open ? "1" : "0"); } catch { /* private mode */ } }));
   box.querySelectorAll<HTMLElement>("[data-seg]").forEach((r) => (r.onclick = () => { fseg.value = r.dataset.seg!; fs.value = "subscribed"; load(); box.querySelector("#pl")?.scrollIntoView({ behavior: "smooth", block: "start" }); }));
   box.querySelectorAll<HTMLElement>("[data-src]").forEach((ch) => (ch.onclick = () => { fsrc.value = ch.dataset.src!; load(); }));
   box.querySelectorAll<HTMLElement>("[data-tag]").forEach((ch) => (ch.onclick = () => { ftag.value = ch.dataset.tag!; load(); }));
