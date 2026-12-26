@@ -103,6 +103,7 @@ begin
       case when t.level is null then 'lvl-none' else 'lvl-' || t.level end,
       case when t.level <= 2 then 'lvl-beg' when t.level <= 4 then 'lvl-int' when t.level >= 5 then 'lvl-adv' end,
       case when t.sent_n = 0 then 'new' end,
+      case when exists (select 1 from unnest(t.pdfs) p where p like 'tocfl-%') or 'tocfl-levels' = any (t.sources) or exists (select 1 from unnest(t.tags) g where g like 'taiwanese%') then 'int-taiwan' end,
       case when coalesce(s.opens, 0) >= 1 and coalesce(s.opens, 0) * 2 >= greatest(t.sent_n, 1) then 'open-active' end,
       case when coalesce(s.opens, 0) >= 1 and coalesce(s.opens, 0) * 2 < t.sent_n then 'open-some' end,
       case when t.sent_n >= 1 and coalesce(s.opens, 0) = 0 then 'open-never' end,

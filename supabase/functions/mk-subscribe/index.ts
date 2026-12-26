@@ -26,6 +26,7 @@ Deno.serve(async (req) => {
       const tags = ["bootcamp", camp(String(b.bootcamp))].filter(Boolean);
       const { data: old } = await db.from("mk_contacts").select("tags").eq("email", email).maybeSingle();
       await db.from("mk_contacts").update({ tags: [...new Set([...(old?.tags ?? []), ...tags])], updated_at: new Date().toISOString() }).eq("email", email);
+      await db.rpc("mk_refresh", { p_emails: [email] }); // segments that read tags (Taiwanese Mandarin interest)
     }
   } catch (e) { console.error(e); }
   return ok();

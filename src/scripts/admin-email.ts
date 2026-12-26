@@ -33,16 +33,18 @@ export const SEG: Record<string, string> = {
   "lvl-beg": "Beginners (HSK 1-2)", "lvl-int": "Intermediate (HSK 3-4)", "lvl-adv": "Advanced (HSK 5+)",
   "lvl-1": "HSK 1", "lvl-2": "HSK 2", "lvl-3": "HSK 3", "lvl-4": "HSK 4", "lvl-5": "HSK 5", "lvl-6": "HSK 6", "lvl-7": "HSK 7-9", "lvl-none": "Level unknown",
   "open-active": "Opens most emails (half or more)", "open-some": "Opens some emails", "open-recent": "Opened one of their last 3 emails", "open-never": "Never opened", new: "Not emailed yet",
+  "int-taiwan": "Taiwanese Mandarin (TOCFL lists or its bootcamp)",
   "click-any": "Clicked at least once", "click-2": "Clicked in 2+ emails", "click-never": "Never clicked",
   "click-app": "Clicked the app", "click-club": "Clicked the Club", "click-bootcamp": "Clicked a bootcamp", "click-website": "Clicked the website", "click-social": "Clicked our socials", "click-shop": "Clicked the shop",
 };
 const SEG_GROUPS: [string, string[], string][] = [
+  ["Interests", ["int-taiwan"], "Taiwanese Mandarin: downloaded any TOCFL list, or joined the Taiwanese Mandarin bootcamp waitlist."],
   ["Level (estimated)", ["lvl-beg", "lvl-int", "lvl-adv", "lvl-1", "lvl-2", "lvl-3", "lvl-4", "lvl-5", "lvl-6", "lvl-7", "lvl-none"], "From an HSK test score, their word count on the HSK map, or the lowest vocabulary list they downloaded."],
   ["Opens", ["open-active", "open-some", "open-recent", "open-never", "new"], "Opens are a rough signal: Apple Mail opens some emails by itself, and some apps block the tracking image."],
   ["Clicks", ["click-any", "click-2", "click-never", "click-app", "click-club", "click-bootcamp", "click-website", "click-social", "click-shop"], "Mail scanners that click every link are left out."],
 ];
 // shown in the audience picker even at 0, so it's clear the segment exists
-const SEG_ALWAYS = ["lvl-beg", "lvl-int", "lvl-adv", "open-active", "open-never", "click-any", "click-app", "click-club", "click-bootcamp"];
+const SEG_ALWAYS = ["int-taiwan", "lvl-beg", "lvl-int", "lvl-adv", "open-active", "open-never", "click-any", "click-app", "click-club", "click-bootcamp"];
 const PDFN: Record<string, string> = {
   "hsk-all": "All HSK lists (1-6)", "tocfl-all": "All TOCFL lists", "hsk-7-9": "HSK 7-9 list", "dorota-guide": "Dorota's guide", phrases: "Essential phrases", countries: "Countries of the world",
   "100-characters": "100 most common characters", huang: "huáng writing guide", radicals: "214 radicals", slang: "Chinese slang", adult: "Adult vocabulary", zodiac: "Chinese zodiac", "china-checklist": "China travel checklist",
@@ -452,11 +454,12 @@ async function contacts(c: Ctx) {
     <section class="sc"><header><h2>Where they came from</h2></header>${srcs.length ? `<div class="chips">${srcs.map(([k, v]) => `<span class="chip" data-src="${esc(k)}">${esc(SRC[k] || k)} · ${n(v)}</span>`).join("")}</div>` : `<p class="empty">Nobody yet. Import your Kit list, and new sign-ups from the website's forms appear here by themselves.</p>`}
       ${tgs.length ? `<h2 style="margin:14px 0 8px">Tags</h2><div class="chips">${tgs.map(([k, v]) => `<span class="chip" data-tag="${esc(k)}">${esc(tagLong(k))} · ${n(v)}</span>`).join("")}</div>` : ""}</section>
     <section class="sc"><header><h2>Segments</h2><span class="note">${n(L?.emailed)} of ${n(L?.all)} subscribed people have had an email from this board. Click a line to see who's in it.</span></header>
-      <div class="segw">${segCard("Level (estimated)", SEG_GROUPS[0][1].filter((k) => k !== "lvl-none" && !/^lvl-(beg|int|adv)$/.test(k)).map((k) => ["seg:" + k, SEG[k], L?.segs?.[k] ?? 0]), L?.all, SEG_GROUPS[0][2],
+      <div class="segw">${segCard("Level (estimated)", SEG_GROUPS[1][1].filter((k) => k !== "lvl-none" && !/^lvl-(beg|int|adv)$/.test(k)).map((k) => ["seg:" + k, SEG[k], L?.segs?.[k] ?? 0]), L?.all, SEG_GROUPS[1][2],
           [["seg:lvl-beg", SEG["lvl-beg"], L?.segs?.["lvl-beg"] ?? 0], ["seg:lvl-int", SEG["lvl-int"], L?.segs?.["lvl-int"] ?? 0], ["seg:lvl-adv", SEG["lvl-adv"], L?.segs?.["lvl-adv"] ?? 0]], `${n(L?.segs?.["lvl-none"])} without a level yet (mostly the Kit list).`)}
+        ${segCard("Interests", [["seg:int-taiwan", "Taiwanese Mandarin", L?.segs?.["int-taiwan"] ?? 0]], L?.all, SEG_GROUPS[0][2])}
         ${segCard("Downloaded", [["pdf:any", "Any PDF", L?.pdf_any ?? 0], ...Object.keys(L?.pdfs || {}).sort(pdfOrder).map((p) => ["pdf:" + p, pdfName(p), L.pdfs[p]] as [string, string, number])], L?.all, "Every free PDF they asked for, on the old and the new website.")}
-        ${segCard("Opens", SEG_GROUPS[1][1].map((k) => ["seg:" + k, SEG[k], L?.segs?.[k] ?? 0]), L?.emailed, SEG_GROUPS[1][2] + " Percentages are of people emailed.")}
-        ${segCard("Clicks", SEG_GROUPS[2][1].map((k) => ["seg:" + k, SEG[k], L?.segs?.[k] ?? 0]), L?.emailed, SEG_GROUPS[2][2] + " Old welcome-email clicks (Free Guide sheet) count too.")}</div></section>
+        ${segCard("Opens", SEG_GROUPS[2][1].map((k) => ["seg:" + k, SEG[k], L?.segs?.[k] ?? 0]), L?.emailed, SEG_GROUPS[2][2] + " Percentages are of people emailed.")}
+        ${segCard("Clicks", SEG_GROUPS[3][1].map((k) => ["seg:" + k, SEG[k], L?.segs?.[k] ?? 0]), L?.emailed, SEG_GROUPS[3][2] + " Old welcome-email clicks (Free Guide sheet) count too.")}</div></section>
     <section class="sc"><header><h2>People</h2>
       <input id="q" placeholder="Search a name or email" style="max-width:240px">
       <select id="fs"><option value="">Everyone</option><option value="subscribed">Subscribed</option><option value="unsubscribed">Unsubscribed</option><option value="bounced">Bounced / spam</option></select>
