@@ -231,3 +231,17 @@ input:focus, select:focus, textarea:focus, [contenteditable]:focus { outline:non
 .proj td { text-align:right; padding:5px 6px; border-top:1px solid #efe4da; white-space:nowrap; } .proj td:first-child { text-align:left; white-space:normal; color:var(--mut); }
 .proj tr.t td { font-weight:800; color:var(--gdd); border-top:2px solid #e6d6c9; } .proj tr.t td:first-child { color:var(--gdd); }
 .proj small { color:var(--mut); font-weight:600; display:block; }
+/* email › contacts › segments */
+.segw { display:grid; grid-template-columns:repeat(auto-fill, minmax(300px, 1fr)); gap:14px; }
+.segc { border:1px solid var(--line, #eadfd6); border-radius:14px; padding:12px 14px; background:#fffdfa; }
+.segc h3 { margin:0 0 8px; font-size:15px; }
+.segc .note { margin:8px 0 0; font-size:12px; }
+.segr { display:grid; grid-template-columns:minmax(0, 1.3fr) 1fr 70px; gap:8px; align-items:center; width:100%; padding:4px 6px; margin:0 -6px; border:0; border-radius:8px; background:none; font:inherit; font-size:13px; text-align:left; cursor:pointer; color:inherit; }
+.segr:hover { background:#fbefe4; }
+.segr.big { font-weight:700; }
+.segr .sk { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.segr .sb { height:8px; border-radius:6px; background:#f3e8df; overflow:hidden; } .segr .sb i { display:block; height:100%; background:var(--orange, #f08a3c); border-radius:6px; }
+.segr.big .sb i { background:var(--green, #2e7d32); }
+.segr .sv { text-align:right; font-variant-numeric:tabular-nums; } .segr .sv small { display:block; font-size:11px; color:var(--mut); font-weight:400; }
+.segsp { border-top:1px dashed #eadfd6; margin:6px 0; }
+.segme { color:var(--mut); } .segme .lvl { display:inline-block; padding:0 6px; border-radius:6px; background:#e3f3df; color:#1d5e2b; font-size:11px; }

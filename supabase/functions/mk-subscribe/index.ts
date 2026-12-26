@@ -18,17 +18,14 @@ Deno.serve(async (req) => {
     const source = raw.split("|")[0].trim().toLowerCase().replace(/[^a-z0-9-]+/g, "-").slice(0, 40) || "website";
     // bootcamp waitlists: tag "bootcamp" for everyone, plus one for the bootcamp they picked ("Seed (absolute beginner)" → bootcamp-seed)
     const camp = (t: string) => { const w = t.replace(/\(.*?\)/g, "").trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60); return !w || /^all-bootcamps?$/.test(w) ? "" : w.includes("bootcamp") ? w : "bootcamp-" + w; };
-    const tags = b.bootcamp ? ["bootcamp", camp(String(b.bootcamp))].filter(Boolean) : [(raw.split("|")[1] || "").trim().slice(0, 80)].filter(Boolean);
     const name = String(b.name ?? "").trim().slice(0, 80) || null;
-    const { data: old } = await db.from("mk_contacts").select("sources, tags, status, name").eq("email", email).maybeSingle();
-    const now = new Date().toISOString();
-    if (old) {
-      await db.from("mk_contacts").update({
-        sources: [...new Set([...(old.sources ?? []), source])], tags: [...new Set([...(old.tags ?? []), ...tags])],
-        name: old.name || name, status: old.status === "unsubscribed" ? "subscribed" : old.status, unsub_at: old.status === "unsubscribed" ? null : undefined, updated_at: now,
-      }).eq("email", email);
-    } else {
-      await db.from("mk_contacts").insert({ email, name, first_name: name ? name.split(/\s+/)[0] : null, sources: [source], tags });
+    // mk_signal adds or updates the contact: source, the PDF they asked for, and the HSK level it hints at
+    // (a list they downloaded, their word count on the HSK map, an HSK test score). A new sign-up resubscribes.
+    await db.rpc("mk_signal", { p_email: email, p_source: source, p_detail: (raw.split("|").slice(1).join("|")).trim().slice(0, 120), p_name: name, p_resub: true });
+    if (b.bootcamp) {
+      const tags = ["bootcamp", camp(String(b.bootcamp))].filter(Boolean);
+      const { data: old } = await db.from("mk_contacts").select("tags").eq("email", email).maybeSingle();
+      await db.from("mk_contacts").update({ tags: [...new Set([...(old?.tags ?? []), ...tags])], updated_at: new Date().toISOString() }).eq("email", email);
     }
   } catch (e) { console.error(e); }
   return ok();

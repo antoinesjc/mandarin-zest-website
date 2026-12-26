@@ -191,11 +191,13 @@ Deno.serve(async (req) => {
     if ((perEmail ?? 0) >= 12 || (perIp ?? 0) >= 40) return json({ ok: false, error: "Too many requests today. Please try again tomorrow." }, 429);
 
     // the email list: they asked for a PDF with the "I agree to receive emails" box ticked
-    const tags = pdfs.map((p) => p.id);
-    const { data: old } = await db.from("mk_contacts").select("token, sources, tags").eq("email", email).maybeSingle();
-    let token = old?.token;
-    if (old) await db.from("mk_contacts").update({ sources: [...new Set([...(old.sources ?? []), "free-pdf"])], tags: [...new Set([...(old.tags ?? []), ...tags])], updated_at: new Date().toISOString() }).eq("email", email);
-    else { const { data: n } = await db.from("mk_contacts").insert({ email, sources: ["free-pdf"], tags }).select("token").single(); token = n?.token; }
+    // mk_signal records the download (and the HSK level it hints at) on the contact. A bundle keeps its bundle name
+    // ("hsk-levels | all 1-6" → hsk-all), so asking for every level doesn't read as a beginner.
+    const [fsrc, fdet] = String(b.source ?? "").replace(/^email-pdf\s*\|\s*/i, "").split("|").map((x: string) => x.trim().toLowerCase());
+    await db.rpc("mk_signal", { p_email: email, p_source: fsrc || "free-pdf", p_detail: fdet || (pdfs.length === 1 ? pdfs[0].id : ""), p_resub: false });
+    if (pdfs.length === 1) await db.rpc("mk_signal", { p_email: email, p_source: "free-pdf", p_detail: pdfs[0].id, p_resub: false });
+    const { data: me } = await db.from("mk_contacts").select("token").eq("email", email).maybeSingle();
+    const token = me?.token;
 
     const sizes = await Promise.all(pdfs.map((p) => size(p.file)));
     const attach = pdfs.length <= 6 && sizes.every((s) => s > 0) && sizes.reduce((a, s) => a + s, 0) <= 12e6;

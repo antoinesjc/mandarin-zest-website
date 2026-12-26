@@ -17,7 +17,8 @@ const APP_LISTS: [string, string][] = [
 ];
 const SRC: Record<string, string> = {
   kit: "Imported from Kit", "free-pdf": "Free PDF downloads", "subscribe-bar": "Newsletter bar", "hsk-vocab-pdfs": "HSK vocab PDFs", "hsk-levels": "HSK levels PDF",
-  "hsk-map": "HSK words map", "bootcamp-waitlist": "Bootcamp waitlists", "account-hub": "Account hub", app: "App users (added when emailed)", manual: "Added by hand", website: "Website",
+  "hsk-map": "HSK words map", "tocfl-levels": "TOCFL lists", "start-here": "Start-here form", "writing-sheets": "Writing sheets", "stroke-order": "Stroke order tool",
+  calculator: "Study time calculator", "hsk-test": "HSK test", "bootcamp-waitlist": "Bootcamp waitlists", "account-hub": "Account hub", app: "App users (added when emailed)", manual: "Added by hand", website: "Website",
 };
 const TAGS: Record<string, string> = {
   bootcamp: "Interested in any bootcamp", "bootcamp-seed": "Seed", "bootcamp-sprout": "Sprout", "bootcamp-seedling": "Seedling",
@@ -26,6 +27,28 @@ const TAGS: Record<string, string> = {
 const tagName = (t: string) => TAGS[t] || (t.startsWith("bootcamp-") ? t.slice(9).replace(/-/g, " ").replace(/^./, (c) => c.toUpperCase()) : t.replace(/-/g, " "));
 // in lists outside the Bootcamps section, say it's a bootcamp
 const tagLong = (t: string) => (t !== "bootcamp" && (t.startsWith("bootcamp-") || t.includes("bootcamp")) ? "Bootcamp: " + tagName(t) : tagName(t));
+// segments (database: mk_contacts.seg, filled by mk_refresh / mk_signal). Level = the HSK level they study at, estimated
+// from an HSK test score, else their word count on the HSK words map, else the lowest vocabulary list they downloaded.
+export const SEG: Record<string, string> = {
+  "lvl-beg": "Beginners (HSK 1-2)", "lvl-int": "Intermediate (HSK 3-4)", "lvl-adv": "Advanced (HSK 5+)",
+  "lvl-1": "HSK 1", "lvl-2": "HSK 2", "lvl-3": "HSK 3", "lvl-4": "HSK 4", "lvl-5": "HSK 5", "lvl-6": "HSK 6", "lvl-7": "HSK 7-9", "lvl-none": "Level unknown",
+  "open-active": "Opens most emails (half or more)", "open-some": "Opens some emails", "open-recent": "Opened one of their last 3 emails", "open-never": "Never opened", new: "Not emailed yet",
+  "click-any": "Clicked at least once", "click-2": "Clicked in 2+ emails", "click-never": "Never clicked",
+  "click-app": "Clicked the app", "click-club": "Clicked the Club", "click-bootcamp": "Clicked a bootcamp", "click-website": "Clicked the website", "click-social": "Clicked our socials", "click-shop": "Clicked the shop",
+};
+const SEG_GROUPS: [string, string[], string][] = [
+  ["Level (estimated)", ["lvl-beg", "lvl-int", "lvl-adv", "lvl-1", "lvl-2", "lvl-3", "lvl-4", "lvl-5", "lvl-6", "lvl-7", "lvl-none"], "From an HSK test score, their word count on the HSK map, or the lowest vocabulary list they downloaded."],
+  ["Opens", ["open-active", "open-some", "open-recent", "open-never", "new"], "Opens are a rough signal: Apple Mail opens some emails by itself, and some apps block the tracking image."],
+  ["Clicks", ["click-any", "click-2", "click-never", "click-app", "click-club", "click-bootcamp", "click-website", "click-social", "click-shop"], "Mail scanners that click every link are left out."],
+];
+// shown in the audience picker even at 0, so it's clear the segment exists
+const SEG_ALWAYS = ["lvl-beg", "lvl-int", "lvl-adv", "open-active", "open-never", "click-any", "click-app", "click-club", "click-bootcamp"];
+const PDFN: Record<string, string> = {
+  "hsk-all": "All HSK lists (1-6)", "tocfl-all": "All TOCFL lists", "hsk-7-9": "HSK 7-9 list", "dorota-guide": "Dorota's guide", phrases: "Essential phrases", countries: "Countries of the world",
+  "100-characters": "100 most common characters", huang: "huáng writing guide", radicals: "214 radicals", slang: "Chinese slang", adult: "Adult vocabulary", zodiac: "Chinese zodiac", "china-checklist": "China travel checklist",
+};
+export const pdfName = (p: string) => PDFN[p] || (/^hsk-\d$/.test(p) ? "HSK " + p.slice(4) + " list" : /^tocfl-novice-/.test(p) ? "TOCFL Novice " + p.slice(-1) : /^tocfl-level-/.test(p) ? "TOCFL Level " + p.slice(-1) : p.replace(/-/g, " "));
+const pdfOrder = (a: string, b: string) => { const k = (p: string) => p === "hsk-all" ? "a0" : p.startsWith("hsk-") ? "a" + p : p === "tocfl-all" ? "b0" : p.startsWith("tocfl-novice") ? "b1" + p : p.startsWith("tocfl-") ? "b2" + p : "c" + p; return k(a) < k(b) ? -1 : 1; };
 const STATUS: Record<string, [string, string]> = {
   draft: ["Draft", "#efe6df;color:#6b5a4e"], scheduled: ["Scheduled", "#fff1d6;color:#8a5a00"], sending: ["Sending…", "#e3f0ff;color:#1d4f91"],
   sent: ["Sent", "#e3f3df;color:#1d5e2b"], cancelled: ["Cancelled", "#f6e1e1;color:#8b2c2c"],
@@ -37,7 +60,7 @@ const n = (x: number) => (x ?? 0).toLocaleString("en-US");
 const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 1000) / 10}%` : "–");
 const when = (s?: string | null) => (s ? new Date(s).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "");
 const tile = (l: string, v: string, s = "") => `<div class="kpi"><p class="kl">${l}</p><p class="kv">${v}</p><p class="ks">${s}</p></div>`;
-const listName = (k: string) => k === "all" ? "Email list (everyone subscribed)" : k.startsWith("tag:") ? tagLong(k.slice(4)) : k.startsWith("src:") ? SRC[k.slice(4)] || k.slice(4) : APP_LISTS.find((x) => x[0] === k)?.[1] || k;
+const listName = (k: string) => k === "all" ? "Email list (everyone subscribed)" : k.startsWith("seg:") ? SEG[k.slice(4)] || k.slice(4) : k === "pdf:any" ? "Downloaded any PDF" : k.startsWith("pdf:") ? "Downloaded: " + pdfName(k.slice(4)) : k.startsWith("tag:") ? tagLong(k.slice(4)) : k.startsWith("src:") ? SRC[k.slice(4)] || k.slice(4) : APP_LISTS.find((x) => x[0] === k)?.[1] || k;
 
 async function fn(c: Ctx, body: Record<string, unknown>) {
   const { data, error } = await c.sb.functions.invoke("mk-send", { body });
@@ -150,12 +173,15 @@ function editor(c: Ctx, camp: Camp, L: any) {
   const isCamp = (t: string) => t === "bootcamp" || t.startsWith("bootcamp-") || t.includes("bootcamp");
   const tagsAll = Object.keys(L.tags || {}).sort((a, b) => (a === "bootcamp" ? -1 : b === "bootcamp" ? 1 : L.tags[b] - L.tags[a]));
   const camps = tagsAll.filter(isCamp), tagsL = tagsAll.filter((t) => !isCamp(t));
+  const pdfsL = Object.keys(L.pdfs || {}).sort(pdfOrder);
   const opt = (k: string, nn: number, kind: "lists" | "exclude", label = listName(k)) => `<label class="mkchk"><input type="checkbox" data-${kind}="${esc(k)}" ${camp.audience[kind].includes(k) ? "checked" : ""}> ${esc(label)} <small>${n(nn)}</small></label>`;
   const aud = (kind: "lists" | "exclude") => `
     <div class="mkg"><b>Email list</b>${opt("all", L.all, kind)}${srcs.filter((s) => s !== "bootcamp-waitlist").map((s) => opt("src:" + s, L.sources[s], kind)).join("")}</div>
     ${camps.length ? `<div class="mkg"><b>Bootcamps</b>${camps.map((t) => opt("tag:" + t, L.tags[t], kind, tagName(t))).join("")}</div>` : ""}
     ${tagsL.length ? `<div class="mkg"><b>Tags</b>${tagsL.map((t) => opt("tag:" + t, L.tags[t], kind)).join("")}</div>` : ""}
-    <div class="mkg"><b>App users</b>${APP_LISTS.map(([k]) => opt(k, L.app?.[k] ?? 0, kind)).join("")}</div>`;
+    <div class="mkg"><b>App users</b>${APP_LISTS.map(([k]) => opt(k, L.app?.[k] ?? 0, kind)).join("")}</div>
+    ${pdfsL.length ? `<div class="mkg"><b>Downloaded a PDF</b>${opt("pdf:any", L.pdf_any ?? 0, kind, "Any PDF")}${pdfsL.map((p) => opt("pdf:" + p, L.pdfs[p], kind, pdfName(p))).join("")}</div>` : ""}
+    ${SEG_GROUPS.map(([g, ks, why]) => `<div class="mkg"><b title="${esc(why)}">${esc(g)}</b>${ks.filter((k) => L.segs?.[k] || SEG_ALWAYS.includes(k)).map((k) => opt("seg:" + k, L.segs?.[k] ?? 0, kind, SEG[k])).join("")}</div>`).join("")}`;
   const localNow = () => { const d = new Date(Date.now() + 36e5); d.setMinutes(0, 0, 0); return new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 16); };
 
   view.innerHTML = `<div class="mkroot">
@@ -395,6 +421,24 @@ function parseCSV(t: string): string[][] {
   return rows;
 }
 
+// one card of the Segments overview: [token, label, count] rows, bars as a share of `of`
+function segCard(title: string, rows: [string, string, number][], of: number, note: string, top: [string, string, number][] = [], foot = "") {
+  const e = (x: any) => String(x ?? "").replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]!));
+  const max = Math.max(1, ...rows.map((r) => r[2]), ...top.map((r) => r[2]));
+  const line = (r: [string, string, number], big = false) => `<button type="button" class="segr${big ? " big" : ""}" data-seg="${e(r[0])}"><span class="sk">${e(r[1])}</span><span class="sb"><i style="width:${r[2] ? Math.max(2, (r[2] / max) * 100) : 0}%"></i></span><span class="sv">${n(r[2])}<small>${of ? pct(r[2], of) : ""}</small></span></button>`;
+  return `<div class="segc"><h3>${e(title)}</h3>${top.length ? top.map((r) => line(r, true)).join("") + `<div class="segsp"></div>` : ""}${rows.map((r) => line(r)).join("")}${foot ? `<p class="note">${e(foot)}</p>` : ""}<p class="note">${e(note)}</p></div>`;
+}
+// under a person's email: their level, downloads and what they clicked
+function about(p: any) {
+  const e = (x: any) => String(x ?? "").replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]!));
+  const bits = [
+    p.level ? `<b class="lvl" title="${e(p.level_from)}">${p.level === 7 ? "HSK 7-9" : "HSK " + p.level}</b>` : "",
+    p.pdfs?.length ? "PDFs: " + e(p.pdfs.slice().sort(pdfOrder).map(pdfName).join(", ")) : "",
+    p.clicked?.length ? "Clicked: " + e(p.clicked.filter((k: string) => k !== "other").join(", ")) : "",
+  ].filter(Boolean);
+  return bits.length ? `<br><small class="segme">${bits.join(" · ")}</small>` : "";
+}
+
 async function contacts(c: Ctx) {
   const { sb, view, esc, toast } = c;
   view.innerHTML = `<div class="bar"><h1>Email</h1><span class="grow"></span><button class="btn alt sm" id="exp" type="button">Download CSV</button><button class="btn" id="imp" type="button">Import from Kit (CSV)</button></div>${tabs("contacts")}<div id="cs"><p class="note">Loading…</p></div>`;
@@ -407,32 +451,43 @@ async function contacts(c: Ctx) {
     <div class="kpis">${tile("Subscribed", n(L?.all), "on the email list")}${tile("Unsubscribed", n(L?.unsubscribed))}${tile("Bounced or spam", n(L?.bounced), "never emailed again")}${tile("App users", n(L?.app?.["app-all"]), "can be emailed from Campaigns")}</div>
     <section class="sc"><header><h2>Where they came from</h2></header>${srcs.length ? `<div class="chips">${srcs.map(([k, v]) => `<span class="chip" data-src="${esc(k)}">${esc(SRC[k] || k)} · ${n(v)}</span>`).join("")}</div>` : `<p class="empty">Nobody yet. Import your Kit list, and new sign-ups from the website's forms appear here by themselves.</p>`}
       ${tgs.length ? `<h2 style="margin:14px 0 8px">Tags</h2><div class="chips">${tgs.map(([k, v]) => `<span class="chip" data-tag="${esc(k)}">${esc(tagLong(k))} · ${n(v)}</span>`).join("")}</div>` : ""}</section>
+    <section class="sc"><header><h2>Segments</h2><span class="note">${n(L?.emailed)} of ${n(L?.all)} subscribed people have had an email from this board. Click a line to see who's in it.</span></header>
+      <div class="segw">${segCard("Level (estimated)", SEG_GROUPS[0][1].filter((k) => k !== "lvl-none" && !/^lvl-(beg|int|adv)$/.test(k)).map((k) => ["seg:" + k, SEG[k], L?.segs?.[k] ?? 0]), L?.all, SEG_GROUPS[0][2],
+          [["seg:lvl-beg", SEG["lvl-beg"], L?.segs?.["lvl-beg"] ?? 0], ["seg:lvl-int", SEG["lvl-int"], L?.segs?.["lvl-int"] ?? 0], ["seg:lvl-adv", SEG["lvl-adv"], L?.segs?.["lvl-adv"] ?? 0]], `${n(L?.segs?.["lvl-none"])} without a level yet (mostly the Kit list).`)}
+        ${segCard("Downloaded", [["pdf:any", "Any PDF", L?.pdf_any ?? 0], ...Object.keys(L?.pdfs || {}).sort(pdfOrder).map((p) => ["pdf:" + p, pdfName(p), L.pdfs[p]] as [string, string, number])], L?.all, "Every free PDF they asked for, on the old and the new website.")}
+        ${segCard("Opens", SEG_GROUPS[1][1].map((k) => ["seg:" + k, SEG[k], L?.segs?.[k] ?? 0]), L?.emailed, SEG_GROUPS[1][2] + " Percentages are of people emailed.")}
+        ${segCard("Clicks", SEG_GROUPS[2][1].map((k) => ["seg:" + k, SEG[k], L?.segs?.[k] ?? 0]), L?.emailed, SEG_GROUPS[2][2] + " Old welcome-email clicks (Free Guide sheet) count too.")}</div></section>
     <section class="sc"><header><h2>People</h2>
       <input id="q" placeholder="Search a name or email" style="max-width:240px">
       <select id="fs"><option value="">Everyone</option><option value="subscribed">Subscribed</option><option value="unsubscribed">Unsubscribed</option><option value="bounced">Bounced / spam</option></select>
       <select id="fsrc"><option value="">All sources</option>${srcs.map(([k]) => `<option value="${esc(k)}">${esc(SRC[k] || k)}</option>`).join("")}</select>
-      <select id="ftag"><option value="">All tags</option>${tgs.map(([k]) => `<option value="${esc(k)}">${esc(tagLong(k))}</option>`).join("")}</select></header>
+      <select id="ftag"><option value="">All tags</option>${tgs.map(([k]) => `<option value="${esc(k)}">${esc(tagLong(k))}</option>`).join("")}</select>
+      <select id="fseg"><option value="">All segments</option>${SEG_GROUPS.map(([g, ks]) => `<optgroup label="${esc(g)}">${ks.map((k) => `<option value="seg:${k}">${esc(SEG[k])}</option>`).join("")}</optgroup>`).join("")}
+        <optgroup label="Downloaded"><option value="pdf:any">Any PDF</option>${Object.keys(L?.pdfs || {}).sort(pdfOrder).map((p) => `<option value="pdf:${esc(p)}">${esc(pdfName(p))}</option>`).join("")}</optgroup></select></header>
       <form id="add" class="mkadd"><input name="email" type="email" required placeholder="Add someone: email"><input name="first" placeholder="First name"><button class="btn alt sm" type="submit">Add</button></form>
       <div id="pl" class="mtab"><p class="note">Loading…</p></div></section>`;
-  const q = box.querySelector("#q") as HTMLInputElement, fs = box.querySelector("#fs") as HTMLSelectElement, fsrc = box.querySelector("#fsrc") as HTMLSelectElement, ftag = box.querySelector("#ftag") as HTMLSelectElement;
+  const q = box.querySelector("#q") as HTMLInputElement, fs = box.querySelector("#fs") as HTMLSelectElement, fsrc = box.querySelector("#fsrc") as HTMLSelectElement, ftag = box.querySelector("#ftag") as HTMLSelectElement, fseg = box.querySelector("#fseg") as HTMLSelectElement;
   const load = async () => {
-    let qq = sb.from("mk_contacts").select("email,name,first_name,sources,tags,status,created_at,sent_n,open_n,click_n", { count: "exact" }).order("created_at", { ascending: false }).limit(200);
+    let qq = sb.from("mk_contacts").select("email,name,first_name,sources,tags,status,created_at,sent_n,open_n,click_n,level,level_from,pdfs,clicked", { count: "exact" }).order("created_at", { ascending: false }).limit(200);
     const s = q.value.trim().replace(/[%,()]/g, "");
     if (s) qq = qq.or(`email.ilike.%${s}%,name.ilike.%${s}%,first_name.ilike.%${s}%`);
     if (fs.value === "bounced") qq = qq.in("status", ["bounced", "complained"]); else if (fs.value) qq = qq.eq("status", fs.value);
     if (fsrc.value) qq = qq.contains("sources", [fsrc.value]);
     if (ftag.value) qq = qq.contains("tags", [ftag.value]);
+    const sg = fseg.value;
+    if (sg === "pdf:any") qq = qq.neq("pdfs", "{}"); else if (sg.startsWith("pdf:")) qq = qq.contains("pdfs", [sg.slice(4)]); else if (sg) qq = qq.contains("seg", [sg.slice(4)]);
     const { data, count, error } = await qq;
     const pl = box.querySelector("#pl") as HTMLElement;
     if (error) { pl.innerHTML = `<p class="msg">${esc(error.message)}</p>`; return; }
     pl.innerHTML = `<table class="mlist"><tr><th>Person</th><th>From</th><th>Joined</th><th>Emails</th><th>Opened</th><th>Clicked</th><th></th></tr>
-      ${(data || []).map((p: any) => `<tr class="${p.status === "subscribed" ? "" : "off"}"><td><b>${esc(p.first_name || p.name || "")}</b> ${esc(p.email)}${p.tags?.length ? `<br><small>${esc(p.tags.map(tagLong).join(", "))}</small>` : ""}</td>
+      ${(data || []).map((p: any) => `<tr class="${p.status === "subscribed" ? "" : "off"}"><td><b>${esc(p.first_name || p.name || "")}</b> ${esc(p.email)}${p.tags?.length ? `<br><small>${esc(p.tags.map(tagLong).join(", "))}</small>` : ""}${about(p)}</td>
         <td><small>${esc((p.sources || []).map((x: string) => SRC[x] || x).join(", "))}</small></td><td><small>${esc(new Date(p.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "2-digit" }))}</small></td>
         <td>${n(p.sent_n)}</td><td>${n(p.open_n)}</td><td>${n(p.click_n)}</td>
         <td>${p.status === "subscribed" ? `<button class="btn alt sm" data-un="${esc(p.email)}">Unsubscribe</button>` : p.status === "unsubscribed" ? `<button class="btn alt sm" data-re="${esc(p.email)}" title="Only if they asked to come back">Resubscribe</button>` : `<small>${esc(p.status)}</small>`}</td></tr>`).join("") || `<tr><td colspan="7"><p class="empty">Nobody matches.</p></td></tr>`}</table>
       ${(count || 0) > 200 ? `<p class="note">Showing the newest 200 of ${n(count || 0)}. Search to find someone.</p>` : ""}`;
   };
-  let t: any; q.oninput = () => { clearTimeout(t); t = setTimeout(load, 300); }; fs.onchange = load; fsrc.onchange = load; ftag.onchange = load;
+  let t: any; q.oninput = () => { clearTimeout(t); t = setTimeout(load, 300); }; fs.onchange = load; fsrc.onchange = load; ftag.onchange = load; fseg.onchange = load;
+  box.querySelectorAll<HTMLElement>("[data-seg]").forEach((r) => (r.onclick = () => { fseg.value = r.dataset.seg!; fs.value = "subscribed"; load(); box.querySelector("#pl")?.scrollIntoView({ behavior: "smooth", block: "start" }); }));
   box.querySelectorAll<HTMLElement>("[data-src]").forEach((ch) => (ch.onclick = () => { fsrc.value = ch.dataset.src!; load(); }));
   box.querySelectorAll<HTMLElement>("[data-tag]").forEach((ch) => (ch.onclick = () => { ftag.value = ch.dataset.tag!; load(); }));
   load();
@@ -453,11 +508,11 @@ async function contacts(c: Ctx) {
   (view.querySelector("#exp") as HTMLElement).onclick = async () => {
     const all: any[] = [];
     for (let from = 0; ; from += 1000) {
-      const { data } = await sb.from("mk_contacts").select("email,first_name,name,status,sources,tags,created_at").order("created_at").range(from, from + 999);
+      const { data } = await sb.from("mk_contacts").select("email,first_name,name,status,sources,tags,created_at,level,pdfs,clicked,sent_n,open_n,click_n").order("created_at").range(from, from + 999);
       all.push(...(data || [])); if (!data || data.length < 1000) break;
     }
     const cell = (v: any) => `"${String(Array.isArray(v) ? v.join(", ") : v ?? "").replace(/"/g, '""')}"`;
-    const csv = ["email,first_name,name,status,sources,tags,joined", ...all.map((p) => [p.email, p.first_name, p.name, p.status, p.sources, p.tags, p.created_at?.slice(0, 10)].map(cell).join(","))].join("\n");
+    const csv = ["email,first_name,name,status,sources,tags,joined,hsk_level,pdfs,emails,opened,clicked,clicked_on", ...all.map((p) => [p.email, p.first_name, p.name, p.status, p.sources, p.tags, p.created_at?.slice(0, 10), p.level ?? "", p.pdfs, p.sent_n, p.open_n, p.click_n, p.clicked].map(cell).join(","))].join("\n");
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["\uFEFF" + csv], { type: "text/csv" })); a.download = "mandarin-zest-email-list.csv"; a.click();
   };
 }
