@@ -56,13 +56,20 @@ const STATUS: Record<string, [string, string]> = {
   sent: ["Sent", "#e3f3df;color:#1d5e2b"], cancelled: ["Cancelled", "#f6e1e1;color:#8b2c2c"],
 };
 type Block = { t: string; text?: string; html?: string; src?: string; alt?: string; href?: string; url?: string; label?: string };
-type Camp = { id: string; name: string; subject: string; preheader: string; sender: string; blocks: Block[]; audience: { lists: string[]; exclude: string[] }; status: string; scheduled_at: string | null; sent_at?: string | null; total?: number };
+type Camp = { id: string; name: string; subject: string; preheader: string; sender: string; blocks: Block[]; audience: { lists: string[]; exclude: string[]; require?: string[] }; status: string; scheduled_at: string | null; sent_at?: string | null; total?: number };
 
 const n = (x: number) => (x ?? 0).toLocaleString("en-US");
 const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 1000) / 10}%` : "–");
 const when = (s?: string | null) => (s ? new Date(s).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "");
 const tile = (l: string, v: string, s = "") => `<div class="kpi"><p class="kl">${l}</p><p class="kv">${v}</p><p class="ks">${s}</p></div>`;
-const listName = (k: string) => k === "all" ? "Email list (everyone subscribed)" : k.startsWith("seg:") ? SEG[k.slice(4)] || k.slice(4) : k === "pdf:any" ? "Downloaded any PDF" : k.startsWith("pdf:") ? "Downloaded: " + pdfName(k.slice(4)) : k.startsWith("tag:") ? tagLong(k.slice(4)) : k.startsWith("src:") ? SRC[k.slice(4)] || k.slice(4) : APP_LISTS.find((x) => x[0] === k)?.[1] || k;
+// past emails, for conditions like "received Christmas 2026 but didn't open it" (filled from mk_sent_camps)
+let CAMPS: { id: string; name: string; got: number; opened: number; clicked: number }[] = [];
+const CAMP_OPTS: [string, string, (x: { got: number; opened: number; clicked: number }) => number | null][] = [
+  ["camp-got", "Received it", (x) => x.got], ["camp-opened", "Opened it", (x) => x.opened], ["camp-clicked", "Clicked in it", (x) => x.clicked],
+  ["camp-notopened", "Received it, didn't open", (x) => x.got - x.opened], ["camp-notclicked", "Received it, didn't click", (x) => x.got - x.clicked], ["camp-notgot", "Never received it", () => null],
+];
+const campTok = (k: string) => { const [t, id] = k.split(":"); const o = CAMP_OPTS.find((x) => x[0] === t); const cn = CAMPS.find((x) => x.id === id)?.name || "an earlier email"; return o ? `“${cn}”: ${o[1].toLowerCase()}` : k; };
+const listName = (k: string) => k.startsWith("camp-") ? campTok(k) : k === "all" ? "Email list (everyone subscribed)" : k.startsWith("seg:") ? SEG[k.slice(4)] || k.slice(4) : k === "pdf:any" ? "Downloaded any PDF" : k.startsWith("pdf:") ? "Downloaded: " + pdfName(k.slice(4)) : k.startsWith("tag:") ? tagLong(k.slice(4)) : k.startsWith("src:") ? SRC[k.slice(4)] || k.slice(4) : APP_LISTS.find((x) => x[0] === k)?.[1] || k;
 
 async function fn(c: Ctx, body: Record<string, unknown>) {
   const { data, error } = await c.sb.functions.invoke("mk-send", { body });
@@ -93,7 +100,8 @@ async function campaigns(c: Ctx) {
   const { sb, view, esc } = c;
   view.innerHTML = `<div class="bar"><h1>Email</h1><span class="grow"></span><a class="btn" href="#email-new">+ New email</a></div>${tabs("camp")}<div id="cl"><p class="note">Loading…</p></div>`;
   wireTabs(view);
-  const [{ data, error }, lists] = await Promise.all([sb.rpc("mk_campaign_stats"), sb.rpc("mk_lists")]);
+  const [{ data, error }, lists, { data: past }] = await Promise.all([sb.rpc("mk_campaign_stats"), sb.rpc("mk_lists"), sb.rpc("mk_sent_camps")]);
+  CAMPS = past || [];
   const box = view.querySelector("#cl")!;
   if (error) { box.innerHTML = `<p class="msg">${esc(error.message)}</p>`; return; }
   const L = lists.data || {}, rows = (data || []) as any[];
@@ -139,7 +147,8 @@ async function campaign(c: Ctx, id: string) {
   const { sb, view, esc } = c;
   clearInterval(timer);
   view.innerHTML = `<p class="note">Loading…</p>`;
-  const [{ data: camp, error }, { data: L }] = await Promise.all([sb.from("mk_campaigns").select("*").eq("id", id).single(), sb.rpc("mk_lists")]);
+  const [{ data: camp, error }, { data: L }, { data: past }] = await Promise.all([sb.from("mk_campaigns").select("*").eq("id", id).single(), sb.rpc("mk_lists"), sb.rpc("mk_sent_camps")]);
+  CAMPS = (past || []).filter((x: any) => x.id !== id);
   if (error || !camp) { view.innerHTML = `<p class="msg">Email not found.</p>`; return; }
   if (["sending", "sent", "cancelled"].includes(camp.status)) return report(c, camp);
   editor(c, camp as Camp, L || {});
@@ -176,14 +185,19 @@ function editor(c: Ctx, camp: Camp, L: any) {
   const tagsAll = Object.keys(L.tags || {}).sort((a, b) => (a === "bootcamp" ? -1 : b === "bootcamp" ? 1 : L.tags[b] - L.tags[a]));
   const camps = tagsAll.filter(isCamp), tagsL = tagsAll.filter((t) => !isCamp(t));
   const pdfsL = Object.keys(L.pdfs || {}).sort(pdfOrder);
-  const opt = (k: string, nn: number, kind: "lists" | "exclude", label = listName(k)) => `<label class="mkchk"><input type="checkbox" data-${kind}="${esc(k)}" ${camp.audience[kind].includes(k) ? "checked" : ""}> ${esc(label)} <small>${n(nn)}</small></label>`;
-  const aud = (kind: "lists" | "exclude") => `
+  type Kind = "lists" | "exclude" | "require";
+  camp.audience.require = camp.audience.require || [];
+  const opt = (k: string, nn: number | null, kind: Kind, label = listName(k)) => `<label class="mkchk"><input type="checkbox" data-${kind}="${esc(k)}" ${(camp.audience[kind] || []).includes(k) ? "checked" : ""}> ${esc(label)}${nn == null ? "" : ` <small>${n(nn)}</small>`}</label>`;
+  // past emails: in "Send to" and "Leave out" only the positive ones make sense; conditions get all of them
+  const past = (kind: Kind) => CAMPS.length ? `<div class="mkg mkpast"><b>Past emails</b>${CAMPS.slice(0, 12).map((x) => `<div class="mkpc"><span>${esc(x.name)}</span>${CAMP_OPTS.filter(([t]) => kind === "require" || !/not/.test(t)).map(([t, l, f]) => opt(t + ":" + x.id, f(x), kind, l)).join("")}</div>`).join("")}</div>` : "";
+  const aud = (kind: Kind) => `
     <div class="mkg"><b>Email list</b>${opt("all", L.all, kind)}${srcs.filter((s) => s !== "bootcamp-waitlist").map((s) => opt("src:" + s, L.sources[s], kind)).join("")}</div>
     ${camps.length ? `<div class="mkg"><b>Bootcamps</b>${camps.map((t) => opt("tag:" + t, L.tags[t], kind, tagName(t))).join("")}</div>` : ""}
     ${tagsL.length ? `<div class="mkg"><b>Tags</b>${tagsL.map((t) => opt("tag:" + t, L.tags[t], kind)).join("")}</div>` : ""}
     <div class="mkg"><b>App users</b>${APP_LISTS.map(([k]) => opt(k, L.app?.[k] ?? 0, kind)).join("")}</div>
     ${pdfsL.length ? `<div class="mkg"><b>Downloaded a PDF</b>${opt("pdf:any", L.pdf_any ?? 0, kind, "Any PDF")}${pdfsL.map((p) => opt("pdf:" + p, L.pdfs[p], kind, pdfName(p))).join("")}</div>` : ""}
-    ${SEG_GROUPS.map(([g, ks, why]) => `<div class="mkg"><b title="${esc(why)}">${esc(g)}</b>${ks.filter((k) => L.segs?.[k] || SEG_ALWAYS.includes(k)).map((k) => opt("seg:" + k, L.segs?.[k] ?? 0, kind, SEG[k])).join("")}</div>`).join("")}`;
+    ${SEG_GROUPS.map(([g, ks, why]) => `<div class="mkg"><b title="${esc(why)}">${esc(g)}</b>${ks.filter((k) => L.segs?.[k] || SEG_ALWAYS.includes(k)).map((k) => opt("seg:" + k, L.segs?.[k] ?? 0, kind, SEG[k])).join("")}</div>`).join("")}
+    ${past(kind)}`;
   const localNow = () => { const d = new Date(Date.now() + 36e5); d.setMinutes(0, 0, 0); return new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 16); };
 
   view.innerHTML = `<div class="mkroot">
@@ -205,6 +219,7 @@ function editor(c: Ctx, camp: Camp, L: any) {
         </section>
         <section class="sc"><header><h2>Who gets it</h2><span class="mkcount" id="cnt">…</span></header>
           ${aud("lists")}
+          <details class="mkex" ${camp.audience.require.length ? "open" : ""}><summary>Only people who also… <span class="hint">conditions</span></summary><p class="note">Of the people above, only those who match <b>every</b> box ticked here get the email. Example: tick a tag above, then “Received it, didn't open” under an earlier email here. Counts next to boxes are for everyone, not just the people above.</p>${aud("require")}</details>
           <details class="mkex" ${camp.audience.exclude.length ? "open" : ""}><summary>Leave people out</summary><p class="note">Anyone in these groups won't get this email, even if they're in a group above.</p>${aud("exclude")}</details>
           <p class="note">People who unsubscribed or whose address bounced never get emails. Each person gets the email once, even if they're in several groups.</p>
         </section>
@@ -239,7 +254,7 @@ function editor(c: Ctx, camp: Camp, L: any) {
       const ce = el.querySelector<HTMLElement>("[contenteditable]"); if (ce) b.html = ce.innerHTML.replace(/<br>$/, "");
     });
     const pick = (k: string) => [...view.querySelectorAll<HTMLInputElement>(`input[data-${k}]:checked`)].map((x) => x.getAttribute("data-" + k)!);
-    camp.audience = { lists: pick("lists"), exclude: pick("exclude") };
+    camp.audience = { lists: pick("lists"), exclude: pick("exclude"), require: pick("require") };
   };
   const save = async (quiet = true) => {
     collect();
@@ -276,7 +291,7 @@ function editor(c: Ctx, camp: Camp, L: any) {
   draw(); preview(); recount();
   root.addEventListener("input", (e) => {
     const t = e.target as HTMLElement;
-    if (t.matches("input[data-lists],input[data-exclude]")) { recount(); changed(); return; }
+    if (t.matches("input[data-lists],input[data-exclude],input[data-require]")) { recount(); changed(); return; }
     if (t.id === "subject") sj();
     changed();
   });
@@ -377,7 +392,7 @@ async function report(c: Ctx, camp: any) {
   view.innerHTML = `
     <div class="bar"><a class="btn alt sm" href="#email">← All emails</a><h1 style="font-size:22px">${esc(camp.subject)}</h1><span class="pill" style="background:${st[1]}">${st[0]}</span><span class="grow"></span>
       ${camp.status === "sending" ? `<button class="btn alt sm" id="stop" type="button">Stop sending</button>` : ""}<button class="btn alt sm" id="dup" type="button">Duplicate as a new email</button></div>
-    <p class="period">${esc(camp.name)} · from ${esc(SENDERS.find((x) => x.k === camp.sender)?.name || camp.sender)} · to ${esc((camp.audience?.lists || []).map(listName).join(", "))}${camp.audience?.exclude?.length ? ` · leaving out ${esc(camp.audience.exclude.map(listName).join(", "))}` : ""}${camp.sent_at ? ` · sent ${esc(when(camp.sent_at))}` : camp.started_at ? ` · started ${esc(when(camp.started_at))}` : ""}</p>
+    <p class="period">${esc(camp.name)} · from ${esc(SENDERS.find((x) => x.k === camp.sender)?.name || camp.sender)} · to ${esc((camp.audience?.lists || []).map(listName).join(", "))}${camp.audience?.require?.length ? ` · only if also ${esc(camp.audience.require.map(listName).join(" and "))}` : ""}${camp.audience?.exclude?.length ? ` · leaving out ${esc(camp.audience.exclude.map(listName).join(", "))}` : ""}${camp.sent_at ? ` · sent ${esc(when(camp.sent_at))}` : camp.started_at ? ` · started ${esc(when(camp.started_at))}` : ""}</p>
     ${camp.status === "sending" ? `<div class="mkprog"><span style="width:${total ? (s / total) * 100 : 0}%"></span></div><p class="note">${n(s)} of ${n(total)} sent. About 400 go out every minute; this page updates by itself.</p>` : ""}
     <div class="kpis">
       ${tile("Sent", n(s), total > s && camp.status !== "sending" ? `${n(total - s)} not sent (${n(r.failed)} failed)` : "")}

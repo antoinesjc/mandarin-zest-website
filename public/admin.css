@@ -255,3 +255,8 @@ input:focus, select:focus, textarea:focus, [contenteditable]:focus { outline:non
 .segc .segh { margin-left:auto; font-size:13px; color:var(--mut); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .segc .segh b { color:var(--ink, #222); margin-left:4px; }
 .segc[open] > summary { margin-bottom:0; }
 .segc[open] > .segr:first-of-type, .segc[open] > summary + * { margin-top:14px; }
+/* email › audience › past emails */
+.mkpast { display:block; } .mkpast > b { display:block; margin-bottom:4px; }
+.mkpc { display:flex; flex-wrap:wrap; gap:4px 14px; align-items:center; padding:6px 0; border-top:1px dashed #eadfd6; }
+.mkpc > span { width:100%; font-weight:700; font-size:13px; }
+.mkex summary .hint { font-weight:400; color:var(--mut); font-size:12px; margin-left:4px; }
