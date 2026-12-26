@@ -56,7 +56,10 @@ const STATUS: Record<string, [string, string]> = {
   sent: ["Sent", "#e3f3df;color:#1d5e2b"], cancelled: ["Cancelled", "#f6e1e1;color:#8b2c2c"],
 };
 type Block = { t: string; text?: string; html?: string; src?: string; alt?: string; href?: string; url?: string; label?: string };
-type Camp = { id: string; name: string; subject: string; preheader: string; sender: string; blocks: Block[]; audience: { lists: string[]; exclude: string[]; require?: string[] }; status: string; scheduled_at: string | null; sent_at?: string | null; total?: number };
+// audience: condition lines. Older emails used lists / require / exclude (still read by the report).
+type Rule = { f: string; op: string; v: string; tok: string; not: boolean };
+type Aud = { mode?: "all" | "any"; rules?: Rule[]; lists?: string[]; exclude?: string[]; require?: string[] };
+type Camp = { id: string; name: string; subject: string; preheader: string; sender: string; blocks: Block[]; audience: Aud; status: string; scheduled_at: string | null; sent_at?: string | null; total?: number };
 
 const n = (x: number) => (x ?? 0).toLocaleString("en-US");
 const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 1000) / 10}%` : "–");
@@ -70,6 +73,41 @@ const CAMP_OPTS: [string, string, (x: { got: number; opened: number; clicked: nu
 ];
 const campTok = (k: string) => { const [t, id] = k.split(":"); const o = CAMP_OPTS.find((x) => x[0] === t); const cn = CAMPS.find((x) => x.id === id)?.name || "an earlier email"; return o ? `“${cn}”: ${o[1].toLowerCase()}` : k; };
 const listName = (k: string) => k.startsWith("camp-") ? campTok(k) : k === "all" ? "Email list (everyone subscribed)" : k.startsWith("seg:") ? SEG[k.slice(4)] || k.slice(4) : k === "pdf:any" ? "Downloaded any PDF" : k.startsWith("pdf:") ? "Downloaded: " + pdfName(k.slice(4)) : k.startsWith("tag:") ? tagLong(k.slice(4)) : k.startsWith("src:") ? SRC[k.slice(4)] || k.slice(4) : APP_LISTS.find((x) => x[0] === k)?.[1] || k;
+
+// the condition lines: [what] [is / isn't] [which]. For past emails the verb carries the token prefix.
+type Op = { k: string; label: string; not: boolean; pre?: string };
+const FIELDS: { k: string; label: string; ops: Op[] }[] = [
+  { k: "list", label: "List", ops: [{ k: "is", label: "is on", not: false }, { k: "not", label: "isn't on", not: true }] },
+  { k: "tag", label: "Tag", ops: [{ k: "is", label: "has", not: false }, { k: "not", label: "doesn't have", not: true }] },
+  { k: "level", label: "Level", ops: [{ k: "is", label: "is", not: false }, { k: "not", label: "isn't", not: true }] },
+  { k: "pdf", label: "Downloaded", ops: [{ k: "is", label: "downloaded", not: false }, { k: "not", label: "didn't download", not: true }] },
+  { k: "seg", label: "Segment", ops: [{ k: "is", label: "is in", not: false }, { k: "not", label: "isn't in", not: true }] },
+  { k: "email", label: "Past email", ops: [
+    { k: "opened", label: "opened", not: false, pre: "camp-opened" }, { k: "notopened", label: "didn't open", not: false, pre: "camp-notopened" },
+    { k: "clicked", label: "clicked in", not: false, pre: "camp-clicked" }, { k: "notclicked", label: "didn't click in", not: false, pre: "camp-notclicked" },
+    { k: "got", label: "received", not: false, pre: "camp-got" }, { k: "notgot", label: "didn't receive", not: true, pre: "camp-got" }] },
+];
+const fieldOf = (tok: string) => tok.startsWith("tag:") ? "tag" : tok.startsWith("seg:lvl-") ? "level" : tok.startsWith("pdf:") ? "pdf" : tok.startsWith("seg:") ? "seg" : tok.startsWith("camp-") ? "email" : "list";
+const tokOf = (f: string, op: string, v: string) => { const o = FIELDS.find((x) => x.k === f)?.ops.find((x) => x.k === op); return { tok: o?.pre ? `${o.pre}:${v}` : v, not: !!o?.not }; };
+const valName = (f: string, v: string) => f === "email" ? `“${CAMPS.find((x) => x.id === v)?.name || "an earlier email"}”` : f === "tag" ? tagLong(v.slice(4)) : f === "pdf" ? (v === "pdf:any" ? "any PDF" : pdfName(v.slice(4))) : listName(v);
+const ruleText = (r: Rule) => { const F = FIELDS.find((x) => x.k === r.f); const o = F?.ops.find((x) => x.k === r.op); return `${F?.label || ""} ${o?.label || ""} ${valName(r.f, r.v)}`.trim(); };
+// old lists / require / exclude → lines (so earlier drafts open in the new editor)
+function toRules(a: Aud): Aud {
+  if (a?.rules) return { mode: a.mode === "any" ? "any" : "all", rules: a.rules };
+  const line = (tok: string, not: boolean): Rule => {
+    const f = fieldOf(tok);
+    if (f !== "email") return { f, op: not ? "not" : "is", v: tok, tok, not };
+    const [pre, v] = tok.split(":"); const op = (pre.replace("camp-", "") === "got" && not) ? "notgot" : pre.replace("camp-", "");
+    return { f, op, v, ...tokOf(f, op, v) };
+  };
+  const lists = a?.lists ?? ["all"], req = a?.require ?? [], ex = a?.exclude ?? [];
+  if (lists.length > 1 && !req.length && !ex.length) return { mode: "any", rules: lists.map((t) => line(t, false)) };
+  return { mode: "all", rules: [...lists.slice(0, 1).map((t) => line(t, false)), ...req.map((t) => line(t, false)), ...ex.map((t) => line(t, true))] };
+}
+const audText = (a: Aud) => {
+  if (!a?.rules) return `to ${(a?.lists || []).map(listName).join(", ")}${a?.require?.length ? ` · only if also ${a.require.map(listName).join(" and ")}` : ""}${a?.exclude?.length ? ` · leaving out ${a.exclude.map(listName).join(", ")}` : ""}`;
+  return `to people matching ${a.mode === "any" ? "any" : "all"} of: ${a.rules.map(ruleText).join(a.mode === "any" ? " / " : " + ")}`;
+};
 
 async function fn(c: Ctx, body: Record<string, unknown>) {
   const { data, error } = await c.sb.functions.invoke("mk-send", { body });
@@ -134,7 +172,7 @@ async function newCampaign(c: Ctx, from?: Camp) {
   const { data: u } = await c.sb.auth.getUser();
   const base = from
     ? { name: from.name + " (copy)", subject: from.subject, preheader: from.preheader, sender: from.sender, blocks: from.blocks, audience: from.audience }
-    : { name: "New email " + new Date().toLocaleDateString("en-GB", { day: "numeric", month: "short" }), blocks: [{ t: "p", html: "Hi {{first_name}}," }, { t: "p", html: "" }, { t: "sign", text: "Talk soon," }], audience: { lists: ["all"], exclude: [] } };
+    : { name: "New email " + new Date().toLocaleDateString("en-GB", { day: "numeric", month: "short" }), blocks: [{ t: "p", html: "Hi {{first_name}}," }, { t: "p", html: "" }, { t: "sign", text: "Talk soon," }], audience: { mode: "all", rules: [{ f: "list", op: "is", v: "all", tok: "all", not: false }] } };
   const { data, error } = await c.sb.from("mk_campaigns").insert({ ...base, created_by: u?.user?.id ?? null }).select("id").single();
   if (error) { c.toast(error.message, true); location.hash = "email"; return; }
   history.replaceState(null, "", "#email-" + data.id);
@@ -185,19 +223,36 @@ function editor(c: Ctx, camp: Camp, L: any) {
   const tagsAll = Object.keys(L.tags || {}).sort((a, b) => (a === "bootcamp" ? -1 : b === "bootcamp" ? 1 : L.tags[b] - L.tags[a]));
   const camps = tagsAll.filter(isCamp), tagsL = tagsAll.filter((t) => !isCamp(t));
   const pdfsL = Object.keys(L.pdfs || {}).sort(pdfOrder);
-  type Kind = "lists" | "exclude" | "require";
-  camp.audience.require = camp.audience.require || [];
-  const opt = (k: string, nn: number | null, kind: Kind, label = listName(k)) => `<label class="mkchk"><input type="checkbox" data-${kind}="${esc(k)}" ${(camp.audience[kind] || []).includes(k) ? "checked" : ""}> ${esc(label)}${nn == null ? "" : ` <small>${n(nn)}</small>`}</label>`;
-  // past emails: in "Send to" and "Leave out" only the positive ones make sense; conditions get all of them
-  const past = (kind: Kind) => CAMPS.length ? `<div class="mkg mkpast"><b>Past emails</b>${CAMPS.slice(0, 12).map((x) => `<div class="mkpc"><span>${esc(x.name)}</span>${CAMP_OPTS.filter(([t]) => kind === "require" || !/not/.test(t)).map(([t, l, f]) => opt(t + ":" + x.id, f(x), kind, l)).join("")}</div>`).join("")}</div>` : "";
-  const aud = (kind: Kind) => `
-    <div class="mkg"><b>Email list</b>${opt("all", L.all, kind)}${srcs.filter((s) => s !== "bootcamp-waitlist").map((s) => opt("src:" + s, L.sources[s], kind)).join("")}</div>
-    ${camps.length ? `<div class="mkg"><b>Bootcamps</b>${camps.map((t) => opt("tag:" + t, L.tags[t], kind, tagName(t))).join("")}</div>` : ""}
-    ${tagsL.length ? `<div class="mkg"><b>Tags</b>${tagsL.map((t) => opt("tag:" + t, L.tags[t], kind)).join("")}</div>` : ""}
-    <div class="mkg"><b>App users</b>${APP_LISTS.map(([k]) => opt(k, L.app?.[k] ?? 0, kind)).join("")}</div>
-    ${pdfsL.length ? `<div class="mkg"><b>Downloaded a PDF</b>${opt("pdf:any", L.pdf_any ?? 0, kind, "Any PDF")}${pdfsL.map((p) => opt("pdf:" + p, L.pdfs[p], kind, pdfName(p))).join("")}</div>` : ""}
-    ${SEG_GROUPS.map(([g, ks, why]) => `<div class="mkg"><b title="${esc(why)}">${esc(g)}</b>${ks.filter((k) => L.segs?.[k] || SEG_ALWAYS.includes(k)).map((k) => opt("seg:" + k, L.segs?.[k] ?? 0, kind, SEG[k])).join("")}</div>`).join("")}
-    ${past(kind)}`;
+  camp.audience = toRules(camp.audience);
+  // values for each kind of line: [token, label, count]
+  const VALS: Record<string, [string, string, number | null][]> = {
+    list: [["all", "Email list (everyone subscribed)", L.all], ...srcs.map((x) => ["src:" + x, SRC[x] || x, L.sources[x]] as [string, string, number]), ...APP_LISTS.map(([k, l]) => [k, "App: " + l, L.app?.[k] ?? 0] as [string, string, number])],
+    tag: [...camps, ...tagsL].map((t) => ["tag:" + t, tagLong(t), L.tags[t]] as [string, string, number]),
+    level: SEG_GROUPS[1][1].map((k) => ["seg:" + k, SEG[k], L.segs?.[k] ?? 0] as [string, string, number]),
+    pdf: [["pdf:any", "any PDF", L.pdf_any ?? 0], ...pdfsL.map((p) => ["pdf:" + p, pdfName(p), L.pdfs[p]] as [string, string, number])],
+    seg: [...SEG_GROUPS[0][1], ...SEG_GROUPS[2][1], ...SEG_GROUPS[3][1]].map((k) => ["seg:" + k, SEG[k], L.segs?.[k] ?? 0] as [string, string, number]),
+    email: CAMPS.map((x) => [x.id, x.name, x.got] as [string, string, number]),
+  };
+  const fieldsHere = FIELDS.filter((F) => VALS[F.k]?.length);
+  const sel = (r: string, items: [string, string][], on: string) => `<select data-r="${r}">${items.map(([k, l]) => `<option value="${esc(k)}" ${k === on ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>`;
+  const drawRules = () => {
+    const a = camp.audience, box = view.querySelector("#rules") as HTMLElement; if (!box) return;
+    box.innerHTML = (a.rules || []).map((r, i) => {
+      const F = FIELDS.find((x) => x.k === r.f) || FIELDS[0];
+      const vals = VALS[F.k] || [];
+      return `<div class="mkrule" data-i="${i}"><span class="mkj">${i ? (a.mode === "any" ? "or" : "and") : "Who"}</span>
+        ${sel("f", fieldsHere.map((x) => [x.k, x.label]), F.k)}${sel("op", F.ops.map((o) => [o.k, o.label]), r.op)}
+        ${sel("v", vals.map(([k, l, nn]) => [k, nn == null ? l : `${l} (${n(nn)})`]), r.v)}
+        <button type="button" class="mkrx" data-r="x" title="Remove this condition" aria-label="Remove">×</button></div>`;
+    }).join("") || `<p class="empty">No conditions yet: add one to choose who gets this email.</p>`;
+  };
+  const setRule = (i: number, part: Partial<Rule>) => {
+    const r = { ...camp.audience.rules![i], ...part };
+    const F = FIELDS.find((x) => x.k === r.f)!;
+    if (part.f) { r.op = F.ops[0].k; r.v = VALS[F.k]?.[0]?.[0] ?? ""; }
+    Object.assign(r, tokOf(r.f, r.op, r.v));
+    camp.audience.rules![i] = r;
+  };
   const localNow = () => { const d = new Date(Date.now() + 36e5); d.setMinutes(0, 0, 0); return new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 16); };
 
   view.innerHTML = `<div class="mkroot">
@@ -218,10 +273,10 @@ function editor(c: Ctx, camp: Camp, L: any) {
           <div class="adder"><b>Add</b>${[["p", "Text"], ["h", "Heading"], ["h3", "Subheading"], ["img", "Image"], ["btn", "Button"], ["app", "App card"], ["hr", "Divider"], ["sign", "Signature"]].map(([t, l]) => `<button type="button" data-add="${t}">${l}</button>`).join("")}</div>
         </section>
         <section class="sc"><header><h2>Who gets it</h2><span class="mkcount" id="cnt">…</span></header>
-          ${aud("lists")}
-          <details class="mkex" ${camp.audience.require.length ? "open" : ""}><summary>Only people who also… <span class="hint">conditions</span></summary><p class="note">Of the people above, only those who match <b>every</b> box ticked here get the email. Example: tick a tag above, then “Received it, didn't open” under an earlier email here. Counts next to boxes are for everyone, not just the people above.</p>${aud("require")}</details>
-          <details class="mkex" ${camp.audience.exclude.length ? "open" : ""}><summary>Leave people out</summary><p class="note">Anyone in these groups won't get this email, even if they're in a group above.</p>${aud("exclude")}</details>
-          <p class="note">People who unsubscribed or whose address bounced never get emails. Each person gets the email once, even if they're in several groups.</p>
+          <p class="mkmode">Send to people who match <select id="mode"><option value="all" ${camp.audience.mode !== "any" ? "selected" : ""}>all of these conditions</option><option value="any" ${camp.audience.mode === "any" ? "selected" : ""}>any of these conditions</option></select></p>
+          <div id="rules" class="mkrules"></div>
+          <button type="button" class="btn alt sm" id="addrule">+ Add condition</button>
+          <p class="note">Example: “Tag has Former customers” and “Past email didn't open Christmas 2026”. “Didn't open” and “didn't click” only count people who received that email. People who unsubscribed or bounced never get emails, and each person gets the email once.</p>
         </section>
         <section class="sc"><header><h2>Send</h2></header>
           <div class="mksend">
@@ -253,8 +308,6 @@ function editor(c: Ctx, camp: Camp, L: any) {
       el.querySelectorAll<HTMLInputElement>("input[data-k]").forEach((x) => ((b as any)[x.dataset.k!] = x.value.trim()));
       const ce = el.querySelector<HTMLElement>("[contenteditable]"); if (ce) b.html = ce.innerHTML.replace(/<br>$/, "");
     });
-    const pick = (k: string) => [...view.querySelectorAll<HTMLInputElement>(`input[data-${k}]:checked`)].map((x) => x.getAttribute("data-" + k)!);
-    camp.audience = { lists: pick("lists"), exclude: pick("exclude"), require: pick("require") };
   };
   const save = async (quiet = true) => {
     collect();
@@ -288,10 +341,24 @@ function editor(c: Ctx, camp: Camp, L: any) {
   };
   const changed = () => { c.setDirty(true); $("#svd").textContent = "Not saved yet"; clearTimeout(saveT); saveT = setTimeout(() => save(), 2000); preview(); };
 
-  draw(); preview(); recount();
+  draw(); drawRules(); preview(); recount();
+  ($("#mode") as HTMLSelectElement).onchange = (e) => { camp.audience.mode = (e.target as HTMLSelectElement).value as "all" | "any"; drawRules(); recount(); changed(); };
+  ($("#addrule") as HTMLElement).onclick = () => {
+    const last = camp.audience.rules?.[camp.audience.rules.length - 1];
+    const f = last?.f === "list" ? "tag" : last?.f || "list", F = FIELDS.find((x) => x.k === f)!;
+    const v = VALS[f]?.[0]?.[0] ?? ""; camp.audience.rules = [...(camp.audience.rules || []), { f, op: F.ops[0].k, v, ...tokOf(f, F.ops[0].k, v) }];
+    drawRules(); recount(); changed();
+  };
+  (view.querySelector("#rules") as HTMLElement).addEventListener("change", (e) => {
+    const t = e.target as HTMLSelectElement, row = t.closest<HTMLElement>(".mkrule"); if (!row) return;
+    setRule(Number(row.dataset.i), { [t.dataset.r!]: t.value } as Partial<Rule>); drawRules(); recount(); changed();
+  });
+  (view.querySelector("#rules") as HTMLElement).addEventListener("click", (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>("[data-r=x]"); if (!b) return;
+    camp.audience.rules!.splice(Number(b.closest<HTMLElement>(".mkrule")!.dataset.i), 1); drawRules(); recount(); changed();
+  });
   root.addEventListener("input", (e) => {
     const t = e.target as HTMLElement;
-    if (t.matches("input[data-lists],input[data-exclude],input[data-require]")) { recount(); changed(); return; }
     if (t.id === "subject") sj();
     changed();
   });
@@ -392,7 +459,7 @@ async function report(c: Ctx, camp: any) {
   view.innerHTML = `
     <div class="bar"><a class="btn alt sm" href="#email">← All emails</a><h1 style="font-size:22px">${esc(camp.subject)}</h1><span class="pill" style="background:${st[1]}">${st[0]}</span><span class="grow"></span>
       ${camp.status === "sending" ? `<button class="btn alt sm" id="stop" type="button">Stop sending</button>` : ""}<button class="btn alt sm" id="dup" type="button">Duplicate as a new email</button></div>
-    <p class="period">${esc(camp.name)} · from ${esc(SENDERS.find((x) => x.k === camp.sender)?.name || camp.sender)} · to ${esc((camp.audience?.lists || []).map(listName).join(", "))}${camp.audience?.require?.length ? ` · only if also ${esc(camp.audience.require.map(listName).join(" and "))}` : ""}${camp.audience?.exclude?.length ? ` · leaving out ${esc(camp.audience.exclude.map(listName).join(", "))}` : ""}${camp.sent_at ? ` · sent ${esc(when(camp.sent_at))}` : camp.started_at ? ` · started ${esc(when(camp.started_at))}` : ""}</p>
+    <p class="period">${esc(camp.name)} · from ${esc(SENDERS.find((x) => x.k === camp.sender)?.name || camp.sender)} · ${esc(audText(camp.audience))}${camp.sent_at ? ` · sent ${esc(when(camp.sent_at))}` : camp.started_at ? ` · started ${esc(when(camp.started_at))}` : ""}</p>
     ${camp.status === "sending" ? `<div class="mkprog"><span style="width:${total ? (s / total) * 100 : 0}%"></span></div><p class="note">${n(s)} of ${n(total)} sent. About 400 go out every minute; this page updates by itself.</p>` : ""}
     <div class="kpis">
       ${tile("Sent", n(s), total > s && camp.status !== "sending" ? `${n(total - s)} not sent (${n(r.failed)} failed)` : "")}

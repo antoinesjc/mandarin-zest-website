@@ -260,3 +260,11 @@ input:focus, select:focus, textarea:focus, [contenteditable]:focus { outline:non
 .mkpc { display:flex; flex-wrap:wrap; gap:4px 14px; align-items:center; padding:6px 0; border-top:1px dashed #eadfd6; }
 .mkpc > span { width:100%; font-weight:700; font-size:13px; }
 .mkex summary .hint { font-weight:400; color:var(--mut); font-size:12px; margin-left:4px; }
+/* email › who gets it › condition lines */
+.mkmode { margin:0 0 10px; font-weight:700; display:flex; flex-wrap:wrap; gap:8px; align-items:center; } .mkmode select { width:auto; font-weight:700; }
+.mkrules { display:grid; gap:8px; margin-bottom:10px; }
+.mkrule { display:grid; grid-template-columns:48px minmax(120px, 160px) minmax(130px, 170px) minmax(0, 1fr) 34px; gap:8px; align-items:center; padding:8px 10px; border:1px solid #eadfd6; border-radius:12px; background:#fffdfa; }
+.mkrule select { width:100%; min-width:0; }
+.mkj { font-size:12px; font-weight:800; text-transform:uppercase; letter-spacing:.04em; color:var(--mut); text-align:center; }
+.mkrx { border:0; background:none; font-size:20px; line-height:1; color:var(--mut); cursor:pointer; border-radius:8px; height:32px; } .mkrx:hover { background:#f6e1e1; color:#8b2c2c; }
+@media (max-width: 760px) { .mkrule { grid-template-columns:40px 1fr 34px; } .mkrule select[data-r=op], .mkrule select[data-r=v] { grid-column:2 / 3; } }

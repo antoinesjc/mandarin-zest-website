@@ -145,12 +145,18 @@ async function resend(path: string, body: unknown) {
 }
 const unsubUrl = (token: string, tok = "") => `${FN}/mk-unsub?c=${token}${tok ? `&s=${tok}` : ""}`;
 
-// everyone in the audience: anyone in `lists`, who also matches every `require` condition, minus `exclude`
+// everyone in the audience. New emails: { mode: "all" | "any", rules: [{ tok, not }] } (the board's condition lines).
+// Older ones: anyone in `lists`, who also matches every `require`, minus `exclude`.
 // (the database answers 1,000 rows at a time, so read it in pages)
-async function audience(lists: string[], exclude: string[], require: string[] = []) {
+type Aud = { mode?: string; rules?: { tok: string; not?: boolean }[]; lists?: string[]; exclude?: string[]; require?: string[] };
+async function audience(a: Aud | null | undefined) {
   const out: { email: string; name: string | null }[] = [];
+  const rules = (a?.rules ?? []).filter((r) => r?.tok).map((r) => ({ tok: r.tok, not: !!r.not }));
   for (let from = 0; ; from += 1000) {
-    const { data, error } = await db.rpc("mk_audience", { p_lists: lists, p_exclude: exclude, p_require: require }).range(from, from + 999);
+    const q = a?.rules
+      ? db.rpc("mk_audience_rules", { p_mode: a.mode === "any" ? "any" : "all", p_rules: rules })
+      : db.rpc("mk_audience", { p_lists: a?.lists ?? ["all"], p_exclude: a?.exclude ?? [], p_require: a?.require ?? [] });
+    const { data, error } = await q.range(from, from + 999);
     if (error) throw error;
     out.push(...(data ?? []));
     if (!data || data.length < 1000) break;
@@ -160,7 +166,7 @@ async function audience(lists: string[], exclude: string[], require: string[] = 
 
 // the audience → mk_sends rows (app users join the contacts first, with source "app")
 async function materialize(c: O) {
-  const rows = await audience(c.audience?.lists ?? ["all"], c.audience?.exclude ?? [], c.audience?.require ?? []);
+  const rows = await audience(c.audience);
   for (let i = 0; i < rows.length; i += 500) {
     const part = rows.slice(i, i + 500);
     await db.from("mk_contacts").upsert(part.map((p) => ({ email: p.email, name: p.name, sources: ["app"] })), { onConflict: "email", ignoreDuplicates: true });
@@ -256,7 +262,7 @@ Deno.serve(async (req) => {
       return json({ ok: true, html: r.html, subject: r.subject, from: r.from });
     }
     if (b.action === "count") {
-      return json({ ok: true, count: (await audience(b.audience?.lists ?? ["all"], b.audience?.exclude ?? [], b.audience?.require ?? [])).length });
+      return json({ ok: true, count: (await audience(b.audience)).length });
     }
     if (b.action === "test") {
       const c = await getC();
