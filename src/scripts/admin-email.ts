@@ -119,8 +119,8 @@ async function fn(c: Ctx, body: Record<string, unknown>) {
   return data;
 }
 
-function tabs(on: "camp" | "contacts") {
-  return `<div class="subtabs" role="tablist"><button role="tab" data-go="email" aria-selected="${on === "camp"}">Campaigns</button><button role="tab" data-go="email-contacts" aria-selected="${on === "contacts"}">Contacts</button></div>`;
+function tabs(on: "camp" | "contacts" | "auto") {
+  return `<div class="subtabs" role="tablist"><button role="tab" data-go="email" aria-selected="${on === "camp"}">Campaigns</button><button role="tab" data-go="email-auto" aria-selected="${on === "auto"}">Automations</button><button role="tab" data-go="email-contacts" aria-selected="${on === "contacts"}">Contacts</button></div>`;
 }
 function wireTabs(view: HTMLElement) {
   view.querySelectorAll<HTMLElement>("[data-go]").forEach((b) => (b.onclick = () => (location.hash = b.dataset.go!)));
@@ -128,6 +128,7 @@ function wireTabs(view: HTMLElement) {
 
 export async function emailView(c: Ctx, h: string) {
   if (h === "email-contacts") return contacts(c);
+  if (h === "email-auto") return automations(c);
   if (h === "email-new") return newCampaign(c);
   if (h.startsWith("email-")) return campaign(c, h.slice(6));
   return campaigns(c);
@@ -662,4 +663,87 @@ function importKit(c: Ctx, done: () => void) {
   drop.addEventListener("dragover", (e) => { e.preventDefault(); drop.classList.add("over"); });
   drop.addEventListener("dragleave", () => drop.classList.remove("over"));
   drop.addEventListener("drop", (e) => { e.preventDefault(); drop.classList.remove("over"); go(e.dataTransfer?.files?.[0]); });
+}
+
+
+/* ---------------- automations: every automatic email, as a map ---------------- */
+// Only the emails that keep running once the new website is live (the old site's Google-Sheet welcome email is left out).
+// Counts: public.mk_auto_stats() (tables each sender stamps). Where the email is set up: the "lives" line, for whoever edits it.
+type Auto = { k: string; name: string; when: string; who: string; rule?: string; subject: string; from: string; how: "email" | "fallback"; stat?: string; statNote?: string; lives: string };
+const AUTO_GROUPS: { k: string; name: string; zh: string; tint: string; ink: string; note: string; items: Auto[] }[] = [
+  { k: "pdf", name: "Free PDF sign-ups", zh: "下载", tint: "#fdeee5", ink: "#9a3f12", note: "Someone asks for a free PDF on the website.", items: [
+    { k: "pdf", name: "Your PDF by email", when: "Right away", who: "Anyone who asks for a free PDF on the website", rule: "The same PDF to the same address once per 10 minutes; at most 12 a day per address. They join the email list (source: free PDF).", subject: "Your [PDF name] is here", from: "Mandarin Zest <hello@news.mandarinzest.com>", how: "email", stat: "pdf", lives: "Website · Supabase function pdf-send" },
+  ] },
+  { k: "trial", name: "7-day app trial", zh: "试用", tint: "#ecebfb", ink: "#3c3489", note: "Someone starts a free trial in the app. Each email points to one thing to do.", items: [
+    { k: "nologin", name: "Haven't signed in yet", when: "24 h after starting", who: "People who started a trial but never signed in (often the code went to spam)", rule: "Once per trial.", subject: "Your free week of Mandarin is waiting for you 🍊", from: "Antoine from Mandarin Zest <club@mandarinzest.com>", how: "email", stat: "nologin", lives: "App · trial-nologin" },
+    { k: "d1", name: "Day 1 · your words are waiting", when: "Day 1", who: "Only people who didn't come back after their first day", rule: "Points to the flashcards.", subject: "“Your words are waiting for you (2 minutes)”, or “10 words today? It takes 4 minutes” if they haven't saved words yet", from: "Antoine from Mandarin Zest <club@mandarinzest.com>", how: "email", stat: "d1", lives: "App · trial-journey" },
+    { k: "d3", name: "Day 3 · read a story", when: "Day 3", who: "Only people who didn't use the app in the last 24 hours", rule: "Points to the Library.", subject: "Read a story in Chinese today 📖", from: "Antoine from Mandarin Zest <club@mandarinzest.com>", how: "email", stat: "d3", lives: "App · trial-journey" },
+    { k: "d5", name: "Day 5 · a real lesson", when: "Day 5", who: "Everyone still on the trial", rule: "Points to the University, plus one live session for US$2.50.", subject: "Try a real lesson (and a live class for US$2.50)", from: "Antoine from Mandarin Zest <club@mandarinzest.com>", how: "email", stat: "d5", lives: "App · trial-journey" },
+    { k: "ending", name: "Day 6 · your trial ends tomorrow", when: "About 24 h before the end", who: "Everyone on the trial", rule: "Starts with what they did (words, days), then the two plans, yearly first. Invites a reply.", subject: "Your free trial ends tomorrow: what's next? 🍊", from: "Antoine from Mandarin Zest <club@mandarinzest.com>", how: "email", stat: "ending", lives: "App · trial-ending" },
+    { k: "comeback", name: "Day 21 · come back", when: "About 2 weeks after the trial ended", who: "Only people who never paid", rule: "Code MZFRIENDS: 50% off the first month of Self-Study. Once per trial.", subject: "A little gift to get back to your Mandarin 🍊", from: "Antoine from Mandarin Zest <club@mandarinzest.com>", how: "email", stat: "comeback", lives: "App · trial-comeback" },
+  ] },
+  { k: "class", name: "US$2.50 live class", zh: "体验", tint: "#e3f4ec", ink: "#085041", note: "Someone pays for one trial session from the app.", items: [
+    { k: "booked", name: "You're booked", when: "Within 5 minutes of paying", who: "Everyone who paid for a trial session", rule: "Adds them to the session in the Club calendar and sends the Meet link, in their own time zone.", subject: "You're booked: [session], [day and time]", from: "Mandarin Zest Club <club@mandarinzest.com>", how: "email", statNote: "Counted in the Trial bookings sheet", lives: "Google Apps Script · trial-bookings" },
+    { k: "thanks", name: "谢谢 for joining", when: "About 1 h after the session", who: "Everyone who booked that session", rule: "Invites them to join the Club.", subject: "谢谢 for joining us today, [name]!", from: "Mandarin Zest Club <club@mandarinzest.com>", how: "email", statNote: "Counted in the Trial bookings sheet", lives: "Google Apps Script · trial-bookings" },
+  ] },
+  { k: "members", name: "Members", zh: "会员", tint: "#e5effa", ink: "#0c447c", note: "Club and Self-Study members, and people on a trial, while they use the app.", items: [
+    { k: "code", name: "Sign-in code", when: "Every time they sign in", who: "Members and people on a trial", rule: "A 6-digit code. A new email starts its free trial here.", subject: "Set in Supabase's sign-in email template", from: "Set in Supabase (Auth email settings)", how: "email", statNote: "Not counted", lives: "Supabase Auth email template (started by the app's send-code)" },
+    { k: "sessions", name: "Session reminders", when: "1 h before · notes out · cancelled · moved", who: "Members who said “I'm in” (hosts get their own reminder)", rule: "An app notification first. Email only when they can't get notifications, and never if they turned emails off.", subject: "Starts in 1 hour: [session]", from: "Mandarin Zest Club <club@mandarinzest.com>", how: "fallback", stat: "sessions", lives: "App · sync (notify)" },
+    { k: "letters", name: "New letter at the Post Office", when: "When a letter arrives", who: "The person it's for", rule: "App notification, or email when the app can't notify them and they allow email. The letter itself is never in the email.", subject: "✉️ A letter from [name]", from: "Mandarin Zest Club <club@mandarinzest.com>", how: "fallback", stat: "letters", statNote: "app notifications and emails", lives: "App · letter-notify" },
+    { k: "hongbao", name: "Hongbao received", when: "When someone sends one", who: "The member who got it", rule: "App notification, email as a fallback.", subject: "🧧 You received a hongbao!", from: "Mandarin Zest Club <club@mandarinzest.com>", how: "fallback", stat: "hongbao", statNote: "app notifications and emails", lives: "App · hongbao-notify" },
+    { k: "cancel", name: "Sad to see you go", when: "The day after cancelling", who: "Members who cancel their plan", rule: "One email per cancellation, with a short “why?” feedback link.", subject: "Sad to see you go, [name]", from: "Antoine & Dorota · Mandarin Zest <club@mandarinzest.com>", how: "email", stat: "cancel", lives: "App · daily Stripe check (cancel)" },
+  ] },
+  { k: "alerts", name: "Alerts to you", zh: "通知", tint: "#efefef", ink: "#444444", note: "Emails to the team at contact@mandarinzest.com.", items: [
+    { k: "bootcamp", name: "Bootcamp request", when: "Within 5 minutes", who: "contact@mandarinzest.com", rule: "A member tapped “Request to join” on a bootcamp. Reply goes straight to them.", subject: "Bootcamp request: [name] → [bootcamp]", from: "Mandarin Zest <club@mandarinzest.com>", how: "email", stat: "bootcamp", lives: "App · bootcamp-notify" },
+    { k: "issues", name: "Login problem", when: "Right away", who: "contact@mandarinzest.com", rule: "Someone used “Report a technical issue” on the sign-in page, with what we know about their account.", subject: "🛠 Login issue: [kind] ([email])", from: "Mandarin Zest <club@mandarinzest.com>", how: "email", stat: "issues", lives: "App · report-issue" },
+    { k: "booking-alert", name: "Trial booking problem", when: "When something fails", who: "You", rule: "A paid trial booking couldn't be added to the calendar, or someone booked twice.", subject: "[Mandarin Zest] …", from: "Mandarin Zest alerts <club@mandarinzest.com>", how: "email", statNote: "Not counted", lives: "Google Apps Script · trial-bookings" },
+  ] },
+];
+
+async function automations(c: Ctx) {
+  const { sb, view, esc } = c;
+  view.innerHTML = `<div class="bar"><h1>Email</h1></div>${tabs("auto")}<div id="au"><p class="note">Loading…</p></div>`;
+  wireTabs(view);
+  const { data: S, error } = await sb.rpc("mk_auto_stats");
+  const box = view.querySelector("#au") as HTMLElement;
+  if (error) { box.innerHTML = `<p class="msg">${esc(error.message)}</p>`; return; }
+  const all = AUTO_GROUPS.flatMap((g) => g.items);
+  const cnt = (a: Auto) => (a.stat && S?.[a.stat] ? S[a.stat] : null) as { d30: number; all: number } | null;
+  const sent30 = all.filter((a) => a.how === "email" && cnt(a)).reduce((t, a) => t + cnt(a)!.d30, 0) + (S?.sessions?.d30 ?? 0);
+  const trialSteps: [string, number][] = [["Started a trial", S?.trials?.d30 ?? 0], ["Day 1 sent", S?.d1?.d30 ?? 0], ["Day 3 sent", S?.d3?.d30 ?? 0], ["Day 5 sent", S?.d5?.d30 ?? 0], ["Day 6 sent", S?.ending?.d30 ?? 0], ["Day 21 sent", S?.comeback?.d30 ?? 0]];
+  const leaf = (g: (typeof AUTO_GROUPS)[number], a: Auto) => {
+    const k = cnt(a);
+    return `<button type="button" class="auleaf" data-a="${esc(a.k)}" aria-pressed="false" style="--ink:${g.ink}">
+      <span class="audot ${a.how}" title="${a.how === "email" ? "Always an email" : "Email only when the app can't notify them"}"></span>
+      <span class="aut"><b>${esc(a.name)}</b><small>${esc(a.when)}</small></span>
+      <span class="aun">${k ? `${n(k.d30)}<small>30 days</small>` : `<small>${esc(a.statNote || "")}</small>`}</span></button>`;
+  };
+  box.innerHTML = `
+    <div class="kpis">${tile("Automatic emails", String(all.length), "running now, kept with the new website")}${tile("Emails sent, last 30 days", n(sent30), "where we count them")}${tile("Trials started, last 30 days", n(S?.trials?.d30), "each one starts the trial emails")}</div>
+    <section class="sc aumap">
+      <div class="auroot"><span class="zh">邮件</span> Automatic emails</div>
+      <div class="austem"></div>
+      <div class="aubranches">${AUTO_GROUPS.map((g) => `<div class="aubr" style="--tint:${g.tint};--ink:${g.ink}">
+        <div class="auhead"><span class="zh">${g.zh}</span><b>${esc(g.name)}</b><small>${esc(g.note)}</small></div>
+        <div class="auleaves">${g.items.map((a) => leaf(g, a)).join("")}</div></div>`).join("")}</div>
+      <p class="aulegend"><span><i class="audot email"></i>Always an email</span><span><i class="audot fallback"></i>App notification first, email only when the app can't reach them</span><span>Click an email for the details.</span></p>
+    </section>
+    <section class="sc" id="audetail"><p class="empty">Click an email on the map to see who gets it, when, and how many went out.</p></section>
+    <section class="sc"><header><h2>Trial emails, last 30 days</h2><span class="note">Day 1 and Day 3 only go to people who drifted away, so fewer is good news.</span></header>
+      <div class="aufunnel">${trialSteps.map(([l, v], i) => `<div class="aufs"><b>${n(v)}</b><small>${esc(l)}</small>${i ? `<span>${trialSteps[0][1] ? Math.round((v / trialSteps[0][1]) * 100) : 0}%</span>` : ""}</div>`).join("")}</div></section>`;
+  const detail = box.querySelector("#audetail") as HTMLElement;
+  box.querySelectorAll<HTMLElement>(".auleaf").forEach((b) => (b.onclick = () => {
+    box.querySelectorAll(".auleaf").forEach((x) => x.setAttribute("aria-pressed", "false")); b.setAttribute("aria-pressed", "true");
+    const g = AUTO_GROUPS.find((x) => x.items.some((a) => a.k === b.dataset.a))!, a = g.items.find((x) => x.k === b.dataset.a)!, k = cnt(a);
+    detail.innerHTML = `<header><h2>${esc(a.name)}</h2><span class="aupill" style="background:${g.tint};color:${g.ink}">${esc(g.name)}</span><span class="aupill on">On</span></header>
+      <div class="audl">
+        <div><dt>Who gets it</dt><dd>${esc(a.who)}</dd></div><div><dt>When</dt><dd>${esc(a.when)}</dd></div>
+        <div><dt>Subject</dt><dd>${esc(a.subject)}</dd></div><div><dt>From</dt><dd>${esc(a.from)}</dd></div>
+        <div><dt>How</dt><dd>${a.how === "email" ? "Always an email" : "An app notification first; an email only when the app can't reach them"}</dd></div>
+        <div><dt>Sent</dt><dd>${k ? `<b>${n(k.d30)}</b> in the last 30 days · ${n(k.all)} in total${a.statNote ? ` (${esc(a.statNote)})` : ""}` : esc(a.statNote || "Not counted")}</dd></div>
+        ${a.rule ? `<div class="wide"><dt>Rules</dt><dd>${esc(a.rule)}</dd></div>` : ""}
+        <div class="wide"><dt>Set up in</dt><dd><code>${esc(a.lives)}</code> <span class="note">(ask Claude to change the wording or timing)</span></dd></div>
+      </div>`;
+    detail.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }));
 }
