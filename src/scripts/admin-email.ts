@@ -700,6 +700,8 @@ const AUTO_GROUPS: { k: string; name: string; zh: string; tint: string; ink: str
   ] },
 ];
 
+// preview copies made by scripts/email-previews.mjs (sample learner: Alex); emails without one show a note
+const AUTO_PREVIEWS = new Set(["pdf", "nologin", "d1", "d3", "d5", "ending", "comeback", "booked", "thanks", "sessions", "letters", "hongbao", "cancel"]);
 async function automations(c: Ctx) {
   const { sb, view, esc } = c;
   view.innerHTML = `<div class="bar"><h1>Email</h1></div>${tabs("auto")}<div id="au"><p class="note">Loading…</p></div>`;
@@ -735,15 +737,19 @@ async function automations(c: Ctx) {
   box.querySelectorAll<HTMLElement>(".auleaf").forEach((b) => (b.onclick = () => {
     box.querySelectorAll(".auleaf").forEach((x) => x.setAttribute("aria-pressed", "false")); b.setAttribute("aria-pressed", "true");
     const g = AUTO_GROUPS.find((x) => x.items.some((a) => a.k === b.dataset.a))!, a = g.items.find((x) => x.k === b.dataset.a)!, k = cnt(a);
+    const pv = AUTO_PREVIEWS.has(a.k) ? `/admin/email-previews/${a.k}.html` : "";
     detail.innerHTML = `<header><h2>${esc(a.name)}</h2><span class="aupill" style="background:${g.tint};color:${g.ink}">${esc(g.name)}</span><span class="aupill on">On</span></header>
-      <div class="audl">
+      <div class="audw"><div class="audl">
         <div><dt>Who gets it</dt><dd>${esc(a.who)}</dd></div><div><dt>When</dt><dd>${esc(a.when)}</dd></div>
         <div><dt>Subject</dt><dd>${esc(a.subject)}</dd></div><div><dt>From</dt><dd>${esc(a.from)}</dd></div>
         <div><dt>How</dt><dd>${a.how === "email" ? "Always an email" : "An app notification first; an email only when the app can't reach them"}</dd></div>
         <div><dt>Sent</dt><dd>${k ? `<b>${n(k.d30)}</b> in the last 30 days · ${n(k.all)} in total${a.statNote ? ` (${esc(a.statNote)})` : ""}` : esc(a.statNote || "Not counted")}</dd></div>
         ${a.rule ? `<div class="wide"><dt>Rules</dt><dd>${esc(a.rule)}</dd></div>` : ""}
         <div class="wide"><dt>Set up in</dt><dd><code>${esc(a.lives)}</code> <span class="note">(ask Claude to change the wording or timing)</span></dd></div>
-      </div>`;
+      </div>
+      <div class="aupv">${pv ? `<div class="aupvbar"><span>Preview · sample learner “Alex”</span><a href="${pv}" target="_blank" rel="noopener">Open full size ↗</a></div>
+        <iframe src="${pv}" title="Preview of ${esc(a.name)}" sandbox="allow-popups allow-popups-to-escape-sandbox" loading="lazy"></iframe>`
+        : `<p class="empty">${a.k === "code" ? "This email is Supabase's sign-in template, so there's no preview here." : "A short plain alert to the team, so there's no preview."}</p>`}</div></div>`;
     detail.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }));
 }
