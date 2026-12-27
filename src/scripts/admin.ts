@@ -61,7 +61,7 @@ function route() {
   const h = location.hash.slice(1) || "stats";
   lastHash = h;
   document.querySelectorAll<HTMLElement>(".nv[data-view]").forEach((n) => n.classList.toggle("on", h.startsWith(n.dataset.view!) || (h.startsWith("edit") && n.dataset.view === "list") || (h.startsWith("bootcamp-") && n.dataset.view === "bootcamps")));
-  const ctx = { sb, view, toast, esc, pickImage, publishSite, abs, setDirty: (d: boolean) => { dirty = d; } };
+  const ctx = { sb, view, toast, esc, pickImage, publishSite, abs, crmBadge, setDirty: (d: boolean) => { dirty = d; } };
   if (h === "bootcamps") return bootcampList(ctx);
   if (h.startsWith("bootcamp-")) return bootcampEditor(ctx, h.slice(9));
   if (h.startsWith("edit-")) return editor(h.slice(5));
@@ -87,6 +87,12 @@ async function loadMeta() {
   $("nPosts").textContent = String(titles.length);
   const { count } = await sb.from("site_messages").select("id", { count: "exact", head: true }).gte("created_at", new Date(Date.now() - 14 * 864e5).toISOString());
   $("nMsg").textContent = count ? String(count) : "";
+  crmBadge();
+}
+// "!" on the CRM menu while someone who applied through the website form hasn't been opened yet
+export async function crmBadge() {
+  const { count } = await sb.from("site_crm_people").select("id", { count: "exact", head: true }).eq("unseen", true);
+  const n = $("nCrm"); n.hidden = !count; n.title = count ? `${count} new from the website form` : "";
 }
 const catName = (s: string) => cats.find((c) => c.slug === s)?.name || s || "";
 const fmt = (iso?: string) => (iso ? new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "—");

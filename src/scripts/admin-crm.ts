@@ -1,7 +1,7 @@
 // Dashboard › CRM: anyone relevant to the business: teacher and intern applicants (with their CVs), teachers,
 // interns, partners, schools, freelancers... Rows: site_crm_people; timeline: site_crm_notes; files: private storage bucket crm-files,
 // under <person id>/<file>. Admins only (RLS). Claude can add people too: see the Project doc claude/crm-intake.md.
-type Ctx = { sb: any; view: HTMLElement; toast: (t: string, bad?: boolean) => void; esc: (s: any) => string; setDirty: (d: boolean) => void };
+type Ctx = { sb: any; view: HTMLElement; toast: (t: string, bad?: boolean) => void; esc: (s: any) => string; setDirty: (d: boolean) => void; crmBadge?: () => void };
 
 export const KINDS: Record<string, string> = { "teacher-applicant": "Teacher applicant", teacher: "Teacher", "intern-applicant": "Intern applicant", intern: "Intern", partner: "Partner", school: "School", business: "Business", press: "Press", supplier: "Supplier", freelancer: "Freelancer", other: "Other" };
 // the stage counts at the top: one group at a time
@@ -30,9 +30,10 @@ export async function crmView(c: Ctx, h: string) {
 
 /* ---------------- list ---------------- */
 async function list(c: Ctx) {
+  c.crmBadge?.();
   const { sb, view, esc } = c;
   view.innerHTML = `<p class="note">Loading…</p>`;
-  const { data, error } = await sb.from("site_crm_people").select("id,name,email,kind,status,location,teaches,rating,next_step,next_date,updated_at,tags,files").order("updated_at", { ascending: false });
+  const { data, error } = await sb.from("site_crm_people").select("id,name,email,kind,status,location,teaches,rating,next_step,next_date,updated_at,tags,files,unseen").order("updated_at", { ascending: false });
   if (error) { view.innerHTML = `<p class="msg">${esc(error.message)}</p>`; return; }
   const all: any[] = data || [];
   const st = (JSON.parse(sessionStorage.getItem("mz-crm-f") || "null") || { q: "", kind: "", stage: "" }) as { q: string; kind: string; stage: string; pipe?: string };
@@ -59,7 +60,7 @@ async function list(c: Ctx) {
     const inPipe = st.stage && !st.kind ? PIPES[st.pipe!][1] : null;
     const rows = all.filter((p) => (!st.kind || p.kind === st.kind) && (!inPipe || inPipe.includes(p.kind)) && (!st.stage || p.status === st.stage) && (!q || [p.name, p.email, p.location, p.teaches, (p.tags || []).join(" ")].join(" ").toLowerCase().includes(q)));
     (view.querySelector("#crows") as HTMLElement).innerHTML = rows.length ? `<div class="tbl"><table class="crmt"><tr><th>Name</th><th>Type</th><th>Stage</th><th>Teaches · where</th><th>Rating</th><th>Next step</th><th>Updated</th></tr>
-      ${rows.map((p) => `<tr data-id="${p.id}" tabindex="0"><td><a href="#crm-${p.id}"><b>${esc(p.name)}</b></a>${p.email ? `<br><small>${esc(p.email)}</small>` : ""}${(p.files || []).length ? ` <small class="crmfile" title="Files">📎 ${(p.files || []).length}</small>` : ""}</td>
+      ${rows.map((p) => `<tr data-id="${p.id}" tabindex="0" class="${p.unseen ? "crmnew" : ""}"><td>${p.unseen ? `<span class="crmbang" title="New from the website form, not opened yet">!</span>` : ""}<a href="#crm-${p.id}"><b>${esc(p.name)}</b></a>${p.email ? `<br><small>${esc(p.email)}</small>` : ""}${(p.files || []).length ? ` <small class="crmfile" title="Files">📎 ${(p.files || []).length}</small>` : ""}</td>
         <td>${esc(KINDS[p.kind] || p.kind)}</td><td><span class="crmpill" style="--c:${STAGES[p.status]?.[1]}">${esc(STAGES[p.status]?.[0] || p.status)}</span></td>
         <td>${esc(p.teaches || "")}${p.location ? `<br><small>${esc(p.location)}</small>` : ""}</td><td class="crmstars">${stars(p.rating)}</td>
         <td>${esc(p.next_step || "")}${p.next_date ? `<br><small class="${p.next_date <= new Date().toISOString().slice(0, 10) ? "crmdue" : ""}">${day(p.next_date)}</small>` : ""}</td><td><small>${day(p.updated_at)}</small></td></tr>`).join("")}</table></div>`
@@ -85,6 +86,7 @@ async function person(c: Ctx, id: string) {
     const [{ data, error }, { data: nn }] = await Promise.all([sb.from("site_crm_people").select("*").eq("id", id).single(), sb.from("site_crm_notes").select("*").eq("person_id", id).order("at", { ascending: false })]);
     if (error || !data) { view.innerHTML = `<p class="msg">This person couldn't be found.</p><p><a href="#crm">← Back to the CRM</a></p>`; return; }
     p = data; notes = nn || [];
+    if (p.unseen) { await sb.from("site_crm_people").update({ unseen: false }).eq("id", id); c.crmBadge?.(); }
   }
   const me = (await sb.auth.getUser()).data.user?.email || null;
   const input = (k: string, l: string, ph = "", type = "text") => `<label class="crml"><span>${l}</span><input data-f="${k}" type="${type}" value="${esc(Array.isArray(p[k]) ? p[k].join(", ") : p[k] ?? "")}" placeholder="${esc(ph)}"></label>`;

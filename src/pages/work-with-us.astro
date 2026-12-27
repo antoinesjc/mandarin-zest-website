@@ -1,24 +1,24 @@
 ---
 import LegalPage from "../components/LegalPage.astro";
 const jobs = [
-  { title: "Freelance native Chinese teacher", meta: "Remote · freelance, project-based · paid by the hour",
+  { role: "teacher", title: "Freelance native Chinese teacher", meta: "Remote · freelance, project-based · paid by the hour",
     about: "Teach with us on a flexible, freelance basis whenever teaching or content needs come up: our bootcamps, Club sessions and new learning materials. The number of hours varies through the year, so we're looking for someone flexible and available as needed.",
     do: ["Teach learners from different backgrounds and levels, online", "Lead classes in our Chinese learning bootcamps", "Host or co-host speaking sessions in the Mandarin Zest Club", "Help learners practise practical, conversational Chinese", "Record audio and help create learning materials", "Work with the team on new projects and teaching formats"],
     you: ["Native Chinese speaker", "Experience teaching Chinese as a foreign language", "Comfortable teaching international adult learners online", "Clear communicator, reliable and able to work independently", "Flexible and available to take on projects when they come up", "Experience with content creation is a plus"],
     gain: ["Teaching within a growing international community of Chinese learners", "Learners from all over the world", "Different formats, from live bootcamps to educational content", "An hourly rate based on your experience and qualifications (no guaranteed minimum of hours)"] },
-  { title: "SEO & content writing intern", meta: "Remote · part-time · 3 months, renewable · unpaid",
+  { role: "seo", title: "SEO & content writing intern", meta: "Remote · part-time · 3 months, renewable · unpaid",
     about: "Write and improve articles for the Mandarin Zest blog, working directly with the founders. A flexible, low-workload internship for students or aspiring writers who want hands-on SEO and content experience.",
     do: ["Write SEO-friendly guides and explainers about learning Chinese (about 2 to 3 articles a month)", "Do keyword research and find content opportunities", "Improve existing articles: structure, internal links, search intent"],
     you: ["Strong writing in English (native or near-native)", "Basic understanding of SEO", "Interest in Chinese language or culture", "A student or recent graduate building a portfolio is ideal"],
     gain: ["Published, credited articles for your portfolio", "Real experience in SEO and content strategy", "Direct work with the founders of a growing brand"] },
-  { title: "Social media intern", meta: "Remote · part-time · 3 months, renewable · unpaid",
+  { role: "social", title: "Social media intern", meta: "Remote · part-time · 3 months, renewable · unpaid",
     about: "Help grow Mandarin Zest on Instagram and LinkedIn and look after our community, working directly with the founders.",
     do: ["Create and schedule posts for Instagram and LinkedIn (about 2 to 4 a week)", "Edit simple short videos", "Come up with ideas tailored to Chinese learners", "Look at what performs and suggest improvements"],
     you: ["Familiar with Instagram and LinkedIn formats and trends", "Basic video editing skills", "Creative, proactive and independent", "Interest in Chinese language or culture"],
     gain: ["Published, credited content for your portfolio", "Experience in social media and community building", "Insight into early-stage marketing and audience growth"] },
 ];
 ---
-<LegalPage title="Work with us" path="/work-with-us" eyebrow="Join the team" mascot="/img/about/mz-handshake.webp"
+<LegalPage title="Work with us" path="/work-with-us" eyebrow="Join the team" mascot="/img/about/mz-suit.webp"
   lead="Mandarin Zest is a small team of learners and native teachers helping more than 100,000 people learn Chinese. If you'd like to teach, write or create with us, we'd love to hear from you."
   description="Open positions at Mandarin Zest: freelance native Chinese teacher, SEO and content writing intern, social media intern. Remote and flexible.">
   <h2 style="margin-top:0">Open positions</h2>
@@ -29,9 +29,75 @@ const jobs = [
       <h3>What you'll do</h3><ul>{j.do.map((x) => <li>{x}</li>)}</ul>
       <h3>Who we're looking for</h3><ul>{j.you.map((x) => <li>{x}</li>)}</ul>
       <h3>What you'll get</h3><ul>{j.gain.map((x) => <li>{x}</li>)}</ul>
+      <p><a class="lgbtn" href="#apply" data-role={j.role}>Apply for this role</a></p>
     </details>
   ))}
-  <h2>How to apply</h2>
-  <p>Send us a short introduction and your CV at <a href="mailto:contact@mandarinzest.com?subject=Application">contact@mandarinzest.com</a>, or use the <a href="/contact?topic=work">contact form</a>. Tell us which role you're interested in.</p>
-  <p>Want to host Club sessions as an advanced learner? Write to us too.</p>
+  <h2 id="apply">Apply</h2>
+  <p>Fill in the form below. It comes straight to us, and we reply to every application within a week.</p>
+  <form class="cform" id="aform" novalidate>
+    <label>Which role? *
+      <select name="role">
+        <option value="teacher">Freelance native Chinese teacher</option>
+        <option value="seo">SEO &amp; content writing intern</option>
+        <option value="social">Social media intern</option>
+        <option value="host">Host Club sessions (advanced learner)</option>
+        <option value="other">Something else / open application</option>
+      </select>
+    </label>
+    <div class="two">
+      <label>Your name *<input name="name" autocomplete="name" required maxlength="120" /></label>
+      <label>Your email *<input name="email" type="email" autocomplete="email" required maxlength="200" /></label>
+    </div>
+    <div class="two">
+      <label>Where you live<input name="location" maxlength="120" placeholder="Taichung, Taiwan" /></label>
+      <label>Languages<input name="languages" maxlength="200" placeholder="Mandarin (native), English (fluent)" /></label>
+    </div>
+    <div class="two">
+      <label>Experience or studies<input name="experience" maxlength="300" placeholder="5 years teaching online · or MA student" /></label>
+      <label>Availability<input name="availability" maxlength="200" placeholder="Evenings and weekends · or from March" /></label>
+    </div>
+    <div class="two">
+      <label>LinkedIn or portfolio<input name="link1" maxlength="300" placeholder="https://" /></label>
+      <label>Phone, WhatsApp or LINE (optional)<input name="phone" maxlength="80" /></label>
+    </div>
+    <label>Tell us about you *<textarea name="message" rows="6" required maxlength="5000" placeholder="Why this role, what you'd bring, anything we should know"></textarea></label>
+    <label>Your CV (PDF or Word, up to 5 MB)<input name="cv" type="file" accept=".pdf,.doc,.docx,.odt,.rtf,.txt" /></label>
+    <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
+    <p style="margin:0;font-size:14px;color:var(--mut)">We use your details only to review your application. See our <a href="/privacy" target="_blank" rel="noopener">privacy policy</a>.</p>
+    <p><button class="lgbtn" type="submit">Send my application</button></p>
+    <p class="msg" aria-live="polite"></p>
+  </form>
+  <script>
+    const f = document.getElementById("aform") as HTMLFormElement;
+    const msg = f.querySelector(".msg") as HTMLElement;
+    const MZ = (window as any).MZ;
+    const bad = (t: string) => { msg.className = "msg err"; msg.textContent = t; };
+    const REASONS: Record<string, string> = { bad_email: "Please enter a valid email address.", no_name: "Please tell us your name.", short: "Please write a few lines about yourself.", file_type: "Please attach your CV as a PDF or Word file.", file_size: "Your CV is over 5 MB. Please attach a smaller file.", wait: "We've already received your application today. We'll be in touch soon." };
+    document.querySelectorAll<HTMLAnchorElement>("a[data-role]").forEach((a) => a.addEventListener("click", () => { (f.elements.namedItem("role") as HTMLSelectElement).value = a.dataset.role!; setTimeout(() => (f.elements.namedItem("name") as HTMLInputElement).focus({ preventScroll: true }), 400); }));
+    const toB64 = (file: File) => new Promise<string>((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result)); r.onerror = rej; r.readAsDataURL(file); });
+    f.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const fd = new FormData(f);
+      const d: Record<string, any> = {};
+      fd.forEach((v, k) => { if (typeof v === "string") d[k] = v; });
+      msg.className = "msg";
+      if ((d.name || "").trim().length < 2) return bad(REASONS.no_name);
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email || "")) return bad(REASONS.bad_email);
+      if ((d.message || "").trim().length < 20) return bad(REASONS.short);
+      const file = fd.get("cv") as File | null;
+      if (file && file.size) {
+        if (!/\.(pdf|docx?|odt|rtf|txt)$/i.test(file.name)) return bad(REASONS.file_type);
+        if (file.size > 5 * 1024 * 1024) return bad(REASONS.file_size);
+        d.cv = { name: file.name, type: file.type, data: await toB64(file) };
+      }
+      const btn = f.querySelector("button") as HTMLButtonElement; btn.disabled = true; btn.textContent = "Sending…";
+      try {
+        const r = await fetch(`${MZ.sbUrl}/functions/v1/crm-apply`, { method: "POST", headers: { "Content-Type": "application/json", apikey: MZ.sbKey }, body: JSON.stringify(d) });
+        const j = await r.json().catch(() => ({}));
+        if (j.ok) { f.reset(); (window as any).mzHit?.("lead", "job-application"); msg.className = "msg ok"; msg.textContent = "Thank you! Your application has reached us. We'll get back to you within a week."; }
+        else bad(REASONS[j.reason] || "Something went wrong. Please email your application to recruiting@mandarinzest.com.");
+      } catch { bad("Something went wrong. Please email your application to recruiting@mandarinzest.com."); }
+      btn.disabled = false; btn.textContent = "Send my application";
+    });
+  </script>
 </LegalPage>

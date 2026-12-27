@@ -326,3 +326,7 @@ input:focus, select:focus, textarea:focus, [contenteditable]:focus { outline:non
 .crmpipesel { display:flex; gap:4px; } .crmpipesel button { font:inherit; font-size:13px; font-weight:700; padding:5px 12px; border-radius:999px; border:1px solid #eadfd6; background:#fff; color:inherit; cursor:pointer; }
 .crmpipesel button[aria-pressed=true] { background:#173f17; border-color:#173f17; color:#fff; }
 .crmmail textarea { width:100%; } .crmchk { display:flex; align-items:center; gap:8px; font-size:14px; }
+/* CRM: new from the website form, not opened yet */
+.nv .n.bang { background:#e8590c; color:#fff; font-weight:900; } .nv.on .n.bang { background:#e8590c; color:#fff; }
+.crmbang { display:inline-grid; place-items:center; width:20px; height:20px; margin-right:7px; border-radius:50%; background:#e8590c; color:#fff; font:900 13px 'Montserrat',sans-serif; vertical-align:1px; }
+.crmt tr.crmnew td { background:#fff4ec; }
