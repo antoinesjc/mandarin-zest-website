@@ -73,7 +73,7 @@ async function person(c: Ctx, id: string) {
     p = data; notes = nn || [];
   }
   const me = (await sb.auth.getUser()).data.user?.email || null;
-  const input = (k: string, l: string, ph = "", type = "text") => `<label class="crml"><span>${l}</span><input data-f="${k}" type="${type}" value="${esc(p[k] ?? "")}" placeholder="${esc(ph)}"></label>`;
+  const input = (k: string, l: string, ph = "", type = "text") => `<label class="crml"><span>${l}</span><input data-f="${k}" type="${type}" value="${esc(Array.isArray(p[k]) ? p[k].join(", ") : p[k] ?? "")}" placeholder="${esc(ph)}"></label>`;
   view.innerHTML = `
     <div class="bar"><a class="btn alt" href="#crm">← CRM</a><h1>${isNew ? "Add someone" : esc(p.name)}</h1><span class="grow"></span>
       ${isNew ? "" : `<button class="btn alt" type="button" id="del">Delete</button>`}<button class="btn" type="button" id="save">${isNew ? "Add" : "Save"}</button></div>
