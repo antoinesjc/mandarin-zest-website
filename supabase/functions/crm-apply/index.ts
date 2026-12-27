@@ -67,7 +67,7 @@ Deno.serve(async (req) => {
     let id: string;
     if (existing) {
       id = existing.id;
-      const upd: Record<string, unknown> = { unseen: true, updated_at: now, tags: [...new Set([...(existing.tags || []), roleLabel, "website form"])], links: [...(existing.links || []), ...links] };
+      const upd: Record<string, unknown> = { unseen: true, updated_at: now, tags: [...new Set([...(existing.tags || []), roleLabel, "website form"])], links: [...(existing.links || []), ...links.filter((l) => !(existing.links || []).some((x: any) => x.url === l.url))] };
       for (const [k, v] of Object.entries(fields)) if (v) upd[k] = v;
       await db.from("site_crm_people").update(upd).eq("id", id);
     } else {
