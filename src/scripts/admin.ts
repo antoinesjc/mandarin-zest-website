@@ -6,6 +6,7 @@ import { pinyin } from "pinyin-pro";
 import { bootcampList, bootcampEditor } from "./admin-bootcamps";
 import { statsView, messagesView } from "./admin-stats";
 import { emailView } from "./admin-email";
+import { crmView } from "./admin-crm";
 
 const W = window as any;
 const sb = createClient(W.MZ.sbUrl, W.MZ.sbKey, { auth: { storageKey: "mz-site-admin" } });
@@ -68,6 +69,7 @@ function route() {
   if (h === "stats" || h === "stats-app" || h === "stats-members") return statsView(ctx, h === "stats-app" ? "app" : h === "stats-members" ? "mem" : "web");
   if (h === "messages") return messagesView(ctx);
   if (h === "email" || h.startsWith("email-")) return emailView(ctx, h);
+  if (h === "crm" || h.startsWith("crm-")) return crmView(ctx, h);
   if (h !== "list") { location.hash = "stats"; return; }
   return list();
 }

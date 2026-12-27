@@ -1,0 +1,2 @@
+-- Applied 27 Dec 2026 as migration "site_crm": site_crm_people, site_crm_notes (admins only) and the private bucket crm-files.
+-- See src/scripts/admin-crm.ts and the Project doc claude/crm-intake.md.
