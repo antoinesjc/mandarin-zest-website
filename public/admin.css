@@ -323,3 +323,5 @@ input:focus, select:focus, textarea:focus, [contenteditable]:focus { outline:non
 .crmtl { list-style:none; margin:0; padding:0 0 0 14px; border-left:2px solid #eadfd6; display:grid; gap:12px; }
 .crmtl li { position:relative; } .crmtl li::before { content:""; position:absolute; left:-20px; top:6px; width:10px; height:10px; border-radius:50%; background:#ec7a36; }
 .crmtlh { display:flex; gap:8px; align-items:baseline; } .crmtlh small { color:var(--mut); } .crmtlb { white-space:pre-wrap; font-size:14px; margin-top:2px; }
+.crmpipesel { display:flex; gap:4px; } .crmpipesel button { font:inherit; font-size:13px; font-weight:700; padding:5px 12px; border-radius:999px; border:1px solid #eadfd6; background:#fff; color:inherit; cursor:pointer; }
+.crmpipesel button[aria-pressed=true] { background:#173f17; border-color:#173f17; color:#fff; }

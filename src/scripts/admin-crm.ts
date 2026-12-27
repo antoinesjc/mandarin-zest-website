@@ -1,9 +1,11 @@
-// Dashboard › CRM: the people Mandarin Zest works with or might (teacher applicants and their CVs, teachers,
-// partners, schools...). Rows: site_crm_people; timeline: site_crm_notes; files: private storage bucket crm-files,
+// Dashboard › CRM: anyone relevant to the business: teacher and intern applicants (with their CVs), teachers,
+// interns, partners, schools, freelancers... Rows: site_crm_people; timeline: site_crm_notes; files: private storage bucket crm-files,
 // under <person id>/<file>. Admins only (RLS). Claude can add people too: see the Project doc claude/crm-intake.md.
 type Ctx = { sb: any; view: HTMLElement; toast: (t: string, bad?: boolean) => void; esc: (s: any) => string; setDirty: (d: boolean) => void };
 
-export const KINDS: Record<string, string> = { "teacher-applicant": "Teacher applicant", teacher: "Teacher", partner: "Partner", school: "School", business: "Business", press: "Press", supplier: "Supplier", other: "Other" };
+export const KINDS: Record<string, string> = { "teacher-applicant": "Teacher applicant", teacher: "Teacher", "intern-applicant": "Intern applicant", intern: "Intern", partner: "Partner", school: "School", business: "Business", press: "Press", supplier: "Supplier", freelancer: "Freelancer", other: "Other" };
+// the stage counts at the top: one group at a time
+const PIPES: Record<string, [string, string[]]> = { teachers: ["Teachers", ["teacher-applicant", "teacher"]], interns: ["Interns", ["intern-applicant", "intern"]], all: ["Everyone", Object.keys(KINDS)] };
 export const STAGES: Record<string, [string, string]> = {
   new: ["New", "#9a3f12"], contacted: ["Contacted", "#0c447c"], interview: ["Interview", "#3c3489"], trial: ["Trial class", "#085041"],
   active: ["Active", "#1d5e2b"], "on-hold": ["On hold", "#6b5b4a"], declined: ["Declined", "#8b2c2c"], archived: ["Archived", "#5f6b64"],
@@ -11,8 +13,8 @@ export const STAGES: Record<string, [string, string]> = {
 const NOTE_KINDS: Record<string, string> = { note: "Note", "email-in": "Email received", "email-out": "Email sent", call: "Call", interview: "Interview", trial: "Trial class", file: "File" };
 const FIELDS: [string, string, string][] = [
   ["email", "Email", "name@example.com"], ["phone", "Phone / WhatsApp / LINE", ""], ["location", "Where they live", "Taichung, Taiwan"], ["timezone", "Time zone", "Asia/Taipei"],
-  ["languages", "Languages", "Mandarin (native), English (fluent)"], ["teaches", "Teaches", "Mandarin, Taiwanese Mandarin, HSK prep"],
-  ["experience", "Experience", "5 years, 800+ hours online"], ["rate", "Rate they ask", "US$20/hour"], ["source", "Where they came from", "Email, LinkedIn, referral…"],
+  ["languages", "Languages", "Mandarin (native), English (fluent)"], ["teaches", "Teaches / skills", "Mandarin, HSK prep · or Social media, Canva, video editing"],
+  ["experience", "Experience / studies", "5 years, 800+ hours online · or MA student at NTU"], ["rate", "Rate / pay / availability", "US$20/hour · or 3 months from March, 20 h a week"], ["source", "Where they came from", "Email, LinkedIn, referral…"],
 ];
 const day = (iso?: string | null) => (iso ? new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "");
 const stars = (n?: number | null) => (n ? "★".repeat(n) + "☆".repeat(5 - n) : "");
@@ -29,33 +31,41 @@ async function list(c: Ctx) {
   const { data, error } = await sb.from("site_crm_people").select("id,name,email,kind,status,location,teaches,rating,next_step,next_date,updated_at,tags,files").order("updated_at", { ascending: false });
   if (error) { view.innerHTML = `<p class="msg">${esc(error.message)}</p>`; return; }
   const all: any[] = data || [];
-  const st = (JSON.parse(sessionStorage.getItem("mz-crm-f") || "null") || { q: "", kind: "", stage: "" }) as { q: string; kind: string; stage: string };
-  const apps = all.filter((p) => p.kind === "teacher-applicant" || p.kind === "teacher");
+  const st = (JSON.parse(sessionStorage.getItem("mz-crm-f") || "null") || { q: "", kind: "", stage: "" }) as { q: string; kind: string; stage: string; pipe?: string };
+  st.pipe = PIPES[st.pipe || ""] ? st.pipe : "teachers";
   view.innerHTML = `
     <div class="bar"><h1>CRM</h1><span class="grow"></span><a class="btn" href="#crm-new">+ Add someone</a></div>
-    <p class="note" style="margin:-6px 0 14px">Teachers who apply, partners, schools: everyone you might work with, their CVs and what happened with them. Only admins can see this.</p>
-    <section class="sc"><header><h2>Teachers</h2><span class="note">from application to teaching with us</span></header>
-      <div class="crmpipe">${["new", "contacted", "interview", "trial", "active"].map((k) => `<button type="button" class="crmst" data-stage="${k}" style="--c:${STAGES[k][1]}"><b>${apps.filter((p) => p.status === k).length}</b><span>${STAGES[k][0]}</span></button>`).join(`<span class="crmarrow" aria-hidden="true">→</span>`)}</div></section>
+    <p class="note" style="margin:-6px 0 14px">Anyone relevant to the business: teachers and interns who apply (with their CVs), partners, schools, freelancers, and what happened with each. Only admins can see this.</p>
+    <section class="sc"><header><h2>From first contact to working with us</h2>
+      <span class="crmpipesel" role="group" aria-label="Show">${Object.entries(PIPES).map(([k, [l]]) => `<button type="button" data-pipe="${k}" aria-pressed="${st.pipe === k}">${l}</button>`).join("")}</span></header>
+      <div class="crmpipe" id="cpipe"></div></section>
     <section class="sc"><header class="crmf">
       <input id="cq" type="search" placeholder="Search a name, email, language, tag…" value="${esc(st.q)}" aria-label="Search">
       <select id="ck" aria-label="Type"><option value="">Everyone</option>${Object.entries(KINDS).map(([k, l]) => `<option value="${k}" ${st.kind === k ? "selected" : ""}>${l}</option>`).join("")}</select>
       <select id="cs" aria-label="Stage"><option value="">Any stage</option>${Object.entries(STAGES).map(([k, [l]]) => `<option value="${k}" ${st.stage === k ? "selected" : ""}>${l}</option>`).join("")}</select></header>
       <div id="crows"></div></section>`;
+  const drawPipe = () => {
+    const kinds = PIPES[st.pipe!][1], grp = all.filter((p) => kinds.includes(p.kind));
+    (view.querySelector("#cpipe") as HTMLElement).innerHTML = ["new", "contacted", "interview", "trial", "active"].map((k) => `<button type="button" class="crmst" data-stage="${k}" style="--c:${STAGES[k][1]}"><b>${grp.filter((p) => p.status === k).length}</b><span>${k === "trial" && st.pipe === "interns" ? "Trial / test task" : STAGES[k][0]}</span></button>`).join(`<span class="crmarrow" aria-hidden="true">→</span>`);
+    view.querySelectorAll<HTMLButtonElement>("[data-pipe]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.pipe === st.pipe)));
+  };
   const draw = () => {
     sessionStorage.setItem("mz-crm-f", JSON.stringify(st));
     const q = st.q.trim().toLowerCase();
-    const rows = all.filter((p) => (!st.kind || p.kind === st.kind) && (!st.stage || p.status === st.stage) && (!q || [p.name, p.email, p.location, p.teaches, (p.tags || []).join(" ")].join(" ").toLowerCase().includes(q)));
+    const inPipe = st.stage && !st.kind ? PIPES[st.pipe!][1] : null;
+    const rows = all.filter((p) => (!st.kind || p.kind === st.kind) && (!inPipe || inPipe.includes(p.kind)) && (!st.stage || p.status === st.stage) && (!q || [p.name, p.email, p.location, p.teaches, (p.tags || []).join(" ")].join(" ").toLowerCase().includes(q)));
     (view.querySelector("#crows") as HTMLElement).innerHTML = rows.length ? `<div class="tbl"><table class="crmt"><tr><th>Name</th><th>Type</th><th>Stage</th><th>Teaches · where</th><th>Rating</th><th>Next step</th><th>Updated</th></tr>
       ${rows.map((p) => `<tr data-id="${p.id}" tabindex="0"><td><a href="#crm-${p.id}"><b>${esc(p.name)}</b></a>${p.email ? `<br><small>${esc(p.email)}</small>` : ""}${(p.files || []).length ? ` <small class="crmfile" title="Files">📎 ${(p.files || []).length}</small>` : ""}</td>
         <td>${esc(KINDS[p.kind] || p.kind)}</td><td><span class="crmpill" style="--c:${STAGES[p.status]?.[1]}">${esc(STAGES[p.status]?.[0] || p.status)}</span></td>
         <td>${esc(p.teaches || "")}${p.location ? `<br><small>${esc(p.location)}</small>` : ""}</td><td class="crmstars">${stars(p.rating)}</td>
         <td>${esc(p.next_step || "")}${p.next_date ? `<br><small class="${p.next_date <= new Date().toISOString().slice(0, 10) ? "crmdue" : ""}">${day(p.next_date)}</small>` : ""}</td><td><small>${day(p.updated_at)}</small></td></tr>`).join("")}</table></div>`
-      : `<p class="empty">${all.length ? "Nobody matches these filters." : "Nobody here yet. Add someone, or ask Claude to add the CVs you receive."}</p>`;
+      : `<p class="empty">${all.length ? "Nobody matches these filters." : "Nobody here yet. Add someone, or ask Claude to add the CVs and emails you receive."}</p>`;
   };
-  draw();
+  drawPipe(); draw();
   const q = view.querySelector("#cq") as HTMLInputElement, k = view.querySelector("#ck") as HTMLSelectElement, s = view.querySelector("#cs") as HTMLSelectElement;
   q.oninput = () => { st.q = q.value; draw(); }; k.onchange = () => { st.kind = k.value; draw(); }; s.onchange = () => { st.stage = s.value; draw(); };
-  view.querySelectorAll<HTMLElement>(".crmst").forEach((b) => (b.onclick = () => { st.kind = ""; st.stage = st.stage === b.dataset.stage ? "" : b.dataset.stage!; k.value = ""; s.value = st.stage; draw(); }));
+  view.querySelector("#cpipe")!.addEventListener("click", (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>(".crmst"); if (!b) return; st.kind = ""; st.stage = st.stage === b.dataset.stage ? "" : b.dataset.stage!; k.value = ""; s.value = st.stage; draw(); });
+  view.querySelectorAll<HTMLElement>("[data-pipe]").forEach((b) => (b.onclick = () => { st.pipe = b.dataset.pipe; drawPipe(); draw(); }));
   view.querySelector("#crows")!.addEventListener("click", (e) => { const tr = (e.target as HTMLElement).closest<HTMLElement>("tr[data-id]"); if (tr && !(e.target as HTMLElement).closest("a")) location.hash = "crm-" + tr.dataset.id; });
   view.querySelector("#crows")!.addEventListener("keydown", (e: any) => { const tr = e.target.closest?.("tr[data-id]"); if (tr && e.key === "Enter") location.hash = "crm-" + tr.dataset.id; });
 }
