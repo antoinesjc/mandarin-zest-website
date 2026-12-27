@@ -10,6 +10,10 @@ export const STAGES: Record<string, [string, string]> = {
   new: ["New", "#9a3f12"], contacted: ["Contacted", "#0c447c"], interview: ["Interview", "#3c3489"], trial: ["Trial class", "#085041"],
   active: ["Active", "#1d5e2b"], "on-hold": ["On hold", "#6b5b4a"], declined: ["Declined", "#8b2c2c"], archived: ["Archived", "#5f6b64"],
 };
+// the addresses you can email from (keep in step with ALIASES in supabase/functions/crm-send); replies go to contact@
+const ALIASES: [string, string][] = [["recruiting", "Recruiting: teachers"], ["internships", "Internships"], ["partnerships", "Partnerships"], ["marketing", "Marketing"], ["contact", "Contact"], ["hello", "Hello"]];
+const SIGNERS: [string, string][] = [["antoine", "Antoine"], ["dorota", "Dorota"], ["both", "Antoine & Dorota"], ["team", "The Mandarin Zest team"]];
+const aliasFor = (kind: string) => (kind.startsWith("teacher") ? "recruiting" : kind.startsWith("intern") ? "internships" : ["partner", "school", "business"].includes(kind) ? "partnerships" : kind === "press" ? "marketing" : "contact");
 const NOTE_KINDS: Record<string, string> = { note: "Note", "email-in": "Email received", "email-out": "Email sent", call: "Call", interview: "Interview", trial: "Trial class", file: "File" };
 const FIELDS: [string, string, string][] = [
   ["email", "Email", "name@example.com"], ["phone", "Phone / WhatsApp / LINE", ""], ["location", "Where they live", "Taichung, Taiwan"], ["timezone", "Time zone", "Asia/Taipei"],
@@ -103,6 +107,14 @@ async function person(c: Ctx, id: string) {
         </section>
       </div>
       <div>
+        ${isNew ? "" : `<section class="sc crmmail"><header><h2>Email ${esc((p.name || "").split(" ")[0] || "them")}</h2><span class="note">${p.email ? `to ${esc(p.email)} · replies go to contact@mandarinzest.com` : "Add their email address first"}</span></header>
+          ${p.email ? `<div class="crmrow"><label class="crml"><span>From</span><select id="mfrom">${ALIASES.map(([k, l]) => `<option value="${k}" ${aliasFor(p.kind) === k ? "selected" : ""}>${k}@mandarinzest.com · ${l}</option>`).join("")}</select></label>
+            <label class="crml"><span>Signed by</span><select id="msign">${SIGNERS.map(([k, l]) => `<option value="${k}">${l}</option>`).join("")}</select></label></div>
+            <label class="crml"><span>Subject</span><input id="msubj" placeholder="Your application to teach with Mandarin Zest"></label>
+            <label class="crml"><span>Message</span><textarea id="mbody" rows="8" placeholder="Hi ${esc((p.name || "").split(" ")[0])},&#10;&#10;…"></textarea></label>
+            <label class="crmchk"><input type="checkbox" id="mcopy" checked> Send a copy to contact@mandarinzest.com</label>
+            <p class="note" style="margin:6px 0 10px">Sent as a simple personal email, with your name and the Mandarin Zest signature at the end. It's saved in the timeline below.</p>
+            <button class="btn" type="button" id="msend">Send email</button>` : ""}</section>`}
         <section class="sc"><header><h2>Files</h2><span class="note">CVs, certificates, letters · only admins can open them</span></header>
           ${isNew ? `<p class="empty">Add the person first, then their files.</p>` : `<div id="files"></div><label class="btn alt crmup">Upload a file<input type="file" id="up" multiple hidden></label>`}</section>
         <section class="sc"><header><h2>Timeline</h2></header>
@@ -180,6 +192,20 @@ async function person(c: Ctx, id: string) {
       await sb.from("site_crm_notes").insert({ person_id: p.id, kind: "file", body: `Added ${file.name}`, by: me });
     }
     await saveFiles(); toast(files.length > 1 ? "Files added." : "File added."); person(c, p.id);
+  };
+  // email
+  const send = view.querySelector("#msend") as HTMLButtonElement | null;
+  if (send) send.onclick = async () => {
+    const subject = ($("#msubj") as HTMLInputElement).value.trim(), body = ($("#mbody") as HTMLTextAreaElement).value.trim();
+    if (!subject || !body) { toast("Add a subject and a message.", true); return; }
+    if (!send.dataset.sure) { send.dataset.sure = "1"; send.textContent = `Send to ${p.email}?`; setTimeout(() => { send.dataset.sure = ""; send.textContent = "Send email"; }, 5000); return; }
+    send.disabled = true; send.textContent = "Sending…";
+    const { data, error } = await sb.functions.invoke("crm-send", { body: { person_id: p.id, from: ($("#mfrom") as HTMLSelectElement).value, signer: ($("#msign") as HTMLSelectElement).value, subject, body, copy: ($("#mcopy") as HTMLInputElement).checked } });
+    send.disabled = false; send.dataset.sure = ""; send.textContent = "Send email";
+    if (error || !data?.ok) { toast(data?.error || "The email couldn't be sent.", true); return; }
+    ($("#msubj") as HTMLInputElement).value = ""; ($("#mbody") as HTMLTextAreaElement).value = "";
+    if (data.note) { notes = [data.note, ...notes]; drawTl(); }
+    toast("Email sent.");
   };
   // timeline
   const drawTl = () => {

@@ -325,3 +325,4 @@ input:focus, select:focus, textarea:focus, [contenteditable]:focus { outline:non
 .crmtlh { display:flex; gap:8px; align-items:baseline; } .crmtlh small { color:var(--mut); } .crmtlb { white-space:pre-wrap; font-size:14px; margin-top:2px; }
 .crmpipesel { display:flex; gap:4px; } .crmpipesel button { font:inherit; font-size:13px; font-weight:700; padding:5px 12px; border-radius:999px; border:1px solid #eadfd6; background:#fff; color:inherit; cursor:pointer; }
 .crmpipesel button[aria-pressed=true] { background:#173f17; border-color:#173f17; color:#fff; }
+.crmmail textarea { width:100%; } .crmchk { display:flex; align-items:center; gap:8px; font-size:14px; }
