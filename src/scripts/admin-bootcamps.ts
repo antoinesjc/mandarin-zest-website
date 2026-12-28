@@ -110,9 +110,10 @@ export async function bootcampEditor(c: Ctx, slug: string) {
             ${f("club_price", "Club price", { type: "number", step: "0.01", hint: "empty = not shown" })}
             ${f("currency", "Currency", { ph: "US$" })}
           </div>
-          <div class="g2">
+          <div class="g3">
             ${f("early_link", "Early bird payment link", { ph: "https://buy.stripe.com/…" })}
             ${f("regular_link", "Regular payment link", { ph: "https://buy.stripe.com/…" })}
+            <div class="fld"><label for="f_club">Club price payment link<span class="hint">private: never on the website, but buyers show in Participants</span></label><input id="f_club" placeholder="https://buy.stripe.com/…" value=""></div>
           </div>
           <div class="psum" id="psum"></div>
         </section>
@@ -207,6 +208,8 @@ export async function bootcampEditor(c: Ctx, slug: string) {
     $("#psum").innerHTML = lines.join(" ");
   };
   drawFy(); drawAg(); drawTc(); drawHl(); drawDays(); summary();
+  let clubLink = "";
+  if (!isNew) sb.from("site_bc_private").select("club_link").eq("slug", b.slug).maybeSingle().then(({ data }: any) => { clubLink = data?.club_link || ""; ($("#f_club") as HTMLInputElement).value = clubLink; });
 
   function collect(): Bootcamp {
     const x: any = { ...b };
@@ -269,6 +272,8 @@ export async function bootcampEditor(c: Ctx, slug: string) {
       const { error } = isNew ? await sb.from("site_bootcamps").insert(row) : await sb.from("site_bootcamps").update(row).eq("slug", b.slug);
       btn.disabled = false;
       if (error) return toast(/duplicate key/.test(error.message) ? "Another bootcamp already uses this address." : error.message, true);
+      const cl = ($("#f_club") as HTMLInputElement).value.trim();
+      if (cl !== clubLink) { const { error: e2 } = await sb.from("site_bc_private").upsert({ slug: row.slug || b.slug, club_link: cl, updated_at: new Date().toISOString() }); if (e2) toast(e2.message, true); else clubLink = cl; }
       c.setDirty(false); toast(isNew ? "Bootcamp created. Press Publish changes to add its page to the website." : "Saved");
       if (isNew) location.hash = "bootcamp-" + row.slug; else { b = { ...b, ...row }; }
     }

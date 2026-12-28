@@ -1,5 +1,5 @@
 // Bootcamps › participants (Dec 2026). Reads completed Stripe checkouts on each bootcamp's early bird and regular payment
-// links (site_bootcamps.early_link / regular_link) and keeps public.site_bc_people up to date: name, email, phone, what they
+// links (site_bootcamps.early_link / regular_link, and the private Club price link in site_bc_private.club_link) and keeps public.site_bc_people up to date: name, email, phone, what they
 // paid, promo code, answers to the payment link's questions, and refunds. New buyers arrive with unseen = true (the "!" on
 // the dashboard). Runs every 10 minutes (pg_cron → private.call_fn, x-sync-secret) and from "Check Stripe now" (admin JWT).
 // Uses the STRIPE_KEY secret (read only). Edits made on the dashboard (name, note, status cancelled/manual) are kept.
@@ -52,8 +52,10 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "POST only" }, 405);
   if (!(await allowed(req))) return json({ error: "Not allowed" }, 401);
   try {
-    const { data: camps } = await db.from("site_bootcamps").select("slug,title,early_link,regular_link,currency");
-    const links = (camps || []).flatMap((b) => [["early", b.early_link], ["regular", b.regular_link]].filter(([, u]) => /^https:\/\/buy\.stripe\.com\//.test(u || "")).map(([kind, u]) => ({ slug: b.slug, kind, url: String(u).trim().replace(/\/$/, "") })));
+    const { data: camps0 } = await db.from("site_bootcamps").select("slug,title,early_link,regular_link,currency");
+    const { data: priv } = await db.from("site_bc_private").select("slug,club_link");
+    const camps = (camps0 || []).map((b) => ({ ...b, club_link: priv?.find((p) => p.slug === b.slug)?.club_link || "" }));
+    const links = (camps || []).flatMap((b) => [["early", b.early_link], ["regular", b.regular_link], ["club", b.club_link]].filter(([, u]) => /^https:\/\/buy\.stripe\.com\//.test(u || "")).map(([kind, u]) => ({ slug: b.slug, kind, url: String(u).trim().replace(/\/$/, "") })));
     if (!links.length) return json({ ok: true, added: 0, note: "no payment links" });
     const plinks = await all("payment_links");
     const { data: existing } = await db.from("site_bc_people").select("id,session_id,status").not("session_id", "is", null);
