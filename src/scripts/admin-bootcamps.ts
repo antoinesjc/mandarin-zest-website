@@ -22,9 +22,9 @@ export async function bootcampList(c: Ctx) {
   const { data, error } = await sb.from("site_bootcamps").select("*").order("sort");
   if (error) { view.innerHTML = `<p class="msg">${esc(error.message)}</p>`; return; }
   const rows: Bootcamp[] = data || [];
-  const { data: ppl } = await sb.from("site_bc_people").select("bootcamp,status,unseen");
+  const { data: ppl } = await sb.from("site_bc_people").select("bootcamp,status,unseen,archived_at");
   const cnt: Record<string, { n: number; fresh: number }> = {};
-  (ppl || []).forEach((p: any) => { const x = (cnt[p.bootcamp] ||= { n: 0, fresh: 0 }); if (p.status === "paid" || p.status === "manual") x.n++; if (p.unseen) x.fresh++; });
+  (ppl || []).filter((p: any) => !p.archived_at).forEach((p: any) => { const x = (cnt[p.bootcamp] ||= { n: 0, fresh: 0 }); if (p.status === "paid" || p.status === "manual") x.n++; if (p.unseen) x.fresh++; });
   view.innerHTML = `
     <div class="bar"><h1>Bootcamps</h1><span class="grow"></span>
       <button class="btn alt" type="button" id="pubAll">Publish changes</button>

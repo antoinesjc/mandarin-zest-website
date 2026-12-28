@@ -1,6 +1,7 @@
 // Bootcamps › participants › email them (Dec 2026). Admins only (checked with the caller's own sign-in).
 // One personal email per participant ({{first_name}} is filled in), through Resend from an alias at mandarinzest.com;
 // replies go to contact@mandarinzest.com. One copy goes to contact@ unless switched off. Logged in public.site_bc_mail.
+// Also emails people interested in the bootcamp (site_bc_interested): waitlist sign-ups who unsubscribed are never included.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
@@ -60,10 +61,20 @@ Deno.serve(async (req) => {
     const signer = SIGNERS[b.signer] ? b.signer : "both";
     const subject = String(b.subject || "").trim().slice(0, 200), text = String(b.body || "").trim().slice(0, 20000);
     if (!subject || !text) return json({ ok: false, error: "Add a subject and a message." }, 400);
+    // participants (ids) or interested people (emails, checked against the bootcamp's interested list; unsubscribed are skipped)
     const ids: string[] = Array.isArray(b.ids) ? b.ids.slice(0, 200) : [];
-    if (!ids.length) return json({ ok: false, error: "Pick at least one participant." }, 400);
-    const { data: people } = await user.from("site_bc_people").select("id,name,email,bootcamp").eq("bootcamp", b.bootcamp).in("id", ids);
-    const to = (people || []).filter((p) => p.email);
+    const emails: string[] = Array.isArray(b.emails) ? b.emails.slice(0, 300).map((e: string) => String(e).toLowerCase()) : [];
+    if (!ids.length && !emails.length) return json({ ok: false, error: "Pick at least one person." }, 400);
+    let to: { name: string; email: string }[] = [];
+    if (ids.length) {
+      const { data: people } = await user.from("site_bc_people").select("id,name,email,status,archived_at").eq("bootcamp", b.bootcamp).in("id", ids);
+      to = (people || []).filter((p) => p.email && !p.archived_at && (p.status === "paid" || p.status === "manual"));
+    } else {
+      const { data: int } = await user.rpc("site_bc_interested", { p_slug: b.bootcamp });
+      const want = new Set(emails);
+      to = (int || []).filter((p: any) => want.has(p.email) && (p.kind === "club" || p.subscribed));
+    }
+    const total = ids.length || emails.length;
     if (!to.length) return json({ ok: false, error: "None of them has an email address." }, 400);
     const sign = SIGNERS[signer];
     const fromName = signer === "team" ? ALIASES[alias] : `${sign} from ${ALIASES[alias]}`;
@@ -86,10 +97,10 @@ Deno.serve(async (req) => {
     // one copy for the inbox, so the team sees what went out
     if (b.copy !== false) {
       await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: `Bearer ${Deno.env.get("RESEND_API_KEY")}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ ...mails[0], to: [REPLY_TO], subject: `[Sent to ${to.length} ${b.bootcamp_title || "bootcamp"} participant${to.length > 1 ? "s" : ""}] ${subject}` }) }).catch(() => {});
+        body: JSON.stringify({ ...mails[0], to: [REPLY_TO], subject: `[Sent to ${to.length} ${b.bootcamp_title || "bootcamp"} ${emails.length ? "interested" : "participant"}${to.length > 1 && !emails.length ? "s" : ""}] ${subject}` }) }).catch(() => {});
     }
     const svc = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
-    const { data: log } = await svc.from("site_bc_mail").insert({ bootcamp: b.bootcamp, sender: `${alias}@mandarinzest.com · ${sign}`, subject, body: text, recipients: to.map((p) => p.email), sent_n: to.length, by: me.user?.email ?? null }).select("*").single();
-    return json({ ok: true, sent: to.length, skipped: ids.length - to.length, log });
+    const { data: log } = await svc.from("site_bc_mail").insert({ bootcamp: b.bootcamp, audience: emails.length ? "interested" : "participants", sender: `${alias}@mandarinzest.com · ${sign}`, subject, body: text, recipients: to.map((p) => p.email), sent_n: to.length, by: me.user?.email ?? null }).select("*").single();
+    return json({ ok: true, sent: to.length, skipped: total - to.length, log });
   } catch (e) { return json({ ok: false, error: String((e as Error)?.message || e) }, 500); }
 });
