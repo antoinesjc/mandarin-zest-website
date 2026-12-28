@@ -27,6 +27,14 @@ Deno.serve(async (req) => {
       const { data: old } = await db.from("mk_contacts").select("tags").eq("email", email).maybeSingle();
       await db.from("mk_contacts").update({ tags: [...new Set([...(old?.tags ?? []), ...tags])], updated_at: new Date().toISOString() }).eq("email", email);
       await db.rpc("mk_refresh", { p_emails: [email] }); // segments that read tags (Taiwanese Mandarin interest)
+      // dashboard › Bootcamps › Participants › Interested: who joined which waitlist, and when ("All bootcamps" → 'all')
+      const title = String(b.bootcamp).trim();
+      let slug = "all";
+      if (!/^all bootcamps?$/i.test(title)) {
+        const { data: bc } = await db.from("site_bootcamps").select("slug").eq("title", title).maybeSingle();
+        slug = bc?.slug || camp(title) || "all";
+      }
+      await db.from("site_bc_waitlist").insert({ email, name, bootcamp: slug });
     }
   } catch (e) { console.error(e); }
   return ok();

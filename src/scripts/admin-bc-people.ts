@@ -1,7 +1,7 @@
 // Dashboard › Bootcamps › Participants (Dec 2026). People who paid through the bootcamp's Stripe links arrive by themselves
 // (edge function bc-sync, every 10 minutes, or "Check Stripe now"); others can be added by hand. Archive people (one by one,
 // the ticked ones, or everyone when the next cohort starts); archived people stay hidden and are never added back by Stripe.
-// "Interested" lists Club members who asked to join in the app and waitlist sign-ups (site_bc_interested).
+// "Interested" lists Club members who asked to join in the app and waitlist sign-ups from 28 Dec 2026 on (site_bc_interested, site_bc_waitlist).
 // Email participants or interested people from here (edge function bc-send). Data: site_bc_people, site_bc_mail.
 type Ctx = { sb: any; view: HTMLElement; toast: (t: string, bad?: boolean) => void; esc: (s: any) => string; setDirty: (d: boolean) => void; bcBadge?: () => void };
 
