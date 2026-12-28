@@ -22,6 +22,9 @@ export async function bootcampList(c: Ctx) {
   const { data, error } = await sb.from("site_bootcamps").select("*").order("sort");
   if (error) { view.innerHTML = `<p class="msg">${esc(error.message)}</p>`; return; }
   const rows: Bootcamp[] = data || [];
+  const { data: ppl } = await sb.from("site_bc_people").select("bootcamp,status,unseen");
+  const cnt: Record<string, { n: number; fresh: number }> = {};
+  (ppl || []).forEach((p: any) => { const x = (cnt[p.bootcamp] ||= { n: 0, fresh: 0 }); if (p.status === "paid" || p.status === "manual") x.n++; if (p.unseen) x.fresh++; });
   view.innerHTML = `
     <div class="bar"><h1>Bootcamps</h1><span class="grow"></span>
       <button class="btn alt" type="button" id="pubAll">Publish changes</button>
@@ -36,9 +39,11 @@ export async function bootcampList(c: Ctx) {
         <span class="bcb"><span class="t">${esc(b.title)}</span>
           <span class="u">${esc(b.dates_label || "No dates yet")}${b.time_label ? " · " + esc(b.time_label) : ""}</span>
           <span class="pr">${price}</span></span>
-        <span><span class="pill st-${b.status}">${STATUS[b.status]}</span></span></a>`;
+        <span class="bcside"><span class="pill st-${b.status}">${STATUS[b.status]}</span>
+          <span class="bcppl" data-go="bcpeople-${esc(b.slug)}" role="link" tabindex="0">${cnt[b.slug]?.fresh ? `<span class="crmbang">!</span>` : ""}${cnt[b.slug]?.n || 0} participant${cnt[b.slug]?.n === 1 ? "" : "s"} →</span></span></a>`;
     }).join("") || `<p class="note">No bootcamps yet.</p>`}</div>`;
   view.querySelector("#pubAll")!.addEventListener("click", (e) => c.publishSite(e.currentTarget as HTMLButtonElement));
+  view.querySelectorAll<HTMLElement>("[data-go]").forEach((el) => el.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); location.hash = el.dataset.go!; }));
 }
 
 /* ---------------- editor ---------------- */
@@ -67,7 +72,7 @@ export async function bootcampEditor(c: Ctx, slug: string) {
 
   view.innerHTML = `
     <div class="bar"><a class="btn alt sm" href="#bootcamps">← Bootcamps</a><h1>${esc(b.title || "New bootcamp")}</h1><span class="grow"></span>
-      ${isNew ? "" : `<a class="btn alt sm" href="/bootcamps/${v(b.slug)}" target="_blank" rel="noopener">View page</a>`}
+      ${isNew ? "" : `<a class="btn alt sm" href="#bcpeople-${v(b.slug)}">Participants</a><a class="btn alt sm" href="/bootcamps/${v(b.slug)}" target="_blank" rel="noopener">View page</a>`}
       <button class="btn green" type="button" id="bsave">Save</button></div>
     <div class="bed">
       <div class="bcol">

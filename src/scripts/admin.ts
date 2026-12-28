@@ -4,6 +4,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { pinyin } from "pinyin-pro";
 import { bootcampList, bootcampEditor } from "./admin-bootcamps";
+import { bcPeople } from "./admin-bc-people";
 import { statsView, messagesView } from "./admin-stats";
 import { emailView } from "./admin-email";
 import { crmView } from "./admin-crm";
@@ -60,10 +61,11 @@ function route() {
   dirty = false;
   const h = location.hash.slice(1) || "stats";
   lastHash = h;
-  document.querySelectorAll<HTMLElement>(".nv[data-view]").forEach((n) => n.classList.toggle("on", h.startsWith(n.dataset.view!) || (h.startsWith("edit") && n.dataset.view === "list") || (h.startsWith("bootcamp-") && n.dataset.view === "bootcamps")));
-  const ctx = { sb, view, toast, esc, pickImage, publishSite, abs, crmBadge, setDirty: (d: boolean) => { dirty = d; } };
+  document.querySelectorAll<HTMLElement>(".nv[data-view]").forEach((n) => n.classList.toggle("on", h.startsWith(n.dataset.view!) || (h.startsWith("edit") && n.dataset.view === "list") || ((h.startsWith("bootcamp-") || h.startsWith("bcpeople-")) && n.dataset.view === "bootcamps")));
+  const ctx = { sb, view, toast, esc, pickImage, publishSite, abs, crmBadge, bcBadge, setDirty: (d: boolean) => { dirty = d; } };
   if (h === "bootcamps") return bootcampList(ctx);
   if (h.startsWith("bootcamp-")) return bootcampEditor(ctx, h.slice(9));
+  if (h.startsWith("bcpeople-")) return bcPeople(ctx, h.slice(9));
   if (h.startsWith("edit-")) return editor(h.slice(5));
   if (h === "images") return images();
   if (h === "stats" || h === "stats-app" || h === "stats-members") return statsView(ctx, h === "stats-app" ? "app" : h === "stats-members" ? "mem" : "web");
@@ -88,6 +90,12 @@ async function loadMeta() {
   const { count } = await sb.from("site_messages").select("id", { count: "exact", head: true }).gte("created_at", new Date(Date.now() - 14 * 864e5).toISOString());
   $("nMsg").textContent = count ? String(count) : "";
   crmBadge();
+  bcBadge();
+}
+// "!" on the Bootcamps menu while someone who paid for a bootcamp hasn't been seen yet on its Participants page
+export async function bcBadge() {
+  const { count } = await sb.from("site_bc_people").select("id", { count: "exact", head: true }).eq("unseen", true);
+  const n = $("nBc"); if (!n) return; n.hidden = !count; n.title = count ? `${count} new bootcamp participant${count > 1 ? "s" : ""}` : "";
 }
 // "!" on the CRM menu while someone who applied through the website form hasn't been opened yet
 export async function crmBadge() {
