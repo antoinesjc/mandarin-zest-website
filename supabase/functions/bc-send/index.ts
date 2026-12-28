@@ -89,11 +89,14 @@ Deno.serve(async (req) => {
       return { from: `${fromName} <${alias}@mandarinzest.com>`, to: [p.email], reply_to: REPLY_TO, subject: s, html,
         text: `${t}\n\n${sign}\nMandarin Zest · ${alias}@mandarinzest.com\n\n---\n${SIG_TEXT}`, tags: [{ name: "kind", value: "bootcamp" }] };
     });
-    const r = await fetch("https://api.resend.com/emails/batch", {
-      method: "POST", headers: { Authorization: `Bearer ${Deno.env.get("RESEND_API_KEY")}`, "Content-Type": "application/json" }, body: JSON.stringify(mails),
-    });
-    const out = await r.json().catch(() => ({}));
-    if (!r.ok) return json({ ok: false, error: out?.message || "Resend refused the emails." }, 502);
+    // Resend takes 100 emails per batch call
+    for (let i = 0; i < mails.length; i += 100) {
+      const r = await fetch("https://api.resend.com/emails/batch", {
+        method: "POST", headers: { Authorization: `Bearer ${Deno.env.get("RESEND_API_KEY")}`, "Content-Type": "application/json" }, body: JSON.stringify(mails.slice(i, i + 100)),
+      });
+      const out = await r.json().catch(() => ({}));
+      if (!r.ok) return json({ ok: false, error: (out?.message || "Resend refused the emails.") + (i ? ` (the first ${i} were sent)` : "") }, 502);
+    }
     // one copy for the inbox, so the team sees what went out
     if (b.copy !== false) {
       await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: `Bearer ${Deno.env.get("RESEND_API_KEY")}`, "Content-Type": "application/json" },

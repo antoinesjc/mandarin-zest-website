@@ -338,3 +338,6 @@ input:focus, select:focus, textarea:focus, [contenteditable]:focus { outline:non
 .bcpt tr.bcarch td { color:var(--mut); } .bcpt tr.bcarch b { color:var(--mut); }
 .bcact { white-space:nowrap; } .bcact .crmx + .crmx { margin-left:10px; } .crmx.ok { color:#1d5e2b; }
 .sc > header .grow { flex:1; }
+/* Club trials */
+.trg { margin-bottom:14px; } .trg .tbl { margin-top:6px; }
+.trh { display:flex; flex-wrap:wrap; align-items:center; gap:6px 12px; padding:8px 4px 0; } .trh b { font:800 15px 'Montserrat',sans-serif; color:var(--gdd); } .trh > span { color:var(--mut); font-size:14px; } .trh .grow { flex:1; }

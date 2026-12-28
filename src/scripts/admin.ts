@@ -5,6 +5,7 @@ import { createClient } from "@supabase/supabase-js";
 import { pinyin } from "pinyin-pro";
 import { bootcampList, bootcampEditor } from "./admin-bootcamps";
 import { bcPeople } from "./admin-bc-people";
+import { trialsView } from "./admin-trials";
 import { statsView, messagesView } from "./admin-stats";
 import { emailView } from "./admin-email";
 import { crmView } from "./admin-crm";
@@ -62,10 +63,11 @@ function route() {
   const h = location.hash.slice(1) || "stats";
   lastHash = h;
   document.querySelectorAll<HTMLElement>(".nv[data-view]").forEach((n) => n.classList.toggle("on", h.startsWith(n.dataset.view!) || (h.startsWith("edit") && n.dataset.view === "list") || ((h.startsWith("bootcamp-") || h.startsWith("bcpeople-")) && n.dataset.view === "bootcamps")));
-  const ctx = { sb, view, toast, esc, pickImage, publishSite, abs, crmBadge, bcBadge, setDirty: (d: boolean) => { dirty = d; } };
+  const ctx = { sb, view, toast, esc, pickImage, publishSite, abs, crmBadge, bcBadge, trBadge, setDirty: (d: boolean) => { dirty = d; } };
   if (h === "bootcamps") return bootcampList(ctx);
   if (h.startsWith("bootcamp-")) return bootcampEditor(ctx, h.slice(9));
   if (h.startsWith("bcpeople-")) return bcPeople(ctx, h.slice(9));
+  if (h === "trials") return trialsView(ctx);
   if (h.startsWith("edit-")) return editor(h.slice(5));
   if (h === "images") return images();
   if (h === "stats" || h === "stats-app" || h === "stats-members") return statsView(ctx, h === "stats-app" ? "app" : h === "stats-members" ? "mem" : "web");
@@ -91,6 +93,12 @@ async function loadMeta() {
   $("nMsg").textContent = count ? String(count) : "";
   crmBadge();
   bcBadge();
+  trBadge();
+}
+// "!" on the Club trials menu while a new trial booking has a problem (second trial, no session, missing details)
+export async function trBadge() {
+  const { count } = await sb.from("site_trials").select("session_id", { count: "exact", head: true }).eq("unseen", true);
+  const n = $("nTr"); if (!n) return; n.hidden = !count; n.title = count ? `${count} trial booking${count > 1 ? "s" : ""} to check` : "";
 }
 // "!" on the Bootcamps menu while someone who paid for a bootcamp hasn't been seen yet on its Participants page
 export async function bcBadge() {
