@@ -22,7 +22,8 @@ export async function trialsView(c: Ctx) {
   const fresh = new Set(rows.filter((t) => t.unseen).map((t) => t.session_id));
   if (fresh.size) { await sb.from("site_trials").update({ unseen: false }).eq("unseen", true); c.trBadge?.(); }
   const sel = new Set<string>();
-  let tab = rows.some((t) => !t.archived_at && t.problem && !t.refunded) ? "problems" : "upcoming", armT = 0;
+  const up0 = (t: any) => t.session_start && new Date(t.session_start).getTime() > Date.now() - 2 * 3600e3;
+  let tab = rows.some((t) => !t.archived_at && t.problem && !t.refunded) ? "problems" : rows.some((t) => !t.archived_at && up0(t)) ? "upcoming" : "past", armT = 0;
 
   view.innerHTML = `
     <div class="bar"><h1>Club trials</h1><span class="grow"></span>

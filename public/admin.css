@@ -341,3 +341,6 @@ input:focus, select:focus, textarea:focus, [contenteditable]:focus { outline:non
 /* Club trials */
 .trg { margin-bottom:14px; } .trg .tbl { margin-top:6px; }
 .trh { display:flex; flex-wrap:wrap; align-items:center; gap:6px 12px; padding:8px 4px 0; } .trh b { font:800 15px 'Montserrat',sans-serif; color:var(--gdd); } .trh > span { color:var(--mut); font-size:14px; } .trh .grow { flex:1; }
+.trg table { table-layout:fixed; width:100%; }
+.trg td:nth-child(1) { width:34px; } .trg td:nth-child(2) { width:28%; } .trg td:nth-child(3) { width:17%; } .trg td:nth-child(4) { width:24%; } .trg td:nth-child(6) { width:84px; }
+.trg td { overflow-wrap:anywhere; }
