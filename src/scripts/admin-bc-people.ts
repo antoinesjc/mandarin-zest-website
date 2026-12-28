@@ -26,6 +26,7 @@ export async function bcPeople(c: Ctx, slug: string) {
   const fresh = new Set(rows.filter((p) => p.unseen).map((p) => p.id)); // keep the "!" visible on this visit
   if (fresh.size) { await sb.from("site_bc_people").update({ unseen: false }).eq("bootcamp", slug).eq("unseen", true); c.bcBadge?.(); }
   const sel = new Set<string>();
+  let armT = 0; // the "click again to send" timer
 
   view.innerHTML = `
     <div class="bar"><a class="btn alt sm" href="#bootcamp-${esc(slug)}">← ${esc(b.title)}</a><h1>Participants</h1><span class="grow"></span>
@@ -131,8 +132,8 @@ export async function bcPeople(c: Ctx, slug: string) {
       const subject = ($("#msubj") as HTMLInputElement).value.trim(), body = ($("#mbody") as HTMLTextAreaElement).value.trim();
       if (!ids.length) return toast(to === "sel" ? "Tick at least one person (with an email)." : "Nobody with an email address yet.", true);
       if (!subject || !body) return toast("Add a subject and a message.", true);
-      if (!send.dataset.sure) { send.dataset.sure = "1"; send.textContent = `Click again to send to ${ids.length} ${ids.length > 1 ? "people" : "person"}`; setTimeout(() => { send.dataset.sure = ""; send.textContent = "Send"; }, 5000); return; }
-      send.disabled = true; send.textContent = "Sending…";
+      if (!send.dataset.sure) { send.dataset.sure = "1"; send.textContent = `Click again to send to ${ids.length} ${ids.length > 1 ? "people" : "person"}`; armT = window.setTimeout(() => { send.dataset.sure = ""; send.textContent = "Send"; }, 6000); return; }
+      clearTimeout(armT); send.disabled = true; send.textContent = "Sending…";
       const { data, error } = await sb.functions.invoke("bc-send", { body: { bootcamp: slug, bootcamp_title: b.title, ids, from: ($("#mfrom") as HTMLSelectElement).value, signer: ($("#msign") as HTMLSelectElement).value, subject, body, copy: ($("#mcopy") as HTMLInputElement).checked } });
       send.disabled = false; send.dataset.sure = ""; send.textContent = "Send";
       if (error || !data?.ok) return toast(data?.error || error?.message || "The email wasn't sent.", true);
