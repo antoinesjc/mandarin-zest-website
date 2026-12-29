@@ -149,7 +149,7 @@
 .growing { display:grid; grid-template-columns:1.1fr .9fr; gap:40px; align-items:center; background:var(--gl); border-radius:32px; padding:40px 44px; }
 .growing h2 { font-size:clamp(26px,3vw,36px); margin:0 0 12px; }
 .growing .gtxt p:not(.eyebrow) { font-size:17.5px; color:#3e4a43; margin:0; }
-.glist { display:grid; gap:10px; }
+.glist, .glist [data-news] { display:grid; gap:10px; }
 .gk { margin:0; font:800 13px 'Montserrat',sans-serif; color:var(--gd); text-transform:uppercase; letter-spacing:.04em; }
 .gi { display:flex; align-items:center; gap:12px; background:#fff; border-radius:16px; padding:10px 14px; }
 .gi img { width:40px; height:40px; object-fit:contain; } .gi b { display:block; font:800 15.5px 'Montserrat',sans-serif; color:var(--gdd); } .gi span { color:var(--mut); font-size:14px; }

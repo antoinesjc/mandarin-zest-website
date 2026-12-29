@@ -6,6 +6,7 @@ import { pinyin } from "pinyin-pro";
 import { bootcampList, bootcampEditor } from "./admin-bootcamps";
 import { bcPeople } from "./admin-bc-people";
 import { trialsView } from "./admin-trials";
+import { newsView } from "./admin-news";
 import { statsView, messagesView } from "./admin-stats";
 import { emailView } from "./admin-email";
 import { crmView } from "./admin-crm";
@@ -68,6 +69,7 @@ function route() {
   if (h.startsWith("bootcamp-")) return bootcampEditor(ctx, h.slice(9));
   if (h.startsWith("bcpeople-")) return bcPeople(ctx, h.slice(9));
   if (h === "trials") return trialsView(ctx);
+  if (h === "news") return newsView(ctx);
   if (h.startsWith("edit-")) return editor(h.slice(5));
   if (h === "images") return images();
   if (h === "stats" || h === "stats-app" || h === "stats-members") return statsView(ctx, h === "stats-app" ? "app" : h === "stats-members" ? "mem" : "web");

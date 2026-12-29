@@ -27,6 +27,7 @@ if (URL_ && KEY) {
   save("dict-words", (await all("dict_words", "simplified", "&published=is.true", "id")).map((w) => w.simplified));
   save("dict-chars", (await all("dict_characters", "char", "&published=is.true", "char")).map((c) => c.char));
   save("site-bootcamps", await all("site_bootcamps", "*", "", "sort"));
+  save("app-news", await all("app_news", "id,title,text,icon,added_on", "&published=is.true&limit=12", "added_on.desc,id.desc"));
 } else {
   console.log("OFFLINE: building from the sample files in data/");
   const read = (f) => JSON.parse(fs.readFileSync(path.join(process.cwd(), "data", f), "utf8"));
@@ -34,6 +35,7 @@ if (URL_ && KEY) {
   save("categories", read("categories.json"));
   save("dict-words", []); save("dict-chars", []);
   save("site-bootcamps", read("site-bootcamps.json"));
+  save("app-news", read("app-news.json"));
 }
 
 // Homepage data from the widgets repo (the same files the current site's widgets read): bootcamps and Club hosts.

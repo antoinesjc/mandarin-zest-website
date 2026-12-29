@@ -1,4 +1,5 @@
 ---
+import fs from "node:fs";
 // The app page (was /mandarin-zest-app on Odoo, which now redirects here). About the Self-Study side of the app:
 // the Club and its live sessions only get one short section at the end, with a link to the Club page.
 // The screens and clips are real recordings of the app (club-app repo) with sample learning data.
@@ -15,12 +16,11 @@ const practise = [
   { icon: "callig", name: "Calligraphy School", title: "Write characters", text: "About 9,500 characters with their stroke order. Watch each stroke, then write it yourself with your finger or mouse.", clip: "callig", alt: "The stroke order of 学 being drawn" },
   { icon: "arcade", name: "Arcade", title: "Learn by playing", text: "Beat ink monsters in Character Clash, play Mahjong with China or Taiwan rules, collect stamps around Taipei, and more.", clip: "arcade", alt: "Playing a level of Character Clash" },
 ];
-const added = [
-  ["arcade", "Mahjong", "China-style or Taiwan-style rules, against friendly bots"],
-  ["arcade", "The Taipei Stamp Book", "A new Arcade game around Taipei"],
-  ["library", "Mandarin Zest Magazine", "Our latest articles, in the Library"],
-  ["uni-hall", "New HSK 5 textbook and learning path", "With HSK 6 on the way"],
-];
+// "Recently added": the newest rows of app_news (edited in /admin#news, and added when a feature ships),
+// read at build time and refreshed in the browser (src/scripts/app-news-live.ts) so new ones show without a build.
+const ICONS = ["arcade", "callig", "house", "library", "post", "temple", "tree-6", "uni-gate", "uni-gong", "uni-hall", "uni-pagoda"];
+const added: [string, string, string][] = (JSON.parse(fs.readFileSync("data/build/app-news.json", "utf8")) as { title: string; text: string; icon: string }[])
+  .slice(0, 4).map((n) => [ICONS.includes(n.icon) ? n.icon : "house", n.title, n.text]);
 const more = [
   ["/img/app/zt-tree-5.png", "Streak tree", "Grows a little every day you learn"],
   ["/img/app/zt-gallery.png", "Sticker gallery", "Stickers to collect and wear"],
@@ -195,7 +195,7 @@ const more = [
   </section>
 
   <!-- 7. always growing -->
-  <section class="sec">
+  <section class="sec" id="growing">
     <div class="wrap">
       <div class="growing">
         <div class="gtxt">
@@ -205,7 +205,7 @@ const more = [
         </div>
         <div class="glist">
           <p class="gk">Recently added</p>
-          {added.map(([i, t, d]) => <div class="gi"><img class="px" src={`/img/home/${i}.png`} alt="" loading="lazy" /><span><b>{t}</b>{d}</span></div>)}
+          <div data-news>{added.map(([i, t, d]) => <div class="gi"><img class="px" src={`/img/home/${i}.png`} alt="" loading="lazy" /><span><b>{t}</b>{d}</span></div>)}</div>
         </div>
       </div>
     </div>
@@ -270,4 +270,5 @@ const more = [
     }), { rootMargin: "200px 0px" });
     document.querySelectorAll<HTMLVideoElement>("video.clip").forEach((v) => io.observe(v));
   </script>
+  <script>import "../scripts/app-news-live.ts";</script>
 </Base>

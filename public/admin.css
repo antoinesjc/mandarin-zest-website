@@ -344,3 +344,13 @@ input:focus, select:focus, textarea:focus, [contenteditable]:focus { outline:non
 .trg table { table-layout:fixed; width:100%; }
 .trg td:nth-child(1) { width:34px; } .trg td:nth-child(2) { width:28%; } .trg td:nth-child(3) { width:17%; } .trg td:nth-child(4) { width:24%; } .trg td:nth-child(6) { width:84px; }
 .trg td { overflow-wrap:anywhere; }
+/* What's new (app_news) */
+.nwrow { display:grid; grid-template-columns:52px 1fr 190px auto; gap:12px; align-items:center; padding:10px 0; border-top:1px solid var(--line); }
+.sc > .nwrow:first-of-type, .nwnew { border-top:0; }
+.nwrow.off { opacity:.55; }
+.nwimg { width:46px; height:46px; object-fit:contain; image-rendering:pixelated; background:var(--peach2); border-radius:12px; padding:4px; box-sizing:border-box; }
+.nwtxt, .nwmeta { display:grid; gap:6px; min-width:0; } .nwtxt input, .nwmeta select, .nwmeta input { width:100%; box-sizing:border-box; font-size:14.5px; padding:7px 10px; }
+.nwtxt input[data-k="title"], #ntitle { font-weight:800; }
+.nwact { display:flex; gap:6px; align-items:center; flex-wrap:wrap; justify-content:flex-end; }
+.nwlive { font-size:12px; font-weight:800; color:#2b6a33; background:#e6f2e1; border-radius:999px; padding:3px 10px; }
+@media (max-width:900px) { .nwrow { grid-template-columns:46px 1fr; } .nwmeta, .nwact { grid-column:2; justify-content:flex-start; } }
