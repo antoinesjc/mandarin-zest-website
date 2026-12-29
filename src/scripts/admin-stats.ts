@@ -81,6 +81,21 @@ function lineChart(labels: string[], series: { name: string; color: string; dash
   const legend = `<div class="lg">${series.map((s) => `<span><i style="background:${s.color}"></i>${s.name}</span>`).join("")}</div>`;
   return `${legend}<svg viewBox="0 0 ${W} ${H}" class="lc" role="img" aria-label="${series.map((s) => `${s.name}: ${n(s.values.reduce((a, b) => a + b, 0))} in total`).join(", ")}">${grid}${xl}${lines}${hov}</svg>`;
 }
+// line chart with two scales: series a on the left axis, series b on the right axis (each in its own colour)
+function dualChart(labels: string[], a: { name: string; color: string; values: number[] }, b: { name: string; color: string; dash?: string; values: number[] }, W = 1240) {
+  const H = 250, L = 46, R = 58, B = 26, T = 10;
+  const niceTop = (vals: number[]) => { const max = Math.max(1, ...vals); const p = Math.pow(10, Math.floor(Math.log10(max))); const nice = p * (max / p > 5 ? 2 : max / p > 2 ? 1 : 0.5); return Math.ceil(max / nice) * nice || 1; };
+  const ta = niceTop(a.values), tb = niceTop(b.values);
+  const x = (i: number) => L + (labels.length < 2 ? (W - L - R) / 2 : (i * (W - L - R)) / (labels.length - 1));
+  const ya = (v: number) => T + (H - T - B) * (1 - v / ta), yb = (v: number) => T + (H - T - B) * (1 - v / tb);
+  const grid = [0, 0.25, 0.5, 0.75, 1].map((f) => `<line x1="${L}" x2="${W - R}" y1="${ya(ta * f)}" y2="${ya(ta * f)}" class="gl"/><text x="${L - 6}" y="${ya(ta * f) + 4}" class="ax" text-anchor="end" fill="${a.color}" style="fill:${a.color}">${n(ta * f)}</text><text x="${W - R + 6}" y="${yb(tb * f) + 4}" class="ax" text-anchor="start" style="fill:${b.color}">${n(tb * f)}</text>`).join("");
+  const step = Math.ceil(labels.length / 8);
+  const xl = labels.map((l, i) => (i % step === 0 || (i === labels.length - 1 && i % step >= step / 2) ? `<text x="${x(i)}" y="${H - 6}" class="ax" text-anchor="middle">${l}</text>` : "")).join("");
+  const line = (v: number[], y: (v: number) => number, color: string, dash = "") => `<polyline fill="none" stroke="${color}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" ${dash ? `stroke-dasharray="${dash}"` : ""} points="${v.map((q, i) => `${x(i)},${y(q)}`).join(" ")}"/>`;
+  const hov = labels.map((l, i) => `<rect x="${x(i) - (W - L - R) / labels.length / 2}" y="${T}" width="${(W - L - R) / labels.length}" height="${H - T - B}" fill="transparent"><title>${l}\n${a.name}: ${n(a.values[i])}\n${b.name}: ${n(b.values[i])}</title></rect>`).join("");
+  const legend = `<div class="lg"><span><i style="background:${a.color}"></i>${a.name} (left scale)</span><span><i style="background:${b.color}"></i>${b.name} (right scale)</span></div>`;
+  return `${legend}<svg viewBox="0 0 ${W} ${H}" class="lc" role="img" aria-label="${a.name}: ${n(a.values.reduce((p, q) => p + q, 0))} in total, ${b.name}: ${n(b.values.reduce((p, q) => p + q, 0))} in total">${grid}${xl}${line(b.values, yb, b.color, b.dash)}${line(a.values, ya, a.color)}${hov}</svg>`;
+}
 const fmtDay = (d: string) => new Date(d + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 
 /* ---------- the stats view ---------- */
@@ -196,7 +211,7 @@ export async function statsView(ctx: Ctx, tab?: Tab) {
         ${tile("Click rate", pct1(sc.totals.ctr), `was ${pct1(sc.prev.ctr)}`, "GSC")}
         ${tile("Average position", posTxt(sc.totals.position), `was ${posTxt(sc.prev.position)} · lower is better`, "GSC")}
       </div>
-      ${card("Clicks and times shown per day", "GSC", lineChart((sc.daily as any[]).map((r) => r.k.slice(5)), [{ name: "Clicks", color: "#ec7a36", values: (sc.daily as any[]).map((r) => r.clicks) }, { name: "Times shown ÷ 10", color: "#2b6a33", dash: "5 4", values: (sc.daily as any[]).map((r) => Math.round(r.impressions / 10)) }], 1240), true)}
+      ${card("Clicks and times shown per day", "GSC", dualChart((sc.daily as any[]).map((r) => r.k.slice(5)), { name: "Clicks", color: "#ec7a36", values: (sc.daily as any[]).map((r) => r.clicks) }, { name: "Times shown", color: "#2b6a33", dash: "5 4", values: (sc.daily as any[]).map((r) => r.impressions) }), true)}
       <div class="grid">
         ${card("What people search on Google", "GSC", bars(esc, (sc.queries as any[]).map((r) => ({ k: r.k, v: r.clicks, sub: `${n(r.impressions)} times shown · position ${posTxt(r.position)}` }))), false, "Searches that showed the site, by clicks. Google hides very rare searches.")}
         ${card("Pages people land on from Google", "GSC", bars(esc, (sc.pages as any[]).map((r) => ({ k: nicePath(r.k.replace(/^https?:\/\/[^/]+/, "") || "/"), v: r.clicks, sub: `${n(r.impressions)} times shown · position ${posTxt(r.position)}`, href: r.k }))))}
