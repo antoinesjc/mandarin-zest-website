@@ -21,15 +21,15 @@ const reviews = [
 ];
 const logos = [["thinkchinese", "ThinkChinese"], ["asiaglot", "Asiaglot"], ["polyglot-conference", "Polyglot Conference"], ["expolingua", "Expolingua Berlin"], ["jagiellonian", "Jagiellonian University"], ["meet-startups", "Meet Startups 創業小聚"], ["lodz", "University of Łódź"]];
 const features = [
-  { icon: "library", t: "The Library", d: "Graded readers from HSK 1 to 6, with pinyin and translations a tap away." },
-  { icon: "house", t: "Flashcard Center", d: "Smart flashcards that come back right before you'd forget them." },
-  { icon: "temple", t: "HSK Temple", d: "Every New HSK word, level by level, up to HSK 7–9." },
-  { icon: "uni-hall", t: "The University", d: "Our textbooks turned into short courses, lesson by lesson." },
-  { icon: "uni-pagoda", t: "Grammar Pagoda", d: "Grammar points explained simply, with examples you can hear." },
-  { icon: "uni-gong", t: "Pronunciation Gong", d: "Pinyin, zhuyin and tones, practised sound by sound." },
-  { icon: "callig", t: "Calligraphy School", d: "Write characters stroke by stroke, Traditional or Simplified." },
-  { icon: "arcade", t: "The Arcade", d: "Games to practise without noticing, from mahjong to a Beijing winter quest." },
-  { icon: "post", t: "Post Office", d: "Write letters to a pen pal and get a reply in Chinese." },
+  { icon: "library", t: "The Library", r: "Read in Chinese on your own", d: "Stories for every HSK level, with help one tap away." },
+  { icon: "house", t: "Flashcard Center", r: "Remember words for good", d: "Flashcards come back right before you'd forget them." },
+  { icon: "temple", t: "HSK Temple", r: "Always know what to learn next", d: "Every New HSK word, up to HSK 7–9." },
+  { icon: "uni-hall", t: "The University", r: "Follow a clear path from your first lesson", d: "Our textbooks turned into short courses, one step at a time." },
+  { icon: "uni-pagoda", t: "Grammar Pagoda", r: "Build sentences that sound natural", d: "Grammar points explained simply, with examples you can hear." },
+  { icon: "uni-gong", t: "Pronunciation Gong", r: "Say it out loud", d: "Pinyin, zhuyin and tones, practised sound by sound." },
+  { icon: "callig", t: "Calligraphy School", r: "Write characters with confidence", d: "Stroke by stroke, in Traditional or Simplified." },
+  { icon: "arcade", t: "The Arcade", r: "Practise without it feeling like study", d: "Games from mahjong to a Beijing winter quest." },
+  { icon: "post", t: "Post Office", r: "Write your first real messages in Chinese", d: "Letters to a pen pal, with a reply in Chinese." },
 ];
 ---
 <Base title="Mandarin Zest: Learn Chinese in One App, and Speak It with Real People"
@@ -114,13 +114,13 @@ const features = [
       <div class="app-head">
         <div>
           <p class="eyebrow light">The Mandarin Zest app</p>
-          <h2>A whole town to learn Chinese in</h2>
-          <p>Every building in Zest Town is something to practise: the Library for reading, the HSK Temple for vocabulary, the University for courses, the Grammar Pagoda for grammar, the Arcade for games. Your tree grows every day you learn.</p>
+          <h2>A whole town that builds your Chinese</h2>
+          <p>Every building is designed to make your Chinese stronger. Your tree grows with each visit, and week by week you'll understand a little more.</p>
         </div>
         <a class="btn big" href={L.app} target="_blank" rel="noopener">Try it free for 7 days</a>
       </div>
       <div class="feats">
-        {features.map((f) => <div class="feat-c"><span class="fi"><img class="px" src={`/img/home/${f.icon}.png`} alt="" loading="lazy" /></span><b>{f.t}</b><span>{f.d}</span></div>)}
+        {features.map((f) => <div class="feat-c"><span class="fi"><img class="px" src={`/img/home/${f.icon}.png`} alt="" loading="lazy" /></span><small>{f.t}</small><b>{f.r}</b><span>{f.d}</span></div>)}
       </div>
     </div>
   </section>

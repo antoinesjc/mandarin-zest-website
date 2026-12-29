@@ -76,9 +76,10 @@
 .app h2 { color:#fff; font-size:clamp(28px,3.6vw,42px); margin:0 0 12px; }
 .app-head p:not(.eyebrow) { margin:0; font-size:18px; }
 .feats { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-top:40px; }
-.feat-c { display:grid; grid-template-columns:auto 1fr; grid-template-rows:auto auto; column-gap:16px; align-items:center; background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.1); border-radius:20px; padding:18px 18px; }
-.feat-c img { grid-row:span 2; width:72px; height:auto; }
-.feat-c b { color:#fff; font:800 17px 'Montserrat',sans-serif; }
+.feat-c { display:grid; grid-template-columns:auto 1fr; grid-template-rows:auto auto auto; column-gap:16px; row-gap:2px; align-items:center; background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.1); border-radius:20px; padding:18px 18px; }
+.feat-c img { grid-row:span 3; width:72px; height:auto; }
+.feat-c small { font:800 11.5px 'Montserrat',sans-serif; letter-spacing:1.2px; text-transform:uppercase; color:#f6b48a; align-self:end; }
+.feat-c b { color:#fff; font:800 17px 'Montserrat',sans-serif; line-height:1.25; }
 .feat-c span { font-size:15px; color:#bcd6b5; }
 .shelf { display:grid; grid-template-columns:260px 1fr; gap:30px; align-items:center; margin-top:34px; background:#fff; color:var(--ink); border-radius:24px; padding:24px 28px; }
 .shelf-txt b { display:block; font:800 20px 'Montserrat',sans-serif; color:var(--gdd); margin-bottom:6px; }
@@ -193,9 +194,9 @@
 .kind:first-child { justify-content:flex-start; }
 
 /* app buildings */
-.fi { grid-row:span 2; width:76px; height:76px; display:grid; place-items:center; background:rgba(255,255,255,.08); border-radius:16px; }
+.fi { grid-row:span 3; width:76px; height:76px; display:grid; place-items:center; background:rgba(255,255,255,.08); border-radius:16px; }
 .fi img { width:auto; height:auto; max-width:66px; max-height:66px; transform:scale(1.35); transform-origin:center; }
-.feat-c b { align-self:end; } .feat-c > span:last-child { align-self:start; }
+.feat-c > span:last-child { align-self:start; }
 
 /* moving lines: session screenshots and reviews */
 .shots-vp, .rev-vp { overflow:hidden; margin-top:40px; mask-image:linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent); }
