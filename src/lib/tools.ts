@@ -28,6 +28,8 @@ export const TOOL_CATS: ToolCat[] = [
       seoTitle: "Learn Pinyin: All Mandarin Sounds with Audio | Mandarin Zest", seoDesc: "Hear every pinyin initial and final with real recordings, simple tips and look-alike sounds compared. Then test your ear with free listening games." },
     { slug: "learn-bopomofo-zhuyin", title: "Learn bopomofo (zhuyin)", zh: "ㄅ", blurb: "All 37 symbols used in Taiwan, with audio and memory hooks.",
       seoTitle: "Learn Zhuyin (Bopomofo): All 37 Symbols with Audio | Mandarin Zest", seoDesc: "Learn the 37 zhuyin symbols used in Taiwan, with recordings, memory hooks and their pinyin. Then practise reading and listening with free games." },
+    { slug: "pinyin-guess", title: "Pinyin Guess", zh: "猜", blurb: "A daily word game: guess the word's pinyin in 6 tries, then its tones.",
+      seoTitle: "Pinyin Guess: a Daily Chinese Word Game (Pinyin Wordle) | Mandarin Zest", seoDesc: "Guess the day's Chinese word in pinyin in 6 tries, Wordle-style, then find its tones. Free daily puzzle with HSK 1 to 3 words, plus unlimited practice." },
   ] },
   { key: "write", name: "Characters & writing", zh: "写", tools: [
     { slug: "stroke-order-information", title: "Stroke order", zh: "笔", blurb: "Watch any character stroke by stroke, then write it yourself.",
