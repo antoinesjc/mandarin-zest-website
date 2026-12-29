@@ -104,9 +104,10 @@ export async function statsView(ctx: Ctx, tab?: Tab) {
   cf.onchange = custom; ct.onchange = custom;
   view.querySelector<HTMLButtonElement>("#rf")!.onclick = () => statsView(ctx);
 
-  const [db, gaRes] = await Promise.all([
+  const [db, gaRes, gscRes] = await Promise.all([
     sb.rpc("site_stats", { p_from: from, p_to: to }),
     sb.functions.invoke("site-ga", { body: { from, to } }).catch((e: any) => ({ data: { ok: false, error: String(e) } })),
+    sb.functions.invoke("site-gsc", { body: { from, to } }).catch((e: any) => ({ data: { ok: false, error: String(e) } })),
   ]);
   const box = view.querySelector("#sb")!;
   if (db.error) { box.innerHTML = `<p class="msg">${esc(db.error.message)}</p>`; return; }
@@ -183,6 +184,30 @@ export async function statsView(ctx: Ctx, tab?: Tab) {
           <li>In <a href="https://supabase.com/dashboard/project/eypehvhcqzhwssydvrhn/functions/secrets" target="_blank" rel="noopener">Supabase → Edge Functions → Secrets</a>, add <code>GA_SERVICE_ACCOUNT</code> with the whole JSON file as the value.</li></ol></div>`
       : `<div class="gaset err">${gaNote}</div>`;
 
+  // ---- Google Search Console (site-gsc): how people find the site on Google
+  const sc = gscRes.data || {};
+  const scOk = sc.ok && sc.totals;
+  const posTxt = (v: number) => (v ? v.toFixed(1) : "–");
+  const gscSection = scOk ? `
+      <h3 class="sh">Google Search <span class="shs">Search Console · ${esc(String(sc.site).replace(/^sc-domain:/, ""))} · ${fmtDay(sc.from)} – ${fmtDay(sc.to)} (Google's numbers arrive 2 to 3 days late)</span></h3>
+      <div class="kpis">
+        ${tile("Clicks from Google", n(sc.totals.clicks), delta(sc.totals.clicks, sc.prev.clicks), "GSC")}
+        ${tile("Times shown in Google", n(sc.totals.impressions), delta(sc.totals.impressions, sc.prev.impressions), "GSC")}
+        ${tile("Click rate", pct(sc.totals.ctr), `was ${pct(sc.prev.ctr)}`, "GSC")}
+        ${tile("Average position", posTxt(sc.totals.position), `was ${posTxt(sc.prev.position)} · lower is better`, "GSC")}
+      </div>
+      ${card("Clicks and times shown per day", "GSC", lineChart((sc.daily as any[]).map((r) => r.k.slice(5)), [{ name: "Clicks", color: "#ec7a36", values: (sc.daily as any[]).map((r) => r.clicks) }, { name: "Times shown ÷ 10", color: "#2b6a33", dash: "5 4", values: (sc.daily as any[]).map((r) => Math.round(r.impressions / 10)) }], 1240), true)}
+      <div class="grid">
+        ${card("What people search on Google", "GSC", bars(esc, (sc.queries as any[]).map((r) => ({ k: r.k, v: r.clicks, sub: `${n(r.impressions)} times shown · position ${posTxt(r.position)}` }))), false, "Searches that showed the site, by clicks. Google hides very rare searches.")}
+        ${card("Pages people land on from Google", "GSC", bars(esc, (sc.pages as any[]).map((r) => ({ k: nicePath(r.k.replace(/^https?:\/\/[^/]+/, "") || "/"), v: r.clicks, sub: `${n(r.impressions)} times shown · position ${posTxt(r.position)}`, href: r.k }))))}
+        ${card("Countries", "GSC", bars(esc, (sc.countries as any[]).map((r) => ({ k: r.k.toUpperCase(), v: r.clicks, sub: `${n(r.impressions)} times shown` }))))}
+        ${card("Devices", "GSC", bars(esc, (sc.devices as any[]).map((r) => ({ k: r.k[0] + r.k.slice(1).toLowerCase(), v: r.clicks, sub: `${n(r.impressions)} times shown` }))))}
+      </div>`
+    : sc.ok && sc.configured && sc.step ? `<div class="gaset"><b>Google Search Console isn't connected yet.</b> ${sc.step === "api"
+        ? `Turn on the <b>Google Search Console API</b> in the Google Cloud project <b>${esc(sc.project || "")}</b> (<a href="https://console.cloud.google.com/apis/library/searchconsole.googleapis.com?project=${encodeURIComponent(sc.project || "")}" target="_blank" rel="noopener">open it</a>), then refresh.<br><span class="note">${esc(sc.error || "")}</span>`
+        : `In <a href="https://search.google.com/search-console/users" target="_blank" rel="noopener">Search Console → Settings → Users and permissions</a>, add <code>${esc(sc.email)}</code> with <b>Restricted</b> access, then refresh.`}</div>`
+    : !sc.ok && sc.error && sc.error !== "admins only" ? `<div class="gaset err">Google Search Console couldn't be read: ${esc(sc.error)}</div>` : "";
+
   // ---- counter blocks
   const tzAgg: Record<string, number> = {};
   (s.tz as any[]).forEach((r) => { const c = country(r.k); tzAgg[c] = (tzAgg[c] || 0) + r.n; });
@@ -226,6 +251,7 @@ export async function statsView(ctx: Ctx, tab?: Tab) {
       ${gaHeader}
       <div class="grid two">${card("Visitors per day", "", lineChart(labels, series))}${card("Leads and clicks to the app per day", "Counter", lineChart(labels, series2))}</div>
       ${card("From visitor to paying member", "", funnel, true, "Each step counts what happened in this period, so a trial can come from a visit in an earlier period.")}
+      ${gscSection}
       ${g ? `<h3 class="sh">Google Analytics <span class="shs">visitors who accepted cookies</span></h3><div class="grid">${gaCards}</div>` : ""}
       <h3 class="sh">Cookie-free counter <span class="shs">every visitor, no cookies${counterSince ? ` · counting since ${counterSince}` : ""}</span></h3>
       ${s.views ? `<div class="grid">${counterCards}</div>` : `<p class="empty big">No visits counted yet in this period. The counter runs on the new website, so it fills up once mandarinzest.com points to it.</p>`}
