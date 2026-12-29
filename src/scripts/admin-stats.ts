@@ -187,13 +187,13 @@ export async function statsView(ctx: Ctx, tab?: Tab) {
   // ---- Google Search Console (site-gsc): how people find the site on Google
   const sc = gscRes.data || {};
   const scOk = sc.ok && sc.totals;
-  const posTxt = (v: number) => (v ? v.toFixed(1) : "–");
+  const posTxt = (v: number) => (v ? v.toFixed(1) : "–"), pct1 = (x: number) => `${(x * 100).toFixed(1)}%`;
   const gscSection = scOk ? `
       <h3 class="sh">Google Search <span class="shs">Search Console · ${esc(String(sc.site).replace(/^sc-domain:/, ""))} · ${fmtDay(sc.from)} – ${fmtDay(sc.to)} (Google's numbers arrive 2 to 3 days late)</span></h3>
       <div class="kpis">
         ${tile("Clicks from Google", n(sc.totals.clicks), delta(sc.totals.clicks, sc.prev.clicks), "GSC")}
         ${tile("Times shown in Google", n(sc.totals.impressions), delta(sc.totals.impressions, sc.prev.impressions), "GSC")}
-        ${tile("Click rate", pct(sc.totals.ctr), `was ${pct(sc.prev.ctr)}`, "GSC")}
+        ${tile("Click rate", pct1(sc.totals.ctr), `was ${pct1(sc.prev.ctr)}`, "GSC")}
         ${tile("Average position", posTxt(sc.totals.position), `was ${posTxt(sc.prev.position)} · lower is better`, "GSC")}
       </div>
       ${card("Clicks and times shown per day", "GSC", lineChart((sc.daily as any[]).map((r) => r.k.slice(5)), [{ name: "Clicks", color: "#ec7a36", values: (sc.daily as any[]).map((r) => r.clicks) }, { name: "Times shown ÷ 10", color: "#2b6a33", dash: "5 4", values: (sc.daily as any[]).map((r) => Math.round(r.impressions / 10)) }], 1240), true)}
