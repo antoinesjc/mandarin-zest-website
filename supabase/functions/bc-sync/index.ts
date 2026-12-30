@@ -2,7 +2,10 @@
 // links (site_bootcamps.early_link / regular_link, and the private Club price link in site_bc_private.club_link) and keeps public.site_bc_people up to date: name, email, phone, what they
 // paid, promo code, answers to the payment link's questions, and refunds. New buyers arrive with unseen = true (the "!" on
 // the dashboard). Runs every 10 minutes (pg_cron → private.call_fn, x-sync-secret) and from "Check Stripe now" (admin JWT).
-// Uses the STRIPE_KEY secret (read only). Edits made on the dashboard (name, note, status cancelled/manual) are kept.
+// Uses the STRIPE_KEY secret. Edits made on the dashboard (name, note, status cancelled/manual) are kept.
+// Seat limit (30 Dec 2026): when a bootcamp with max_students is full, its payment links are switched off in Stripe (their ids
+// go in site_bc_private.paused_links) and switched back on if a seat frees up. It also picks up bootcamps paid in the app
+// (bootcamp_checkouts) whose buyer never came back to the app, so every seat is counted.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const URL_ = Deno.env.get("SUPABASE_URL")!;
@@ -22,6 +25,63 @@ async function stripe(path: string, params: Record<string, string | string[]> = 
   if (!r.ok) throw new Error(`Stripe ${path}: ${j?.error?.message || r.status}`);
   return j;
 }
+async function stripePost(path: string, params: Record<string, string>): Promise<O> {
+  const key = Deno.env.get("STRIPE_KEY");
+  if (!key) throw new Error("STRIPE_KEY secret is missing");
+  const r = await fetch(`https://api.stripe.com/v1/${path}`, { method: "POST", headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(params) });
+  const j = await r.json();
+  if (!r.ok) throw new Error(`Stripe ${path}: ${j?.error?.message || r.status}`);
+  return j;
+}
+const slugOf = (key: string) => String(key).replace(/[?#].*$/, "").replace(/\/+$/, "").split("/").pop() || "";
+
+// App purchases (billing function) whose buyer closed the app before it checked the payment.
+async function appCheckouts() {
+  const { data: open } = await db.from("bootcamp_checkouts").select("*").eq("status", "open")
+    .gte("created_at", new Date(Date.now() - 2 * 864e5).toISOString()).lte("created_at", new Date(Date.now() - 2 * 60e3).toISOString());
+  let n = 0;
+  for (const c of open || []) {
+    const s = await stripe(`checkout/sessions/${c.session_id}`).catch(() => null);
+    if (!s) continue;
+    if (s.payment_status === "paid") {
+      const { data: claimed } = await db.from("bootcamp_checkouts").update({ status: "paid" }).eq("session_id", c.session_id).eq("status", "open").select("session_id");
+      if (!claimed?.length) continue;
+      const kind = String(s.metadata?.price || "regular"), paid = (s.amount_total ?? c.amount_cents) / 100, cd = s.customer_details || {};
+      const label: Record<string, string> = { club: "Club price", self: "Self-Study price", early: "early bird", regular: "regular price" };
+      await db.from("bootcamp_requests").upsert({ user_id: c.user_id, bootcamp: c.bootcamp, title: c.title, status: `Paid US$${paid.toFixed(2).replace(/\.00$/, "")} in the app (${label[kind] || "regular price"})`, notified_at: null }, { onConflict: "user_id,bootcamp" });
+      const slug = slugOf(c.bootcamp);
+      const { data: bc } = await db.from("site_bootcamps").select("slug").eq("slug", slug).maybeSingle();
+      if (bc) await db.from("site_bc_people").upsert({ bootcamp: slug, name: cd.name || null, email: (cd.email || s.customer_email || "").toLowerCase() || null, phone: cd.phone || null,
+        status: "paid", source: "app", price_kind: kind, amount: paid, currency: "USD", session_id: s.id, note: "Paid in the app", unseen: true, paid_at: new Date(s.created * 1000).toISOString() }, { onConflict: "session_id" });
+      n++;
+    } else if (s.status === "expired") await db.from("bootcamp_checkouts").update({ status: "expired" }).eq("session_id", c.session_id);
+  }
+  return n;
+}
+
+// Full bootcamp: switch its payment links off; a seat free again: switch back on only the links this function switched off.
+async function seatLimits(camps: O[], plinks: O[]) {
+  const out: string[] = [];
+  for (const b of camps) {
+    if (b.max_students == null) continue;
+    const { data: taken } = await db.rpc("bootcamp_taken", { p_slug: b.slug });
+    const full = (taken ?? 0) >= b.max_students;
+    const paused: string[] = b.paused_links || [];
+    const mine = [b.early_link, b.regular_link, b.club_link].filter((u) => /^https:\/\/buy\.stripe\.com\//.test(u || ""))
+      .map((u) => plinks.find((p) => String(p.url).replace(/\/$/, "") === String(u).trim().replace(/\/$/, ""))).filter(Boolean) as O[];
+    let next = [...paused], err = "";
+    for (const pl of mine) {
+      try {
+        if (full && pl.active) { await stripePost(`payment_links/${pl.id}`, { active: "false" }); next.push(pl.id); out.push(`${b.slug}: paused ${pl.id}`); }
+        else if (!full && !pl.active && paused.includes(pl.id)) { await stripePost(`payment_links/${pl.id}`, { active: "true" }); next = next.filter((x) => x !== pl.id); out.push(`${b.slug}: reopened ${pl.id}`); }
+      } catch (e) { err = String((e as Error)?.message || e).slice(0, 300); }
+    }
+    next = [...new Set(next)];
+    if (next.join() !== paused.join() || err !== (b.pause_error || "")) await db.from("site_bc_private").upsert({ slug: b.slug, paused_links: next, pause_error: err || null });
+  }
+  return out;
+}
+
 async function all(path: string, params: Record<string, string | string[]> = {}) {
   const out: O[] = [];
   let after = "";
@@ -52,11 +112,12 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "POST only" }, 405);
   if (!(await allowed(req))) return json({ error: "Not allowed" }, 401);
   try {
-    const { data: camps0 } = await db.from("site_bootcamps").select("slug,title,early_link,regular_link,currency");
-    const { data: priv } = await db.from("site_bc_private").select("slug,club_link");
-    const camps = (camps0 || []).map((b) => ({ ...b, club_link: priv?.find((p) => p.slug === b.slug)?.club_link || "" }));
+    const { data: camps0 } = await db.from("site_bootcamps").select("slug,title,early_link,regular_link,currency,max_students");
+    const { data: priv } = await db.from("site_bc_private").select("slug,club_link,paused_links,pause_error");
+    const camps = (camps0 || []).map((b) => { const p = priv?.find((x) => x.slug === b.slug); return { ...b, club_link: p?.club_link || "", paused_links: p?.paused_links || [], pause_error: p?.pause_error || "" }; });
+    const app = await appCheckouts();
     const links = (camps || []).flatMap((b) => [["early", b.early_link], ["regular", b.regular_link], ["club", b.club_link]].filter(([, u]) => /^https:\/\/buy\.stripe\.com\//.test(u || "")).map(([kind, u]) => ({ slug: b.slug, kind, url: String(u).trim().replace(/\/$/, "") })));
-    if (!links.length) return json({ ok: true, added: 0, note: "no payment links" });
+    if (!links.length) return json({ ok: true, added: 0, app, note: "no payment links" });
     const plinks = await all("payment_links");
     const { data: existing } = await db.from("site_bc_people").select("id,session_id,status").not("session_id", "is", null);
     const known = new Map((existing || []).map((p) => [p.session_id, p]));
@@ -86,6 +147,7 @@ Deno.serve(async (req) => {
         }
       }
     }
-    return json({ ok: true, added, updated });
+    const seats = await seatLimits(camps, plinks);
+    return json({ ok: true, added, updated, app, seats });
   } catch (e) { console.error(e); return json({ ok: false, error: String((e as Error)?.message || e) }, 500); }
 });

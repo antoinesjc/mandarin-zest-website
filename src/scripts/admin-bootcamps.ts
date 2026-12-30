@@ -33,7 +33,7 @@ export async function bootcampList(c: Ctx) {
     <div class="bcl">${rows.map((b) => {
       const s = state(b);
       const price = s.waitlist ? `<span class="pill s-scheduled">${s.finished ? "Finished" : s.closed ? "Registration closed" : "Waitlist"}</span>`
-        : `${s.earlyOpen ? `<b>${money(b, b.early_price)}</b> early bird until ${dayLabel(b.early_ends, true)} · then ` : ""}<b>${money(b, b.regular_price)}</b> · Club <b>${money(b, b.club_price)}</b>`;
+        : `${s.earlyOpen ? `<b>${money(b, b.early_price)}</b> early bird until ${dayLabel(b.early_ends, true)} · then ` : ""}<b>${money(b, b.regular_price)}</b>${b.self_price != null ? ` · Self-Study <b>${money(b, b.self_price)}</b>` : ""} · Club <b>${money(b, b.club_price)}</b>${s.soldOut ? ` <span class="pill s-scheduled">Sold out</span>` : b.max_students != null ? ` · ${b.seats_left ?? 0} of ${b.max_students} seats left` : ""}`;
       return `<a class="bci" href="#bootcamp-${esc(b.slug)}">
         ${b.image ? `<img src="${esc(c.abs(b.image))}" alt="">` : `<img alt="">`}
         <span class="bcb"><span class="t">${esc(b.title)}</span>
@@ -48,7 +48,7 @@ export async function bootcampList(c: Ctx) {
 
 /* ---------------- editor ---------------- */
 const blank = (): Bootcamp => ({ slug: "", sort: 99, status: "hidden", title: "", headline: "", summary: "", intro: "", image: "", dates_label: "", start_date: null, end_date: null, signup_by: null,
-  time_label: "", format: "", level: "", group_size: "Max 6 students", seats_left: null, currency: "US$", early_price: null, early_ends: null, regular_price: null, club_price: null, early_link: "", regular_link: "",
+  time_label: "", format: "", level: "", group_size: "Max 6 students", seats_left: null, currency: "US$", early_price: null, early_ends: null, regular_price: null, self_price: null, club_price: null, max_students: null, early_link: "", regular_link: "",
   session_dates: [], session_time: null, session_tz: "Europe/Paris", session_minutes: 60, session_note: "Each session: 60 min · Homework between sessions", for_you: [], outcomes: [], agenda_title: "", agenda_intro: "", agenda: [], highlight: null, teachers: [], includes: [], seo_title: "", seo_description: "" });
 
 export async function bootcampEditor(c: Ctx, slug: string) {
@@ -78,9 +78,10 @@ export async function bootcampEditor(c: Ctx, slug: string) {
       <div class="bcol">
         <section class="card hot">
           <h2>This cohort <span class="ok">shows on the website as soon as you save</span></h2>
-          <div class="g2">
+          <div class="g3">
             <div class="fld"><label for="f_status">Status</label><select id="f_status" data-k="status">${Object.entries(STATUS).map(([k, t]) => `<option value="${k}" ${b.status === k ? "selected" : ""}>${t}</option>`).join("")}</select></div>
-            <div class="fld seats"><label for="f_seats_left">Seats left<span class="hint">shows "Only 3 seats left"; empty = hidden</span></label><input id="f_seats_left" data-k="seats_left" type="number" min="0" value="${v(b.seats_left)}"></div>
+            <div class="fld seats"><label for="f_max_students">Max students<span class="hint">sales stop and it shows "Sold out" when the Participants list is full; empty = no limit</span></label><input id="f_max_students" data-k="max_students" type="number" min="1" value="${v(b.max_students)}"></div>
+            <div class="fld seats"><label for="f_seats_left">Seats left<span class="hint">${b.max_students != null ? "counted from the Participants list" : 'shows "Only 3 seats left"; empty = hidden'}</span></label><input id="f_seats_left" data-k="seats_left" type="number" min="0" value="${v(b.seats_left)}"${b.max_students != null ? " readonly" : ""}></div>
           </div>
           <div class="fld wide"><label>Session days<span class="hint">click a day to remove it</span></label>
             <div class="chips" id="sdays"></div>
@@ -106,8 +107,9 @@ export async function bootcampEditor(c: Ctx, slug: string) {
           <div class="g3">
             ${f("early_price", "Early bird price", { type: "number", step: "0.01", hint: "empty = no early bird" })}
             ${f("early_ends", "Early bird ends", { type: "date", hint: "last day, Taiwan time" })}
-            ${f("regular_price", "Regular price", { type: "number", step: "0.01" })}
-            ${f("club_price", "Club price", { type: "number", step: "0.01", hint: "empty = not shown" })}
+            ${f("regular_price", "Standard price", { type: "number", step: "0.01" })}
+            ${f("self_price", "Self-Study price", { type: "number", step: "0.01", hint: "Self-Study members, bought in the app; empty = standard price" })}
+            ${f("club_price", "Club price", { type: "number", step: "0.01", hint: "Club members, bought in the app; empty = not shown" })}
             ${f("currency", "Currency", { ph: "US$" })}
           </div>
           <div class="g3">
@@ -200,7 +202,10 @@ export async function bootcampEditor(c: Ctx, slug: string) {
     else {
       if (s.earlyOpen) lines.push(`Today: early bird <b>${money(x, x.early_price)}</b> until ${dayLabel(x.early_ends)} (saves ${money(x, s.saving)}), then <b>${money(x, x.regular_price)}</b>.`);
       else lines.push(`Today: <b>${money(x, x.regular_price)}</b>${x.early_price && x.early_ends ? ` (early bird ended ${dayLabel(x.early_ends)})` : ""}.`);
+      if (x.self_price != null) lines.push(`Self-Study members: <b>${money(x, x.self_price)}</b> in the app.`);
       if (x.club_price !== null) lines.push(`Club members: <b>${money(x, x.club_price)}</b>.`);
+      if (s.soldOut) lines.push(`<b>Sold out</b>: all ${x.max_students} seats are taken, sales are stopped.`);
+      else if (x.max_students != null) lines.push(`${x.seats_left ?? x.max_students} of ${x.max_students} seats left.`);
       if (x.signup_by) lines.push(`Registration closes ${dayLabel(x.signup_by)}.`);
       if (s.earlyOpen && !x.early_link) lines.push(`<span class="warn">Add the early bird payment link.</span>`);
       if (!x.regular_link) lines.push(`<span class="warn">Add the regular payment link.</span>`);
@@ -215,7 +220,7 @@ export async function bootcampEditor(c: Ctx, slug: string) {
     const x: any = { ...b };
     view.querySelectorAll<HTMLInputElement>("[data-k]").forEach((el) => {
       const k = el.dataset.k!, val = el.value;
-      if (["early_price", "regular_price", "club_price", "seats_left", "sort", "session_minutes"].includes(k)) x[k] = num(val);
+      if (["early_price", "regular_price", "self_price", "club_price", "max_students", "seats_left", "sort", "session_minutes"].includes(k)) x[k] = num(val);
       else if (k === "session_time") x[k] = val || null;
       else if (["start_date", "end_date", "signup_by", "early_ends"].includes(k)) x[k] = val || null;
       else if (k === "outcomes" || k === "includes") x[k] = val.split("\n").map((s) => s.trim()).filter(Boolean);

@@ -84,7 +84,7 @@ iframe.wl { display:block; width:100%; border:0; margin-top:16px; }
 .tch b { font:800 19px 'Montserrat',sans-serif; color:var(--gdd); } .tch p { margin:6px 0 0; color:#3e4a43; font-size:15.5px; }
 
 /* register */
-.tickets { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:18px; max-width:900px; margin:34px auto 0; }
+.tickets { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:18px; max-width:1100px; margin:34px auto 0; }
 .tk { position:relative; background:#fff; border:2px solid var(--line); border-radius:24px; padding:24px 22px 22px; display:flex; flex-direction:column; gap:8px; }
 .tk.best { border:2.5px solid var(--or); box-shadow:0 20px 44px rgba(236,122,54,.16); } .tk.club { background:var(--gl); border-color:transparent; }
 .tkh { display:flex; justify-content:space-between; align-items:center; gap:8px; } .tkh b { font:800 17px 'Montserrat',sans-serif; color:var(--gdd); }

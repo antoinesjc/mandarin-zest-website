@@ -8,7 +8,7 @@ export type Bootcamp = {
   headline: string; summary: string; intro: string; image: string;
   dates_label: string; start_date: string | null; end_date: string | null; signup_by: string | null;
   time_label: string; format: string; level: string; group_size: string; seats_left: number | null;
-  currency: string; early_price: number | string | null; early_ends: string | null; regular_price: number | string | null; club_price: number | string | null;
+  currency: string; early_price: number | string | null; early_ends: string | null; regular_price: number | string | null; self_price?: number | string | null; club_price: number | string | null; max_students?: number | null;
   early_link: string; regular_link: string;
   session_dates: string[]; session_time: string | null; session_tz: string; session_minutes: number;
   session_note: string; for_you: { t: string; d: string }[]; outcomes: string[];
@@ -20,6 +20,8 @@ export type Bootcamp = {
 
 export const BC_COLS = "*";
 export const CLUB_PAGE = "/club";
+// Self-Study and Club members buy bootcamps in the app (30 Dec 2026).
+export const APP_BOOTCAMPS = "https://app.mandarinzest.com/#/bootcamps";
 export const WAITLIST = "https://antoinesjc.github.io/Mandarin-Zest-Class-Calendar/waitlist.html";
 
 export const esc = (s: unknown) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -42,8 +44,10 @@ export function state(b: Bootcamp, now = Date.now()) {
   const waitlist = b.status === "waitlist" || finished || closed || regular === null;
   const earlyOpen = !waitlist && early !== null && !!b.early_ends && now <= endOf(b.early_ends);
   const saving = earlyOpen && regular !== null && early !== null ? regular - early : 0;
-  const seats = !waitlist && b.seats_left ? b.seats_left : 0;
-  return { finished, closed, waitlist, earlyOpen, saving, seats };
+  // A bootcamp with a seat limit is sold out when its Participants list is full (seats_left is kept up to date by the database).
+  const soldOut = !waitlist && b.max_students != null && b.seats_left === 0;
+  const seats = !waitlist && !soldOut && b.seats_left ? b.seats_left : 0;
+  return { finished, closed, waitlist, earlyOpen, saving, seats, soldOut };
 }
 
 // The coloured tags above the title (detail page hero and the cards on /bootcamps)
@@ -52,6 +56,7 @@ export function tags(b: Bootcamp, now = Date.now()) {
   if (s.finished) t.push(["This cohort has finished", "grey"]);
   else if (s.closed) t.push(["Registration closed", "grey"]);
   else if (s.waitlist) t.push(["Registration opening soon", "blue"]);
+  else if (s.soldOut) t.push(["Sold out", "red"]);
   else if (s.earlyOpen) t.push([`Early bird ${money(b, b.early_price)} until ${dayLabel(b.early_ends)}`, "orange"]);
   else if (b.signup_by) t.push([`Sign up by ${dayLabel(b.signup_by)}`, "orange"]);
   else t.push(["Registration open", "orange"]);
@@ -125,7 +130,8 @@ export function glance(b: Bootcamp, now = Date.now(), tz = b.session_tz || "Euro
     const price = s.earlyOpen
       ? `<b>${money(b, b.early_price)}</b> <s>${money(b, b.regular_price)}</s> <small>early bird until ${dayLabel(b.early_ends)}</small>`
       : `<b>${money(b, b.regular_price)}</b>`;
-    html += `<div class="gr gprice"><dt>Price</dt><dd>${price}</dd></div>`;
+    html += `<div class="gr gprice"><dt>Price</dt><dd>${s.soldOut ? "<b>Sold out</b> " : ""}${price}</dd></div>`;
+    if (num(b.self_price) !== null) html += `<div class="gr clubp"><dt>Self-Study members</dt><dd><b>${money(b, b.self_price)}</b><a href="${APP_BOOTCAMPS}" target="_blank" rel="noopener">Buy it in the app →</a></dd></div>`;
     if (num(b.club_price) !== null) html += `<div class="gr clubp"><dt>Club members</dt><dd><b>${money(b, b.club_price)}</b>${clubSave(b, now)}<a href="${CLUB_PAGE}">Join the Club →</a></dd></div>`;
     if (b.signup_by) html += `<div class="gr"><dt>Sign up by</dt><dd>${dayLabel(b.signup_by)}</dd></div>`;
   }
@@ -148,25 +154,30 @@ export function clubBanner(b: Bootcamp, now = Date.now()) {
 export function cardPrice(b: Bootcamp, now = Date.now()) {
   const s = state(b, now);
   if (s.waitlist) return `<span class="cpr wl">${s.finished || s.closed ? "Join the waitlist for the next cohort" : "Join the waitlist"}</span>`;
+  if (s.soldOut) return `<span class="cpr wl">Sold out · join the waitlist for the next cohort</span>`;
   return `<span class="cpr">${s.earlyOpen ? `<b>${money(b, b.early_price)}</b> <s>${money(b, b.regular_price)}</s>` : `<b>${money(b, b.regular_price)}</b>`}</span>${num(b.club_price) !== null ? `<span class="cclub">Club members <b>${money(b, b.club_price)}</b>${clubSave(b, now)}</span>` : ""}`;
 }
 
-// The three tickets in "Save your spot" (or nothing when the bootcamp is on the waitlist)
+// The tickets in "Save your spot": early bird, standard, Self-Study members, Club members (or nothing on the waitlist).
+// Sold out: the same tickets with their buttons off.
 export function tickets(b: Bootcamp, now = Date.now()) {
   const s = state(b, now);
   if (s.waitlist) return "";
-  const t: string[] = [];
+  const off = s.soldOut, t: string[] = [];
   if (s.earlyOpen) t.push(ticket("Early bird", money(b, b.early_price), `Ends ${dayLabel(b.early_ends)}`,
-    `Save ${money(b, s.saving)} when you book by ${dayLabel(b.early_ends)}.`, b.early_link, "Book at early bird price", "best"));
+    `Save ${money(b, s.saving)} when you book by ${dayLabel(b.early_ends)}.`, off ? "" : b.early_link, "Book at early bird price", "best", off));
   t.push(ticket("Standard", money(b, b.regular_price), s.earlyOpen ? "" : (b.signup_by ? `Until ${dayLabel(b.signup_by)}` : ""),
     s.earlyOpen ? `After ${dayLabel(b.early_ends)}${b.signup_by ? `, until registration closes on ${dayLabel(b.signup_by)}` : ""}.` : (b.signup_by ? `Registration closes on ${dayLabel(b.signup_by)}.` : ""),
-    b.regular_link, "Book now", s.earlyOpen ? "" : "best"));
+    off ? "" : b.regular_link, "Book now", s.earlyOpen ? "" : "best", off));
+  if (num(b.self_price) !== null) t.push(ticket("Self-Study members", money(b, b.self_price), "In the app",
+    "Self-Study members buy it in the Mandarin Zest app.", off ? "" : APP_BOOTCAMPS, "Buy in the app", "club", off));
   if (num(b.club_price) !== null) t.push(ticket("Club members", money(b, b.club_price), "Lowest price",
-    `Members get the lowest price. Ask for your link in the Club Discord.`, CLUB_PAGE, "Not a member? See the Club", "club"));
+    "Club members get the lowest price and buy it in the app.", off ? "" : CLUB_PAGE, "Not a member? See the Club", "club", off));
   return t.join("");
 }
-function ticket(name: string, price: string, badge: string, note: string, href: string, cta: string, cls: string) {
+function ticket(name: string, price: string, badge: string, note: string, href: string, cta: string, cls: string, soldOut = false) {
   const out = /^https?:/.test(href);
+  if (soldOut) return `<div class="tk ${cls}"><div class="tkh"><b>${name}</b></div><p class="tkp">${esc(price)}</p><p class="tkn">${esc(note)}</p><span class="btn off">Sold out</span></div>`;
   return `<div class="tk ${cls}"><div class="tkh"><b>${name}</b>${badge ? `<span>${esc(badge)}</span>` : ""}</div><p class="tkp">${esc(price)}</p><p class="tkn">${esc(note)}</p>` +
     (href ? `<a class="btn ${cls === "club" ? "ghost" : ""}" href="${esc(href)}"${out ? ' target="_blank" rel="noopener"' : ""}>${esc(cta)}</a>` : `<span class="btn off">Link coming soon</span>`) + `</div>`;
 }
