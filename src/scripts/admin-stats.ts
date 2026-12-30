@@ -119,10 +119,12 @@ export async function statsView(ctx: Ctx, tab?: Tab) {
   cf.onchange = custom; ct.onchange = custom;
   view.querySelector<HTMLButtonElement>("#rf")!.onclick = () => statsView(ctx);
 
-  const [db, gaRes, gscRes] = await Promise.all([
+  const [db, gaRes, gscRes, seoRes, blRes] = await Promise.all([
     sb.rpc("site_stats", { p_from: from, p_to: to }),
     sb.functions.invoke("site-ga", { body: { from, to } }).catch((e: any) => ({ data: { ok: false, error: String(e) } })),
     sb.functions.invoke("site-gsc", { body: { from, to } }).catch((e: any) => ({ data: { ok: false, error: String(e) } })),
+    sb.from("site_seo_snapshot").select("*").order("checked_on", { ascending: false }).limit(1),
+    sb.from("site_backlinks").select("*"),
   ]);
   const box = view.querySelector("#sb")!;
   if (db.error) { box.innerHTML = `<p class="msg">${esc(db.error.message)}</p>`; return; }
@@ -223,6 +225,24 @@ export async function statsView(ctx: Ctx, tab?: Tab) {
         : `In <a href="https://search.google.com/search-console/users" target="_blank" rel="noopener">Search Console → Settings → Users and permissions</a>, add <code>${esc(sc.email)}</code> with <b>Restricted</b> access, then refresh.`}</div>`
     : !sc.ok && sc.error && sc.error !== "admins only" ? `<div class="gaset err">Google Search Console couldn't be read: ${esc(sc.error)}</div>` : "";
 
+  // ---- links to the site (site_seo_snapshot + site_backlinks: a check by hand, Ahrefs + Search Console's Links report)
+  const seo = (seoRes as any).data?.[0], bl = ((blRes as any).data || []) as any[];
+  const blRow = (r: any) => ({ k: r.domain, v: r.linking_pages || 0, href: "https://" + r.domain,
+    sub: [r.dr != null ? `DR ${r.dr}` : "", r.linking_pages ? `${n(r.linking_pages)} linking page${r.linking_pages === 1 ? "" : "s"}` : "", r.note || "", r.target ? `→ ${r.target}` : ""].filter(Boolean).join(" · ") });
+  const byDr = (a: any, b: any) => (b.dr ?? -1) - (a.dr ?? -1) || (b.linking_pages || 0) - (a.linking_pages || 0);
+  const linksSection = seo ? `
+      <h3 class="sh">Links to the site <span class="shs">checked on ${fmtDay(seo.checked_on)} ${seo.checked_on.slice(0, 4)} · Ahrefs and Google's Links report · not live, ask Claude to check again</span></h3>
+      <div class="kpis">
+        ${tile("Domain Rating", String(seo.dr), "Ahrefs, out of 100", "Ahrefs")}
+        ${tile("Sites linking, Google", n(seo.google_sites), `${n(seo.google_links)} links in total`, "GSC")}
+        ${tile("Sites linking, Ahrefs", n(seo.ahrefs_sites), `${n(seo.ahrefs_backlinks)} backlinks · mostly spam`, "Ahrefs")}
+        ${tile("Independent sites", n(bl.filter((r) => r.kind === "independent").length), `${bl.filter((r) => r.kind === "independent" && (r.dr || 0) >= 30).length} with DR 30 or more`, "")}
+      </div>
+      <div class="grid two">
+        ${card("Independent sites linking to us", "", bars(esc, bl.filter((r) => r.kind === "independent").sort(byDr).map(blRow)), false, "Sorted by the site's own Domain Rating: links from strong sites count most. Spam directories (.shop, .store, .xyz) are left out.")}
+        ${card("Our own channels", "", bars(esc, bl.filter((r) => r.kind === "own").sort((a, b) => (b.linking_pages || 0) - (a.linking_pages || 0)).map(blRow)), false, seo.note || "")}
+      </div>` : "";
+
   // ---- counter blocks
   const tzAgg: Record<string, number> = {};
   (s.tz as any[]).forEach((r) => { const c = country(r.k); tzAgg[c] = (tzAgg[c] || 0) + r.n; });
@@ -267,6 +287,7 @@ export async function statsView(ctx: Ctx, tab?: Tab) {
       <div class="grid two">${card("Visitors per day", "", lineChart(labels, series))}${card("Leads and clicks to the app per day", "Counter", lineChart(labels, series2))}</div>
       ${card("From visitor to paying member", "", funnel, true, "Each step counts what happened in this period, so a trial can come from a visit in an earlier period.")}
       ${gscSection}
+      ${linksSection}
       ${g ? `<h3 class="sh">Google Analytics <span class="shs">visitors who accepted cookies</span></h3><div class="grid">${gaCards}</div>` : ""}
       <h3 class="sh">Cookie-free counter <span class="shs">every visitor, no cookies${counterSince ? ` · counting since ${counterSince}` : ""}</span></h3>
       ${s.views ? `<div class="grid">${counterCards}</div>` : `<p class="empty big">No visits counted yet in this period. The counter runs on the new website, so it fills up once mandarinzest.com points to it.</p>`}
