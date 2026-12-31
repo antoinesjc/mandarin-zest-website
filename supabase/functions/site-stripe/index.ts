@@ -84,7 +84,33 @@ async function compute() {
   const spans: Span[] = [];
 
   // 1. subscriptions
-  const subs = await all("subscriptions", { status: "all", "expand[]": ["data.customer", "data.discounts"] });
+  const subs = await all("subscriptions", { status: "all", "expand[]": ["data.customer", "data.discounts", "data.discounts.promotion_code"] });
+  // discount codes each person used (31 Dec 2026): from their subscription (still running) and their checkout (one-off ones
+  // like "50% off the first month" disappear from the subscription once used)
+  const codesBy = new Map<string, Map<string, { code: string; pct?: number; off?: number; cur?: string; now?: boolean }>>();
+  // coupons and promotion codes by id, in case Stripe only gives their ids (the key may not expand them)
+  const coupons = new Map<string, O>(), promos = new Map<string, { code: string; coupon: string | null }>();
+  try { for (const c of await all("coupons", {}, 5)) coupons.set(c.id, c); } catch { /* not allowed */ }
+  try {
+    for (const pc of await all("promotion_codes", {}, 5)) {
+      const cpn = pc.coupon ?? pc.promotion?.coupon ?? null;
+      if (cpn && typeof cpn === "object") coupons.set(cpn.id, cpn);
+      promos.set(pc.id, { code: pc.code, coupon: typeof cpn === "object" ? cpn?.id ?? null : cpn });
+    }
+  } catch { /* not allowed */ }
+  // the key can't read promotion codes, so their names are kept in site_cache "stripe-promo-names" (id → code; Claude adds new ones)
+  const { data: pn } = await db.from("site_cache").select("data").eq("key", "stripe-promo-names").maybeSingle();
+  for (const [id, code] of Object.entries((pn?.data ?? {}) as Record<string, string>)) if (!promos.has(id)) promos.set(id, { code, coupon: null });
+  const addCode = (email: string, d: O, now = false, ratio?: number) => {
+    const pid = typeof d?.promotion_code === "object" ? d.promotion_code?.id : d?.promotion_code;
+    const cid = (typeof d?.coupon === "object" ? d.coupon?.id : d?.coupon) || (pid && promos.get(pid)?.coupon) || null;
+    const cp = typeof d?.coupon === "object" && d.coupon ? d.coupon : (cid && coupons.get(cid)) || (ratio ? { id: cid || pid || "code", percent_off: Math.round(ratio * 100) } : null);
+    if (!email || !cp) return;
+    const code = String((typeof d.promotion_code === "object" && d.promotion_code?.code) || (pid && promos.get(pid)?.code) || cp.name || (String(cp.id).startsWith("promo_") ? "a code" : cp.id));
+    const m = codesBy.get(email) ?? new Map(); const prev = m.get(code);
+    m.set(code, { code, pct: cp.percent_off ?? undefined, off: cp.amount_off ? cp.amount_off / 100 : undefined, cur: cp.currency ? String(cp.currency).toUpperCase() : undefined, now: now || !!prev?.now });
+    codesBy.set(email, m);
+  };
   for (const s of subs) {
     if (["incomplete", "incomplete_expired"].includes(s.status)) continue;
     const it = s.items?.data?.[0]; const pr = it?.price; if (!pr) continue;
@@ -93,6 +119,7 @@ async function compute() {
     const yearly = pr.recurring?.interval === "year";
     const per = (pr.unit_amount ?? 0) * (it.quantity ?? 1);
     const c = typeof s.customer === "object" ? s.customer : null;
+    for (const d of s.discounts ?? []) if (typeof d === "object") addCode(String(c?.email ?? "").toLowerCase(), d, true);
     const discounts = (s.discounts ?? []).filter((d: O) => typeof d === "object" && d.coupon).map((d: O) => ({
       start: (d.start ?? s.start_date) * 1000, end: d.end ? d.end * 1000 : null,
       pct: d.coupon.percent_off ?? undefined, off: d.coupon.amount_off ? (yearly ? d.coupon.amount_off / 12 : d.coupon.amount_off) : undefined,
@@ -110,6 +137,10 @@ async function compute() {
 
   // 2. checkout sessions: one-time yearly Club payments + what every one-off payment was for
   const sessions = await all("checkout/sessions", { status: "complete", "expand[]": ["data.line_items"] }, 40);
+  for (const cs of sessions) if (cs.mode === "subscription" || cs.subscription) {
+    const ratio = cs.amount_subtotal ? (cs.total_details?.amount_discount ?? 0) / cs.amount_subtotal : 0;
+    for (const d of cs.discounts ?? []) addCode(String(cs.customer_details?.email ?? cs.customer_email ?? "").toLowerCase(), d, false, ratio || undefined);
+  }
   const piKind = new Map<string, string>();
   for (const cs of sessions) {
     const li = cs.line_items?.data?.[0]; const prod = li?.price?.product; const name = pname.get(typeof prod === "string" ? prod : prod?.id) ?? li?.description ?? "";
@@ -198,7 +229,8 @@ async function compute() {
       mrr: Math.round(usd(mrrAt(s, now), s.currency)) / 100, price: s.price / 100, currency: String(s.currency).toUpperCase(), source: s.source,
       // what they pay each time now (after any discount), and what their memberships brought in since July 2026 (31 Dec 2026)
       pay: live.length && s.source === "subscription" ? Math.round(mrrAt(s, now) * (s.plan === "yearly" ? 12 : 1)) / 100 : null,
-      paid: Object.fromEntries(Object.entries(paidBy.get(s.email) ?? {}).map(([c, v]) => [c, v / 100])) };
+      paid: Object.fromEntries(Object.entries(paidBy.get(s.email) ?? {}).map(([c, v]) => [c, v / 100])),
+      codes: [...(codesBy.get(s.email)?.values() ?? [])] };
   }).sort((a, b) => Number(b.active) - Number(a.active) || b.since.localeCompare(a.since));
 
   // friends with free access: given in the app's member list (members_manual), not paying in Stripe

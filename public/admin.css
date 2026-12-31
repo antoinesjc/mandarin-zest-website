@@ -368,3 +368,4 @@ input:focus, select:focus, textarea:focus, [contenteditable]:focus { outline:non
 .mfilt button[aria-pressed=true] { background:#173f17; border-color:#173f17; color:#fff; }
 .mleft { display:inline-flex; align-items:center; gap:6px; margin-left:8px; font-size:13.5px; white-space:nowrap; }
 .mleft input { width:auto; margin:0; }
+.mtag.code { background:#fff3c4; color:#7a5a00; }

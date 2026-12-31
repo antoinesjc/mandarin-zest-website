@@ -457,7 +457,8 @@ export async function memList(ctx: Ctx, el: HTMLElement) {
   const { data, error } = await sb.functions.invoke("site-stripe", { body: {} });
   if (error || !data?.ok) { el.innerHTML = `<p class="msg">Couldn't read Stripe: ${esc(data?.error || error?.message || "unknown error")}</p>`; return; }
   type R = { email: string; name: string; tier: string; plan: string; free?: boolean; once?: boolean; active: boolean; canceling?: boolean; ends?: string; until?: string; since?: string;
-    pay?: number | null; price?: number; currency?: string; paid?: Record<string, number>; note?: string; mrr?: number };
+    pay?: number | null; price?: number; currency?: string; paid?: Record<string, number>; note?: string; mrr?: number;
+    codes?: { code: string; pct?: number; off?: number; cur?: string; now?: boolean }[] };
   const rows: R[] = [
     ...(data.members as any[]).map((m) => ({ ...m, once: m.source === "one-time" })),
     ...((data.free || []) as any[]).map((m) => ({ ...m, plan: "", free: true, active: true })),
@@ -471,13 +472,15 @@ export async function memList(ctx: Ctx, el: HTMLElement) {
     ["yearly", `Yearly · ${cnt((r) => !r.free && r.plan === "yearly")}`, (r) => !r.free && r.plan === "yearly"],
     ["monthly", `Monthly · ${cnt((r) => !r.free && r.plan === "monthly")}`, (r) => !r.free && r.plan === "monthly"],
     ["free", `Free · ${cnt((r) => !!r.free)}`, (r) => !!r.free],
+    ["code", `Used a code · ${cnt((r) => !!r.codes?.length)}`, (r) => !!r.codes?.length],
   ];
   let f = "all", left = false;
   const tag = (t: string, cls: string, title = "") => `<span class="mtag ${cls}"${title ? ` title="${esc(title)}"` : ""}>${t}</span>`;
   const day = (iso?: string) => (iso ? new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "");
   const row = (r: R) => {
     const tags = [r.tier === "club" ? tag("Club", "club") : tag("Self-Study", "self"),
-      r.free ? tag("Free", "free", r.note || "Free access given in the app's member list") : r.once ? tag("Yearly, paid once", "per") : tag(r.plan === "yearly" ? "Yearly" : "Monthly", "per")].join(" ");
+      r.free ? tag("Free", "free", r.note || "Free access given in the app's member list") : r.once ? tag("Yearly, paid once", "per") : tag(r.plan === "yearly" ? "Yearly" : "Monthly", "per"),
+      ...(r.codes || []).map((c) => tag(`${esc(c.code)} −${c.pct ? c.pct + "%" : amt(c.cur || r.currency || "USD", c.off || 0)}`, "code", c.now ? "Discount code, still running" : "Discount code used when they joined"))].join(" ");
     const per = r.plan === "yearly" ? "year" : "month";
     const pays = r.free ? `<span class="small">Free</span>` : r.pay != null && r.active
       ? `<b>${amt(r.currency || "USD", r.pay)}</b> <small>/ ${per}</small>${r.price && r.pay < r.price - 0.005 ? `<br><small>discount, normally ${amt(r.currency || "USD", r.price)}</small>` : ""}`
