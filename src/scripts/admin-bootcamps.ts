@@ -119,6 +119,17 @@ export async function bootcampEditor(c: Ctx, slug: string) {
           </div>
           <div class="psum" id="psum"></div>
         </section>
+        ${isNew ? "" : `<section class="card" id="wcard">
+          <h2>Welcome email <span class="ok">sent by itself to every new student</span></h2>
+          <p class="note" style="margin:0 0 10px">Goes out within 10 minutes of a payment (website or app), once per student, from hello@mandarinzest.com. Replies go to contact@. The bootcamp's dates, time and format are added below the text. You can use <b>{{first_name}}</b> and <b>{{bootcamp}}</b>.</p>
+          <label class="row" style="gap:8px;font-weight:700;margin:0 0 6px"><input type="checkbox" id="w_on" checked> On for this bootcamp</label>
+          <div class="g2">
+            <div class="fld"><label for="w_signer">Signed by</label><input id="w_signer" placeholder="Dorota"></div>
+            <div class="fld"><label for="w_subject">Subject</label><input id="w_subject" placeholder="You're in! {{bootcamp}}"></div>
+          </div>
+          <div class="fld wide"><label for="w_text">Text</label><textarea id="w_text" rows="11"></textarea></div>
+          <div class="row" style="gap:10px;margin-top:10px"><button class="btn alt" type="button" id="wsave">Save the email</button><button class="btn" type="button" id="wtest">Send me a test</button></div>
+        </section>`}
         <section class="card">
           <h2>Page</h2>
           <div class="g2">
@@ -214,6 +225,14 @@ export async function bootcampEditor(c: Ctx, slug: string) {
   };
   drawFy(); drawAg(); drawTc(); drawHl(); drawDays(); summary();
   let clubLink = "";
+  if (!isNew) sb.from("site_bc_private").select("welcome_on,welcome_signer,welcome_subject,welcome_text").eq("slug", b.slug).maybeSingle().then(({ data }: any) => {
+    if (!data) return;
+    ($("#w_on") as HTMLInputElement).checked = data.welcome_on !== false;
+    ($("#w_signer") as HTMLInputElement).value = data.welcome_signer || "";
+    ($("#w_subject") as HTMLInputElement).value = data.welcome_subject || "";
+    ($("#w_text") as HTMLTextAreaElement).value = data.welcome_text || "";
+  });
+  const wvals = () => ({ signer: ($("#w_signer") as HTMLInputElement).value.trim() || "Dorota", subject: ($("#w_subject") as HTMLInputElement).value.trim(), text: ($("#w_text") as HTMLTextAreaElement).value.trim() });
   if (!isNew) sb.from("site_bc_private").select("club_link").eq("slug", b.slug).maybeSingle().then(({ data }: any) => { clubLink = data?.club_link || ""; ($("#f_club") as HTMLInputElement).value = clubLink; });
 
   function collect(): Bootcamp {
@@ -281,6 +300,18 @@ export async function bootcampEditor(c: Ctx, slug: string) {
       if (cl !== clubLink) { const { error: e2 } = await sb.from("site_bc_private").upsert({ slug: row.slug || b.slug, club_link: cl, updated_at: new Date().toISOString() }); if (e2) toast(e2.message, true); else clubLink = cl; }
       c.setDirty(false); toast(isNew ? "Bootcamp created. Press Publish changes to add its page to the website." : "Saved");
       if (isNew) location.hash = "bootcamp-" + row.slug; else { b = { ...b, ...row }; }
+    }
+    if (t.closest("#wsave")) {
+      const w = wvals();
+      if (!w.subject || !w.text) return toast("Add a subject and a text.", true);
+      const { error } = await sb.from("site_bc_private").upsert({ slug: b.slug, welcome_on: ($("#w_on") as HTMLInputElement).checked, welcome_signer: w.signer, welcome_subject: w.subject, welcome_text: w.text, updated_at: new Date().toISOString() });
+      toast(error ? error.message : "Welcome email saved", !!error);
+    }
+    if (t.closest("#wtest")) {
+      const btn = t.closest("#wtest") as HTMLButtonElement; btn.disabled = true;
+      const { data, error } = await sb.functions.invoke("bc-send", { body: { welcome_test: b.slug, welcome: wvals() } });
+      btn.disabled = false;
+      toast(error || !data?.ok ? (data?.error || error?.message || "Couldn't send the test") : `Test sent to ${data.to}`, !!(error || !data?.ok));
     }
     if (t.closest("#bdel")) {
       if (!confirm(`Delete "${b.title}"? Its page disappears from the website at the next publish. This can't be undone.`)) return;

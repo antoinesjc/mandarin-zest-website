@@ -6,7 +6,9 @@
 // Seat limit (30 Dec 2026): when a bootcamp with max_students is full, its payment links are switched off in Stripe (their ids
 // go in site_bc_private.paused_links) and switched back on if a seat frees up. It also picks up bootcamps paid in the app
 // (bootcamp_checkouts) whose buyer never came back to the app, so every seat is counted.
+// Then sends the "You're in!" email to new paid students (../_shared/bc-welcome.ts, 31 Dec 2026).
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { sendWelcome } from "../_shared/bc-welcome.ts";
 
 const URL_ = Deno.env.get("SUPABASE_URL")!;
 const db = createClient(URL_, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
@@ -57,6 +59,24 @@ async function appCheckouts() {
     } else if (s.status === "expired") await db.from("bootcamp_checkouts").update({ status: "expired" }).eq("session_id", c.session_id);
   }
   return n;
+}
+
+// "You're in!" email (31 Dec 2026): once per new paid student, when the bootcamp's welcome email is on.
+async function welcomes() {
+  const { data: todo } = await db.from("site_bc_people").select("id,bootcamp,name,email").is("welcome_status", null).eq("status", "paid").is("archived_at", null).not("email", "is", null).limit(20);
+  let sent = 0;
+  for (const p of todo || []) {
+    // claim the row first, so two runs never send it twice
+    const { data: claimed } = await db.from("site_bc_people").update({ welcome_status: "sending" }).eq("id", p.id).is("welcome_status", null).select("id");
+    if (!claimed?.length) continue;
+    const { data: b } = await db.from("site_bootcamps").select("slug,title,dates_label,time_label,format").eq("slug", p.bootcamp).maybeSingle();
+    const { data: w } = await db.from("site_bc_private").select("welcome_on,welcome_signer,welcome_subject,welcome_text").eq("slug", p.bootcamp).maybeSingle();
+    if (!b || w?.welcome_on === false) { await db.from("site_bc_people").update({ welcome_status: "off" }).eq("id", p.id); continue; }
+    const err = await sendWelcome(p.email, b, w || {}, p.name || "");
+    await db.from("site_bc_people").update({ welcome_status: err ? `failed: ${err}`.slice(0, 300) : "sent", welcome_at: new Date().toISOString() }).eq("id", p.id);
+    if (!err) sent++;
+  }
+  return sent;
 }
 
 // Full bootcamp: switch its payment links off; a seat free again: switch back on only the links this function switched off.
@@ -117,7 +137,7 @@ Deno.serve(async (req) => {
     const camps = (camps0 || []).map((b) => { const p = priv?.find((x) => x.slug === b.slug); return { ...b, club_link: p?.club_link || "", paused_links: p?.paused_links || [], pause_error: p?.pause_error || "" }; });
     const app = await appCheckouts();
     const links = (camps || []).flatMap((b) => [["early", b.early_link], ["regular", b.regular_link], ["club", b.club_link]].filter(([, u]) => /^https:\/\/buy\.stripe\.com\//.test(u || "")).map(([kind, u]) => ({ slug: b.slug, kind, url: String(u).trim().replace(/\/$/, "") })));
-    if (!links.length) return json({ ok: true, added: 0, app, note: "no payment links" });
+    if (!links.length) return json({ ok: true, added: 0, app, welcomed: await welcomes(), note: "no payment links" });
     const plinks = await all("payment_links");
     const { data: existing } = await db.from("site_bc_people").select("id,session_id,status").not("session_id", "is", null);
     const known = new Map((existing || []).map((p) => [p.session_id, p]));
@@ -148,6 +168,7 @@ Deno.serve(async (req) => {
       }
     }
     const seats = await seatLimits(camps, plinks);
-    return json({ ok: true, added, updated, app, seats });
+    const welcomed = await welcomes();
+    return json({ ok: true, added, updated, app, seats, welcomed });
   } catch (e) { console.error(e); return json({ ok: false, error: String((e as Error)?.message || e) }, 500); }
 });

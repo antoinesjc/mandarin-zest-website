@@ -1,8 +1,10 @@
 // Bootcamps › participants › email them (Dec 2026). Admins only (checked with the caller's own sign-in).
 // One personal email per participant ({{first_name}} is filled in), through Resend from an alias at mandarinzest.com;
 // replies go to contact@mandarinzest.com. One copy goes to contact@ unless switched off. Logged in public.site_bc_mail.
+// { welcome_test }: sends the bootcamp's "You're in!" email to the admin (see ../_shared/bc-welcome.ts).
 // Also emails people interested in the bootcamp (site_bc_interested): waitlist sign-ups who unsubscribed are never included.
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { sendWelcome } from "../_shared/bc-welcome.ts";
 
 const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
@@ -57,6 +59,15 @@ Deno.serve(async (req) => {
     if (!admin) return json({ ok: false, error: "admins only" }, 403);
     const { data: me } = await user.auth.getUser();
     const b = await req.json();
+    // { welcome_test: slug, welcome?: {signer, subject, text} }: the bootcamp's "You're in!" email to the admin (31 Dec 2026)
+    if (b.welcome_test) {
+      const { data: bc } = await user.from("site_bootcamps").select("slug,title,dates_label,time_label,format").eq("slug", b.welcome_test).maybeSingle();
+      if (!bc) return json({ ok: false, error: "bootcamp not found" }, 404);
+      const { data: saved } = await user.from("site_bc_private").select("welcome_signer,welcome_subject,welcome_text").eq("slug", b.welcome_test).maybeSingle();
+      const w = b.welcome ? { welcome_signer: b.welcome.signer, welcome_subject: b.welcome.subject, welcome_text: b.welcome.text } : saved || {};
+      const err = await sendWelcome(me.user!.email!, bc, w, (me.user?.user_metadata?.name as string) || me.user!.email!.split("@")[0]);
+      return err ? json({ ok: false, error: err }, 500) : json({ ok: true, to: me.user!.email });
+    }
     const alias = ALIASES[b.from] ? b.from : "hello";
     const signer = SIGNERS[b.signer] ? b.signer : "both";
     const subject = String(b.subject || "").trim().slice(0, 200), text = String(b.body || "").trim().slice(0, 20000);
