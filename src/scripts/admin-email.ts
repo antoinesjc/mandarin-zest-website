@@ -558,8 +558,16 @@ async function contacts(c: Ctx) {
       <form id="add" class="mkadd"><input name="email" type="email" required placeholder="Add someone: email"><input name="first" placeholder="First name"><button class="btn alt sm" type="submit">Add</button></form>
       <div id="pl" class="mtab"><p class="note">Loading…</p></div></section>`;
   const q = box.querySelector("#q") as HTMLInputElement, fs = box.querySelector("#fs") as HTMLSelectElement, fsrc = box.querySelector("#fsrc") as HTMLSelectElement, ftag = box.querySelector("#ftag") as HTMLSelectElement, fseg = box.querySelector("#fseg") as HTMLSelectElement;
+  // sort (31 Dec 2026): click Joined, Emails, Opened or Clicked to rank everyone by it (most first; click again for least first)
+  let sort = "created_at", asc = false;
+  const COLS: [string, string][] = [["created_at", "Joined"], ["sent_n", "Emails"], ["open_n", "Opened"], ["click_n", "Clicked"]];
+  const head = () => COLS.map(([k, l]) => `<th><button type="button" class="thsort ${sort === k ? "on" : ""}" data-sort="${k}" title="Sort by ${l.toLowerCase()}">${l}${sort === k ? (asc ? " ▲" : " ▼") : ""}</button></th>`).join("");
   const load = async () => {
-    let qq = sb.from("mk_contacts").select("email,name,first_name,sources,tags,status,created_at,sent_n,open_n,click_n,level,level_from,pdfs,clicked", { count: "exact" }).order("created_at", { ascending: false }).limit(200);
+    let qq = sb.from("mk_contacts").select("email,name,first_name,sources,tags,status,created_at,sent_n,open_n,click_n,level,level_from,pdfs,clicked", { count: "exact" }).order(sort, { ascending: asc, nullsFirst: false });
+    if (sort === "open_n") qq = qq.order("click_n", { ascending: asc, nullsFirst: false });
+    if (sort === "click_n") qq = qq.order("open_n", { ascending: asc, nullsFirst: false });
+    if (sort !== "created_at") qq = qq.order("created_at", { ascending: false });
+    qq = qq.limit(200);
     const s = q.value.trim().replace(/[%,()]/g, "");
     if (s) qq = qq.or(`email.ilike.%${s}%,name.ilike.%${s}%,first_name.ilike.%${s}%`);
     if (fs.value === "bounced") qq = qq.in("status", ["bounced", "complained"]); else if (fs.value) qq = qq.eq("status", fs.value);
@@ -570,12 +578,12 @@ async function contacts(c: Ctx) {
     const { data, count, error } = await qq;
     const pl = box.querySelector("#pl") as HTMLElement;
     if (error) { pl.innerHTML = `<p class="msg">${esc(error.message)}</p>`; return; }
-    pl.innerHTML = `<table class="mlist"><tr><th>Person</th><th>From</th><th>Joined</th><th>Emails</th><th>Opened</th><th>Clicked</th><th></th></tr>
+    pl.innerHTML = `<table class="mlist"><tr><th>Person</th><th>From</th>${head()}<th></th></tr>
       ${(data || []).map((p: any) => `<tr class="${p.status === "subscribed" ? "" : "off"}"><td><b>${esc(p.first_name || p.name || "")}</b> ${esc(p.email)}${p.tags?.length ? `<br><small>${esc(p.tags.map(tagLong).join(", "))}</small>` : ""}${about(p)}</td>
         <td><small>${esc((p.sources || []).map((x: string) => SRC[x] || x).join(", "))}</small></td><td><small>${esc(new Date(p.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "2-digit" }))}</small></td>
         <td>${n(p.sent_n)}</td><td>${n(p.open_n)}</td><td>${n(p.click_n)}</td>
         <td>${p.status === "subscribed" ? `<button class="btn alt sm" data-un="${esc(p.email)}">Unsubscribe</button>` : p.status === "unsubscribed" ? `<button class="btn alt sm" data-re="${esc(p.email)}" title="Only if they asked to come back">Resubscribe</button>` : `<small>${esc(p.status)}</small>`}</td></tr>`).join("") || `<tr><td colspan="7"><p class="empty">Nobody matches.</p></td></tr>`}</table>
-      ${(count || 0) > 200 ? `<p class="note">Showing the newest 200 of ${n(count || 0)}. Search to find someone.</p>` : ""}`;
+      ${(count || 0) > 200 ? `<p class="note">Showing ${sort === "created_at" && !asc ? "the newest" : "the first"} 200 of ${n(count || 0)}${sort === "created_at" ? "" : ` (by ${COLS.find(([k]) => k === sort)![1].toLowerCase()})`}. Search to find someone.</p>` : ""}`;
   };
   let t: any; q.oninput = () => { clearTimeout(t); t = setTimeout(load, 300); }; fs.onchange = load; fsrc.onchange = load; ftag.onchange = load; fseg.onchange = load;
   box.querySelectorAll<HTMLDetailsElement>("details.segc").forEach((d) => d.addEventListener("toggle", () => { try { localStorage.setItem(d.dataset.key!, d.open ? "1" : "0"); } catch { /* private mode */ } }));
@@ -584,6 +592,8 @@ async function contacts(c: Ctx) {
   box.querySelectorAll<HTMLElement>("[data-tag]").forEach((ch) => (ch.onclick = () => { ftag.value = ch.dataset.tag!; load(); }));
   load();
   box.addEventListener("click", async (e) => {
+    const so = (e.target as HTMLElement).closest<HTMLElement>("[data-sort]");
+    if (so) { const k = so.dataset.sort!; if (k === sort) asc = !asc; else { sort = k; asc = false; } load(); return; }
     const b = (e.target as HTMLElement).closest<HTMLElement>("[data-un],[data-re]"); if (!b) return;
     const un = !!b.dataset.un, em = b.dataset.un || b.dataset.re!;
     if (!un && !confirm(`Resubscribe ${em}? Only do this if they asked to get emails again.`)) return;
