@@ -401,3 +401,6 @@ input:focus, select:focus, textarea:focus, [contenteditable]:focus { outline:non
 .agpop header b { font:800 14px 'Montserrat',sans-serif; } .agpop header small { display:block; font-size:12px; opacity:.8; }
 .agx { background:rgba(255,255,255,.14); border:0; color:#fff; border-radius:99px; padding:5px 10px; margin-left:6px; cursor:pointer; font-family:inherit; font-weight:700; font-size:12px; }
 .agbody { flex:1; display:flex; flex-direction:column; padding:10px 12px; min-height:0; }
+
+/* the "Preview" tag means nothing on the dashboard, and sat under the Ask button (31 Dec 2026) */
+.pvtag { display:none !important; }
