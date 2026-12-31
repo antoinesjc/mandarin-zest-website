@@ -74,7 +74,7 @@ function route() {
   if (h === "stats-app" || h === "stats-members") { location.hash = h === "stats-app" ? "members-app" : "members"; return; }
   if (h === "messages") { location.hash = "crm-messages"; return; }
   if (h === "stats") return statsView(ctx, "web");
-  if (h === "members" || h === "members-app") return statsView(ctx, h === "members-app" ? "app" : "mem");
+  if (h === "members" || h === "members-app" || h === "members-list") return statsView(ctx, h === "members-app" ? "app" : h === "members-list" ? "list" : "mem");
   if (h === "crm-messages") return messagesView(ctx);
   if (h === "email" || h.startsWith("email-")) return emailView(ctx, h);
   if (h === "crm" || h.startsWith("crm-")) return crmView(ctx, h);

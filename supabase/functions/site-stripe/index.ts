@@ -1,4 +1,5 @@
-// Membership numbers for the website dashboard (mandarinzest.com/admin → Stats → Membership, 25 Dec 2026). Admins only.
+// Membership numbers for the website dashboard (mandarinzest.com/admin → Members, 25 Dec 2026). Admins only.
+// Also the member list: plan, what each pays now, what they paid so far, and friends with free access (31 Dec 2026).
 // Reads Stripe with the STRIPE_KEY secret (same key as the app's daily Stripe check) and works out, per month:
 // members and monthly revenue (MRR) for Club and Self-Study, new members, cancellations, growth, and the money
 // collected (memberships, bootcamps, trial sessions, books, other). Cached in site_cache, refreshed every hour by pg_cron (body {fresh:true} skips the cache).
@@ -132,6 +133,7 @@ async function compute() {
     if (t && c && custTier.get(c) !== "club") custTier.set(c, t);
   }
   const collected: Record<string, Record<string, Record<string, number>>> = {}; // month → currency → kind → cents
+  const paidBy = new Map<string, Record<string, number>>(); // membership payments per email → currency → cents (31 Dec 2026)
   for (const ch of charges) {
     if (ch.status !== "succeeded" || !ch.paid) continue;
     const net = (ch.amount ?? 0) - (ch.amount_refunded ?? 0); if (net <= 0) continue;
@@ -142,6 +144,10 @@ async function compute() {
     else kind = "Other";
     const m = monthOf(ch.created * 1000), cur = String(ch.currency).toUpperCase();
     ((collected[m] ??= {})[cur] ??= {})[kind] = (collected[m][cur][kind] ?? 0) + net;
+    if (kind === "Club" || kind === "Self-Study") {
+      const em = String(ch.billing_details?.email || ch.receipt_email || "").toLowerCase();
+      if (em) { const r = paidBy.get(em) ?? {}; r[cur] = (r[cur] ?? 0) + net; paidBy.set(em, r); }
+    }
   }
 
   // 4. month by month
@@ -189,10 +195,19 @@ async function compute() {
     return { email: s.email, name: s.name || l.find((x) => x.name)?.name || "", tier: s.tier, plan: s.plan, active: !!live.length, canceling: s.canceling && !!live.length,
       canceled_at: s.canceledAt ? new Date(s.canceledAt).toISOString() : null, ends: s.endsAt ? new Date(s.endsAt).toISOString() : null,
       since: new Date(Math.min(...l.map((x) => x.start))).toISOString(), until: s.end ? new Date(s.end).toISOString() : null,
-      mrr: Math.round(usd(mrrAt(s, now), s.currency)) / 100, price: s.price / 100, currency: String(s.currency).toUpperCase(), source: s.source };
+      mrr: Math.round(usd(mrrAt(s, now), s.currency)) / 100, price: s.price / 100, currency: String(s.currency).toUpperCase(), source: s.source,
+      // what they pay each time now (after any discount), and what their memberships brought in since July 2026 (31 Dec 2026)
+      pay: live.length && s.source === "subscription" ? Math.round(mrrAt(s, now) * (s.plan === "yearly" ? 12 : 1)) / 100 : null,
+      paid: Object.fromEntries(Object.entries(paidBy.get(s.email) ?? {}).map(([c, v]) => [c, v / 100])) };
   }).sort((a, b) => Number(b.active) - Number(a.active) || b.since.localeCompare(a.since));
 
-  return { at: new Date().toISOString(), rates: { EUR: rates.EUR }, months, members: list };
+  // friends with free access: given in the app's member list (members_manual), not paying in Stripe
+  const paying = new Set(list.filter((m) => m.active).map((m) => m.email));
+  const { data: man } = await db.from("members_manual").select("email,name,role,status,note").eq("status", "active").in("role", ["member", "self"]);
+  const free = (man || []).filter((m) => !paying.has(String(m.email).toLowerCase()))
+    .map((m) => ({ email: String(m.email).toLowerCase(), name: m.name || "", tier: m.role === "member" ? "club" : "self", note: m.note || "" }));
+
+  return { at: new Date().toISOString(), rates: { EUR: rates.EUR }, months, members: list, free };
 }
 
 Deno.serve(async (req) => {

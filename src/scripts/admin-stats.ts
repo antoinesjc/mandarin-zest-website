@@ -104,7 +104,7 @@ export function crmTabs(on: "people" | "messages") {
 }
 
 /* ---------- the stats view ---------- */
-type Tab = "web" | "app" | "mem";
+type Tab = "web" | "app" | "mem" | "list";
 let state: { key: string; from: string; to: string; tab: Tab } = { key: "30", from: "", to: "", tab: "web" };
 export async function statsView(ctx: Ctx, tab?: Tab) {
   const { sb, view, esc } = ctx;
@@ -283,6 +283,7 @@ export async function statsView(ctx: Ctx, tab?: Tab) {
   box.innerHTML = `
     ${state.tab === "web" ? "" : `<div class="subtabs" role="tablist">
       <button role="tab" data-tab="mem" aria-selected="${state.tab === "mem"}">Membership</button>
+      <button role="tab" data-tab="list" aria-selected="${state.tab === "list"}">Members</button>
       <button role="tab" data-tab="app" aria-selected="${state.tab === "app"}">App &amp; revenue</button>
     </div>`}
     <div data-pane="web" ${state.tab === "web" ? "" : "hidden"}>
@@ -301,17 +302,23 @@ export async function statsView(ctx: Ctx, tab?: Tab) {
       ${card("Free trials per day", "App", lineChart(labels, series3, 1240), true)}
       <div class="grid">${appCards}</div>
     </div>
-    <div data-pane="mem" ${state.tab === "mem" ? "" : "hidden"}><div id="mem"><p class="note">Loading the Stripe numbers…</p></div></div>`;
+    <div data-pane="mem" ${state.tab === "mem" ? "" : "hidden"}><div id="mem"><p class="note">Loading the Stripe numbers…</p></div></div>
+    <div data-pane="list" ${state.tab === "list" ? "" : "hidden"}><div id="mlist"><p class="note">Loading the members…</p></div></div>`;
   const memBox = box.querySelector<HTMLElement>("#mem")!;
   let memLoaded = false;
   const showMem = () => { if (!memLoaded) { memLoaded = true; memView(ctx, memBox); } };
+  const listBox = box.querySelector<HTMLElement>("#mlist")!;
+  let listLoaded = false;
+  const showList = () => { if (!listLoaded) { listLoaded = true; memList(ctx, listBox); } };
   if (state.tab === "mem") showMem();
+  if (state.tab === "list") showList();
   box.querySelectorAll<HTMLButtonElement>("[data-tab]").forEach((t) => (t.onclick = () => {
     state.tab = t.dataset.tab as Tab;
     box.querySelectorAll<HTMLButtonElement>("[data-tab]").forEach((x) => x.setAttribute("aria-selected", String(x === t)));
     box.querySelectorAll<HTMLElement>("[data-pane]").forEach((p) => (p.hidden = p.dataset.pane !== state.tab));
     if (state.tab === "mem") showMem();
-    history.replaceState(null, "", state.tab === "app" ? "#members-app" : "#members");
+    if (state.tab === "list") showList();
+    history.replaceState(null, "", state.tab === "app" ? "#members-app" : state.tab === "list" ? "#members-list" : "#members");
   }));
 }
 
@@ -431,12 +438,6 @@ export async function memView(ctx: Ctx, el: HTMLElement, fresh = false) {
       <td>${r.new.club}</td><td>${r.new.self}</td><td>${r.new_mrr ? "+" + usd(r.new_mrr.club + r.new_mrr.self) : ""}</td><td>${r.cancelled.club + r.cancelled.self || ""}</td><td>${r.cancelled_mrr && r.cancelled_mrr.club + r.cancelled_mrr.self ? "−" + usd(r.cancelled_mrr.club + r.cancelled_mrr.self) : ""}</td>
       <td>${r.members.club}</td><td>${r.members.self}</td><td>${usd(r.mrr.club)}</td><td>${usd(r.mrr.self)}</td><td><b>${usd(mrr(r))}</b></td>
       <td>${p ? growth(mrr(r), mrr(p)) : ""}</td><td>${usd(collected(r))}</td></tr>`; }).reverse().join("");
-  const members = (data.members as any[]);
-  const mrow = (m: any) => `<tr class="${m.active ? "" : "off"}"><td><b>${esc(m.name || "")}</b><br><small>${esc(m.email)}</small></td>
-      <td>${m.tier === "club" ? "Club" : "Self-Study"} ${m.plan}${m.source === "one-time" ? " <small>(paid once)</small>" : ""}</td>
-      <td>${new Date(m.since).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}</td>
-      <td>${m.active ? usd(m.mrr, 2) : "–"}</td>
-      <td>${!m.active ? `Ended${m.until ? " " + new Date(m.until).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : ""}` : m.canceling ? `<span class="warn">Leaving${m.ends ? " " + shortDay(m.ends) : ""}</span>${m.canceled_at ? `<br><small>cancelled ${shortDay(m.canceled_at)}</small>` : ""}` : `<span class="okc">Active</span>`}</td></tr>`;
   el.innerHTML = `
     <div class="kpis">${kpis}</div>
     ${card(`Monthly revenue (MRR) at the end of each month, and ${monthName(pr.month, true)} projected`, "Stripe", `<div class="projw"><div>${mrrChart}</div>${projBox}</div>`, true,
@@ -445,12 +446,59 @@ export async function memView(ctx: Ctx, el: HTMLElement, fresh = false) {
     ${card("Month by month", "Stripe", `<div class="mtab"><table><thead><tr><th>Month</th><th>New Club</th><th>New Self-Study</th><th>New revenue</th><th>Left</th><th>Lost revenue</th><th>Club</th><th>Self-Study</th><th>Club MRR</th><th>Self-Study MRR</th><th>MRR</th><th>Growth</th><th>Collected</th></tr></thead><tbody>${rows}</tbody></table></div>`, true,
       "MRR = what the memberships bring in a month: yearly plans count for a twelfth. Old one-time yearly Club payments count for a twelfth for the 12 months they cover. Collected = every payment that month (memberships, bootcamps, sessions, books, shop), after refunds. Euros are converted to US$ at today's rate.")}
     ${card("Money collected each month, by what it was for", "Stripe", colChart, true)}
-    ${card(`Members (${members.filter((m) => m.active).length} paying now)`, "Stripe", `<p style="margin:0 0 8px"><label class="small"><input type="checkbox" id="mAll"> Show people who left too</label></p><div class="mtab"><table class="mlist"><thead><tr><th>Member</th><th>Plan</th><th>Since</th><th>A month</th><th>Status</th></tr></thead><tbody>${members.filter((m) => m.active).map(mrow).join("")}</tbody></table></div>`, true,
-      "Friends with free Self-Study access aren't in Stripe, so they aren't counted here.")}
     <p class="note">From Stripe, updated every hour (last: ${new Date(data.at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Taipei" })} Taiwan time). <button type="button" class="btn alt sm" id="mFresh">Update now</button></p>`;
   el.querySelector<HTMLButtonElement>("#mFresh")!.onclick = () => memView(ctx, el, true);
-  el.querySelector<HTMLInputElement>("#mAll")!.onchange = (e) => {
-    const all = (e.target as HTMLInputElement).checked;
-    el.querySelector(".mlist tbody")!.innerHTML = members.filter((m) => all || m.active).map(mrow).join("");
+}
+
+/* ---------- Members › list (31 Dec 2026): who pays for what, how much, and friends with free access ---------- */
+const amt = (cur: string, v: number) => `${cur === "EUR" ? "€" : cur === "USD" ? "US$" : cur + " "}${Number.isInteger(v) ? v : v.toFixed(2)}`;
+export async function memList(ctx: Ctx, el: HTMLElement) {
+  const { sb, esc } = ctx;
+  const { data, error } = await sb.functions.invoke("site-stripe", { body: {} });
+  if (error || !data?.ok) { el.innerHTML = `<p class="msg">Couldn't read Stripe: ${esc(data?.error || error?.message || "unknown error")}</p>`; return; }
+  type R = { email: string; name: string; tier: string; plan: string; free?: boolean; once?: boolean; active: boolean; canceling?: boolean; ends?: string; until?: string; since?: string;
+    pay?: number | null; price?: number; currency?: string; paid?: Record<string, number>; note?: string; mrr?: number };
+  const rows: R[] = [
+    ...(data.members as any[]).map((m) => ({ ...m, once: m.source === "one-time" })),
+    ...((data.free || []) as any[]).map((m) => ({ ...m, plan: "", free: true, active: true })),
+  ];
+  const on = rows.filter((r) => r.active);
+  const cnt = (f: (r: R) => boolean) => on.filter(f).length;
+  const F: [string, string, (r: R) => boolean][] = [
+    ["all", `All · ${on.length}`, () => true],
+    ["club", `Club · ${cnt((r) => r.tier === "club")}`, (r) => r.tier === "club"],
+    ["self", `Self-Study · ${cnt((r) => r.tier === "self")}`, (r) => r.tier === "self"],
+    ["yearly", `Yearly · ${cnt((r) => !r.free && r.plan === "yearly")}`, (r) => !r.free && r.plan === "yearly"],
+    ["monthly", `Monthly · ${cnt((r) => !r.free && r.plan === "monthly")}`, (r) => !r.free && r.plan === "monthly"],
+    ["free", `Free · ${cnt((r) => !!r.free)}`, (r) => !!r.free],
+  ];
+  let f = "all", left = false;
+  const tag = (t: string, cls: string, title = "") => `<span class="mtag ${cls}"${title ? ` title="${esc(title)}"` : ""}>${t}</span>`;
+  const day = (iso?: string) => (iso ? new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "");
+  const row = (r: R) => {
+    const tags = [r.tier === "club" ? tag("Club", "club") : tag("Self-Study", "self"),
+      r.free ? tag("Free", "free", r.note || "Free access given in the app's member list") : r.once ? tag("Yearly, paid once", "per") : tag(r.plan === "yearly" ? "Yearly" : "Monthly", "per")].join(" ");
+    const per = r.plan === "yearly" ? "year" : "month";
+    const pays = r.free ? `<span class="small">Free</span>` : r.pay != null && r.active
+      ? `<b>${amt(r.currency || "USD", r.pay)}</b> <small>/ ${per}</small>${r.price && r.pay < r.price - 0.005 ? `<br><small>discount, normally ${amt(r.currency || "USD", r.price)}</small>` : ""}`
+      : r.once ? `<small>${amt(r.currency || "USD", r.price || 0)} once</small>` : "–";
+    const paid = Object.entries(r.paid || {}).map(([c, v]) => amt(c, v)).join(" + ");
+    const status = r.free ? `<span class="okc">Free access</span>` : !r.active ? `Ended${r.until ? " " + shortDay(r.until) : ""}` : r.canceling ? `<span class="warn">Leaving${r.ends ? " " + shortDay(r.ends) : ""}</span>` : `<span class="okc">Active</span>`;
+    return `<tr class="${r.active ? "" : "off"}"><td><b>${esc(r.name || "")}</b><br><small>${esc(r.email)}</small></td><td>${tags}</td><td>${pays}</td><td>${r.free ? "–" : paid || "–"}</td><td><small>${r.free ? "" : day(r.since)}</small></td><td>${status}</td></tr>`;
   };
+  const draw = () => {
+    const pick = F.find(([k]) => k === f)![2];
+    const list = rows.filter((r) => (left || r.active) && pick(r));
+    el.querySelector("#mlb")!.innerHTML = list.map(row).join("") || `<tr><td colspan="6"><p class="empty">Nobody here.</p></td></tr>`;
+    el.querySelectorAll<HTMLButtonElement>("[data-mf]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mf === f)));
+  };
+  el.innerHTML = `
+    <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 12px">
+      <span class="crmpipesel" role="group" aria-label="Show">${F.map(([k, l]) => `<button type="button" data-mf="${k}" aria-pressed="${k === f}">${l}</button>`).join("")}</span>
+      <label class="small" style="margin-left:6px"><input type="checkbox" id="mLeft"> Show people who left too</label></div>
+    <div class="mtab"><table class="mlist"><thead><tr><th>Member</th><th>Plan</th><th>Pays now</th><th>Paid so far</th><th>Since</th><th>Status</th></tr></thead><tbody id="mlb"></tbody></table></div>
+    <p class="note">From Stripe, updated every hour. "Paid so far" counts membership payments since July 2026, after refunds, in the currency they paid in. Free = friends given access in the app's member list (hosts and admins aren't listed).</p>`;
+  el.querySelectorAll<HTMLButtonElement>("[data-mf]").forEach((b) => (b.onclick = () => { f = b.dataset.mf!; draw(); }));
+  el.querySelector<HTMLInputElement>("#mLeft")!.onchange = (e) => { left = (e.target as HTMLInputElement).checked; draw(); };
+  draw();
 }

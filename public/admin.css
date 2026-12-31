@@ -358,3 +358,8 @@ input:focus, select:focus, textarea:focus, [contenteditable]:focus { outline:non
 /* Email › People: sortable columns (31 Dec 2026) */
 .thsort { background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; white-space: nowrap; }
 .thsort:hover { color: #ec7a36; } .thsort.on { color: #173f17; }
+
+/* Members › list: plan tags (31 Dec 2026) */
+.mtag { display:inline-block; font:800 11.5px 'Montserrat',sans-serif; border-radius:99px; padding:3px 9px; margin:1px 2px 1px 0; white-space:nowrap; }
+.mtag.club { background:#e3f1df; color:#2b6a33; } .mtag.self { background:#fde8dc; color:#a8431a; }
+.mtag.per { background:#f1ebe5; color:#5f544c; } .mtag.free { background:#e2ecfb; color:#2456a6; }
