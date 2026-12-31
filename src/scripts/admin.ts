@@ -9,6 +9,7 @@ import { trialsView } from "./admin-trials";
 import { statsView, messagesView } from "./admin-stats";
 import { emailView } from "./admin-email";
 import { crmView } from "./admin-crm";
+import { agentView, agentFloat } from "./admin-agent";
 
 const W = window as any;
 const sb = createClient(W.MZ.sbUrl, W.MZ.sbKey, { auth: { storageKey: "mz-site-admin" } });
@@ -64,6 +65,8 @@ function route() {
   lastHash = h;
   document.querySelectorAll<HTMLElement>(".nv[data-view]").forEach((n) => n.classList.toggle("on", h.startsWith(n.dataset.view!) || (h.startsWith("edit") && n.dataset.view === "list") || ((h.startsWith("bootcamp-") || h.startsWith("bcpeople-")) && n.dataset.view === "bootcamps")));
   const ctx = { sb, view, toast, esc, pickImage, publishSite, abs, crmBadge, bcBadge, trBadge, setDirty: (d: boolean) => { dirty = d; } };
+  agentFloat(ctx); // the floating "Ask" button, on every page (31 Dec 2026)
+  if (h === "agent") return agentView(ctx);
   if (h === "bootcamps") return bootcampList(ctx);
   if (h.startsWith("bootcamp-")) return bootcampEditor(ctx, h.slice(9));
   if (h.startsWith("bcpeople-")) return bcPeople(ctx, h.slice(9));
