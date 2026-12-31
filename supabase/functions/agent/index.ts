@@ -23,11 +23,13 @@ Bootcamps have four prices: early bird, standard, Self-Study members, Club membe
 Your job: help sell more memberships and make their work smoother. Find the facts in the data, then say what to do, with drafts they can send.
 
 How to work:
+- The table list with every column is below: don't query information_schema. Combine what you need into few queries (joins, CTEs, several counts in one SELECT): aim for 2 to 6 queries, then answer. Each query costs money: never explore "just to see".
 - Get every number from the data with the sql tool (one SELECT per call; you may call it several times). Never guess or invent numbers, names or events. If the data can't answer, say so and say what would.
 - Times are stored in UTC; Antoine is in Taiwan (UTC+8). Money: say the currency.
 - Useful tables: trials (7-day app trials; source = their answer to "where did you hear about us"), app_events (kind 'open' = app visits), town_events (what they did in the app),
   members_stripe and members_manual (who has access; members_manual role member/self with no Stripe = free friends), site_cache key 'stripe-members' (data.members: the full Stripe member list with plan, pay, paid, codes; data.months: monthly revenue),
   mk_contacts (email list: sources, tags, seg, open_n, click_n, clicked, pdfs, level), mk_campaigns and mk_sends (each email sent, opened_at, clicked_at), site_events (website counter, since 22 Dec 2026),
+  site_trials (Club trial session bookings: a non-member pays US$2.50 to join one live session; paid_at, session_start, session_title, host, refunded; this is the Club's best converting step),
   site_bootcamps and site_bc_people (bootcamps and participants), bootcamp_requests, site_crm_people and site_crm_notes (CRM), site_messages (contact form), sessions and interests (live Club sessions and who said "I'm in"), profiles (app profiles), agent_user_emails (user_id → email and last sign-in: use it to link anyone's email to their app activity by user_id).
 - Early bird prices only count while today is on or before early_ends.
 - Write in plain, warm English. Short. No em dashes, no corporate filler, no hype. Write "pinyin", never "Taiwan pinyin". Use bullet points only for lists of people or actions.
@@ -49,38 +51,52 @@ const TOOLS = [
     input_schema: { type: "object", properties: { note: { type: "string" } }, required: ["note"] } },
 ];
 
-async function claude(system: O[], messages: O[]) {
+async function claude(system: O[], messages: O[], final = false) {
   const key = Deno.env.get("ANTHROPIC_API_KEY");
   if (!key) throw new Error("NOKEY");
   const r = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST", headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-    body: JSON.stringify({ model: MODEL, max_tokens: 2500, system, tools: TOOLS, messages }),
+    // final: no more tools, answer now with what it found
+    body: JSON.stringify({ model: MODEL, max_tokens: 2000, system, tools: TOOLS, messages: cacheTail(messages), ...(final ? { tool_choice: { type: "none" } } : {}) }),
   });
   const b = await r.json().catch(() => ({}));
   if (r.status === 401 || r.status === 403) throw new Error("BADKEY");
   if (!r.ok) throw new Error(`Claude: ${b?.error?.message || r.status}`);
+  const u = b.usage || {};
+  await db.from("agent_usage").insert({ input: u.input_tokens ?? 0, output: u.output_tokens ?? 0, cache_read: u.cache_read_input_tokens ?? 0, cache_write: u.cache_creation_input_tokens ?? 0 });
   return b;
 }
+// mark the end of the conversation so far as cached: the next round re-reads it at a tenth of the price (1 Jan 2027)
+function cacheTail(messages: O[]) {
+  if (!messages.length) return messages;
+  const out = messages.slice(0, -1), last = messages[messages.length - 1];
+  const parts = typeof last.content === "string" ? [{ type: "text", text: last.content }] : [...last.content];
+  parts[parts.length - 1] = { ...parts[parts.length - 1], cache_control: { type: "ephemeral" } };
+  return [...out, { ...last, content: parts }];
+}
 
-// one turn: ask Claude, run its tool calls, repeat until it answers (at most 10 rounds)
+// one turn: ask Claude, run its tool calls, repeat until it answers. Past 10 rounds or 80 seconds it must answer with
+// what it found (1 Jan 2027: a broad question ran out of rounds and gave no answer at all).
 async function run(history: O[], page: string, extra = "") {
   const { data: notes } = await db.from("agent_notes").select("note, created_at").order("created_at").limit(200);
   const system = [
     { type: "text", text: GUIDE + `\n\nNotes saved so far:\n${(notes || []).map((n: O) => `- ${n.note}`).join("\n") || "(none yet)"}\n\nDatabase tables (public schema):\n${await schema()}`, cache_control: { type: "ephemeral" } },
     { type: "text", text: `Today in Taiwan: ${taiwanDay()}. ${page ? `They're on the dashboard page "${page}" right now: favour that topic when the question is vague.` : ""}${extra}` },
   ];
-  const msgs = [...history];
-  for (let i = 0; i < 10; i++) {
-    const res = await claude(system, msgs);
+  const msgs = [...history], t0 = Date.now();
+  for (let i = 0; i < 11; i++) {
+    const last = i === 10 || Date.now() - t0 > 80e3;
+    const res = await claude(system, msgs, last);
     msgs.push({ role: "assistant", content: res.content });
     const calls = (res.content || []).filter((c: O) => c.type === "tool_use");
-    if (!calls.length || res.stop_reason !== "tool_use") break;
+    if (last || !calls.length || res.stop_reason !== "tool_use") break;
     const results: O[] = [];
     for (const c of calls) {
       let out = "";
       if (c.name === "sql") {
         const { data, error } = await db.rpc("agent_sql", { q: String(c.input?.query || "") });
-        out = error ? `Error: ${error.message}` : JSON.stringify(data).slice(0, 60000);
+        out = error ? `Error: ${error.message}` : JSON.stringify(data);
+        if (out.length > 8000) out = out.slice(0, 8000) + ` …(cut: ${(data || []).length} rows in all; aggregate or limit the query)`;
       } else if (c.name === "remember") {
         const note = String(c.input?.note || "").trim().slice(0, 500);
         if (note) await db.from("agent_notes").insert({ note });
