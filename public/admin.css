@@ -363,3 +363,8 @@ input:focus, select:focus, textarea:focus, [contenteditable]:focus { outline:non
 .mtag { display:inline-block; font:800 11.5px 'Montserrat',sans-serif; border-radius:99px; padding:3px 9px; margin:1px 2px 1px 0; white-space:nowrap; }
 .mtag.club { background:#e3f1df; color:#2b6a33; } .mtag.self { background:#fde8dc; color:#a8431a; }
 .mtag.per { background:#f1ebe5; color:#5f544c; } .mtag.free { background:#e2ecfb; color:#2456a6; }
+.mfilt { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin:0 0 14px; }
+.mfilt button { flex:none; white-space:nowrap; font:700 13.5px 'Montserrat',sans-serif; padding:7px 14px; border-radius:999px; border:1px solid #eadfd6; background:#fff; color:inherit; cursor:pointer; }
+.mfilt button[aria-pressed=true] { background:#173f17; border-color:#173f17; color:#fff; }
+.mleft { display:inline-flex; align-items:center; gap:6px; margin-left:8px; font-size:13.5px; white-space:nowrap; }
+.mleft input { width:auto; margin:0; }

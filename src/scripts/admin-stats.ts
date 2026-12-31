@@ -493,9 +493,8 @@ export async function memList(ctx: Ctx, el: HTMLElement) {
     el.querySelectorAll<HTMLButtonElement>("[data-mf]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mf === f)));
   };
   el.innerHTML = `
-    <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 12px">
-      <span class="crmpipesel" role="group" aria-label="Show">${F.map(([k, l]) => `<button type="button" data-mf="${k}" aria-pressed="${k === f}">${l}</button>`).join("")}</span>
-      <label class="small" style="margin-left:6px"><input type="checkbox" id="mLeft"> Show people who left too</label></div>
+    <div class="mfilt" role="group" aria-label="Show">${F.map(([k, l]) => `<button type="button" data-mf="${k}" aria-pressed="${k === f}">${l}</button>`).join("")}
+      <label class="mleft"><input type="checkbox" id="mLeft"> Show people who left too</label></div>
     <div class="mtab"><table class="mlist"><thead><tr><th>Member</th><th>Plan</th><th>Pays now</th><th>Paid so far</th><th>Since</th><th>Status</th></tr></thead><tbody id="mlb"></tbody></table></div>
     <p class="note">From Stripe, updated every hour. "Paid so far" counts membership payments since July 2026, after refunds, in the currency they paid in. Free = friends given access in the app's member list (hosts and admins aren't listed).</p>`;
   el.querySelectorAll<HTMLButtonElement>("[data-mf]").forEach((b) => (b.onclick = () => { f = b.dataset.mf!; draw(); }));
