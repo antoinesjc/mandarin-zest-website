@@ -57,7 +57,7 @@ async function claude(system: O[], messages: O[], final = false) {
   const r = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST", headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
     // final: no more tools, answer now with what it found
-    body: JSON.stringify({ model: MODEL, max_tokens: 2000, system, tools: TOOLS, messages: cacheTail(messages), ...(final ? { tool_choice: { type: "none" } } : {}) }),
+    body: JSON.stringify({ model: MODEL, max_tokens: 4096, system, tools: TOOLS, messages: cacheTail(messages), ...(final ? { tool_choice: { type: "none" } } : {}) }),
   });
   const b = await r.json().catch(() => ({}));
   if (r.status === 401 || r.status === 403) throw new Error("BADKEY");
@@ -84,9 +84,17 @@ async function run(history: O[], page: string, extra = "") {
     { type: "text", text: `Today in Taiwan: ${taiwanDay()}. ${page ? `They're on the dashboard page "${page}" right now: favour that topic when the question is vague.` : ""}${extra}` },
   ];
   const msgs = [...history], t0 = Date.now();
+  let forceAnswer = false;
   for (let i = 0; i < 11; i++) {
-    const last = i === 10 || Date.now() - t0 > 80e3;
+    const last = forceAnswer || i === 10 || Date.now() - t0 > 80e3;
     const res = await claude(system, msgs, last);
+    // cut off by the length limit: drop a half-written query; if there's no text yet, ask for the answer now
+    if (res.stop_reason === "max_tokens") {
+      const kept = (res.content || []).filter((c: O) => c.type === "text");
+      if (kept.length && !last) { msgs.push({ role: "assistant", content: kept }, { role: "user", content: "Your reply was cut off. Give the full answer now, shorter, without more queries." }); forceAnswer = true; continue; }
+      if (!kept.length && !last) { forceAnswer = true; continue; }
+      res.content = kept; res.stop_reason = "end_turn";
+    }
     msgs.push({ role: "assistant", content: res.content });
     const calls = (res.content || []).filter((c: O) => c.type === "tool_use");
     if (last || !calls.length || res.stop_reason !== "tool_use") break;
@@ -108,7 +116,7 @@ async function run(history: O[], page: string, extra = "") {
   }
   const last = msgs[msgs.length - 1];
   const text = last.role === "assistant" ? (last.content || []).filter((c: O) => c.type === "text").map((c: O) => c.text).join("\n").trim() : "";
-  return { msgs, text: text || "I couldn't finish that one. Try asking it in a narrower way." };
+  return { msgs, text: text || "I couldn't finish that one. Try asking it in a narrower way.", failed: !text };
 }
 
 // what the dashboard shows: the questions and answers only (the tool steps stay in the saved history)
@@ -154,7 +162,8 @@ Deno.serve(async (req) => {
     if (b.action === "brief") {
       const day = taiwanDay();
       if (!b.fresh) { const { data } = await db.from("agent_briefs").select("content").eq("day", day).maybeSingle(); if (data) return json({ day, content: data.content }); }
-      const { text } = await run([{ role: "user", content: BRIEF }], "Agent");
+      const { text, failed } = await run([{ role: "user", content: BRIEF }], "Agent");
+      if (failed) return json({ error: "Couldn't write the brief this time. Press \"Write a new brief\" to try again." }, 500);
       await db.from("agent_briefs").upsert({ day, content: text, created_at: new Date().toISOString() });
       return json({ day, content: text });
     }
