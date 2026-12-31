@@ -98,6 +98,11 @@ function dualChart(labels: string[], a: { name: string; color: string; values: n
 }
 const fmtDay = (d: string) => new Date(d + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 
+// CRM sub-tabs (31 Dec 2026): People and the contact form's Messages
+export function crmTabs(on: "people" | "messages") {
+  return `<div class="subtabs" role="tablist"><button role="tab" data-go="crm" aria-selected="${on === "people"}">People</button><button role="tab" data-go="crm-messages" aria-selected="${on === "messages"}">Messages</button></div>`;
+}
+
 /* ---------- the stats view ---------- */
 type Tab = "web" | "app" | "mem";
 let state: { key: string; from: string; to: string; tab: Tab } = { key: "30", from: "", to: "", tab: "web" };
@@ -106,7 +111,7 @@ export async function statsView(ctx: Ctx, tab?: Tab) {
   if (tab) state.tab = tab;
   const [from, to] = range(state.key, state.from, state.to);
   view.innerHTML = `
-    <div class="bar"><h1>Stats</h1><span class="grow"></span>
+    <div class="bar"><h1>${state.tab === "web" ? "Website stats" : "Members"}</h1><span class="grow"></span>
       <select id="per" aria-label="Period">${Object.entries(PERIODS).map(([k, v]) => `<option value="${k}" ${k === state.key ? "selected" : ""}>${v}</option>`).join("")}</select>
       <span id="cust" ${state.key === "custom" ? "" : "hidden"}><input type="date" id="cf" value="${from}" aria-label="From"> → <input type="date" id="ct" value="${to}" aria-label="To"></span>
       <button class="btn alt sm" id="rf" type="button">Refresh</button></div>
@@ -269,18 +274,17 @@ export async function statsView(ctx: Ctx, tab?: Tab) {
     card("Paying members by plan", "Stripe", bars(esc, plans), false, "Friends with free Self-Study access aren't in Stripe, so they aren't counted."),
     card("Cancellations and reasons", "Stripe", cancels),
     card("Other sign-ups", "App", bars(esc, [
-      { k: "Contact form messages", v: ot.messages, href: "#messages" },
+      { k: "Contact form messages", v: ot.messages, href: "#crm-messages" },
       { k: "HSK words map accounts", v: ot.hskmap },
       { k: "Bootcamp seats bought in the app", v: ot.bootcamp_app },
     ].filter((r) => r.v || r.k.startsWith("Contact")))),
   ].join("");
 
   box.innerHTML = `
-    <div class="subtabs" role="tablist">
-      <button role="tab" data-tab="web" aria-selected="${state.tab === "web"}">Website</button>
-      <button role="tab" data-tab="app" aria-selected="${state.tab === "app"}">App &amp; revenue</button>
+    ${state.tab === "web" ? "" : `<div class="subtabs" role="tablist">
       <button role="tab" data-tab="mem" aria-selected="${state.tab === "mem"}">Membership</button>
-    </div>
+      <button role="tab" data-tab="app" aria-selected="${state.tab === "app"}">App &amp; revenue</button>
+    </div>`}
     <div data-pane="web" ${state.tab === "web" ? "" : "hidden"}>
       <div class="kpis">${webKpis}</div>
       ${gaHeader}
@@ -307,7 +311,7 @@ export async function statsView(ctx: Ctx, tab?: Tab) {
     box.querySelectorAll<HTMLButtonElement>("[data-tab]").forEach((x) => x.setAttribute("aria-selected", String(x === t)));
     box.querySelectorAll<HTMLElement>("[data-pane]").forEach((p) => (p.hidden = p.dataset.pane !== state.tab));
     if (state.tab === "mem") showMem();
-    history.replaceState(null, "", "#stats" + (state.tab === "app" ? "-app" : state.tab === "mem" ? "-members" : ""));
+    history.replaceState(null, "", state.tab === "app" ? "#members-app" : "#members");
   }));
 }
 
@@ -315,7 +319,8 @@ export async function statsView(ctx: Ctx, tab?: Tab) {
 const TOPIC: Record<string, string> = { general: "General question", app: "App, plan or billing", club: "Club and live sessions", bootcamps: "Bootcamps", partners: "Press, schools, partnerships", work: "Working with us", data: "Data and privacy" };
 export async function messagesView(ctx: Ctx) {
   const { sb, view, esc } = ctx;
-  view.innerHTML = `<div class="bar"><h1>Messages</h1><span class="grow"></span><span class="note">From the contact form. They also arrive at contact@mandarinzest.com.</span></div><div id="ml"><p class="note">Loading…</p></div>`;
+  view.innerHTML = `<div class="bar"><h1>CRM</h1><span class="grow"></span><span class="note">From the contact form. They also arrive at contact@mandarinzest.com.</span></div>${crmTabs("messages")}<div id="ml"><p class="note">Loading…</p></div>`;
+  view.querySelectorAll<HTMLElement>("[data-go]").forEach((b) => (b.onclick = () => (location.hash = b.dataset.go!)));
   const { data, error } = await sb.from("site_messages").select("*").order("created_at", { ascending: false }).limit(200);
   const box = view.querySelector("#ml")!;
   if (error) { box.innerHTML = `<p class="msg">${esc(error.message)}</p>`; return; }

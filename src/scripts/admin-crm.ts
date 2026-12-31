@@ -1,6 +1,7 @@
 // Dashboard › CRM: anyone relevant to the business: teacher and intern applicants (with their CVs), teachers,
 // interns, partners, schools, freelancers... Rows: site_crm_people; timeline: site_crm_notes; files: private storage bucket crm-files,
 // under <person id>/<file>. Admins only (RLS). Claude can add people too: see the Project doc claude/crm-intake.md.
+import { crmTabs } from "./admin-stats";
 type Ctx = { sb: any; view: HTMLElement; toast: (t: string, bad?: boolean) => void; esc: (s: any) => string; setDirty: (d: boolean) => void; crmBadge?: () => void };
 
 export const KINDS: Record<string, string> = { "teacher-applicant": "Teacher applicant", teacher: "Teacher", "intern-applicant": "Intern applicant", intern: "Intern", partner: "Partner", school: "School", business: "Business", press: "Press", supplier: "Supplier", freelancer: "Freelancer", other: "Other" };
@@ -39,7 +40,7 @@ async function list(c: Ctx) {
   const st = (JSON.parse(sessionStorage.getItem("mz-crm-f") || "null") || { q: "", kind: "", stage: "" }) as { q: string; kind: string; stage: string; pipe?: string };
   st.pipe = PIPES[st.pipe || ""] ? st.pipe : "teachers";
   view.innerHTML = `
-    <div class="bar"><h1>CRM</h1><span class="grow"></span><a class="btn" href="#crm-new">+ Add someone</a></div>
+    <div class="bar"><h1>CRM</h1><span class="grow"></span><a class="btn" href="#crm-new">+ Add someone</a></div>${crmTabs("people")}
     <p class="note" style="margin:-6px 0 14px">Anyone relevant to the business: teachers and interns who apply (with their CVs), partners, schools, freelancers, and what happened with each. Only admins can see this.</p>
     <section class="sc"><header><h2>From first contact to working with us</h2>
       <span class="crmpipesel" role="group" aria-label="Show">${Object.entries(PIPES).map(([k, [l]]) => `<button type="button" data-pipe="${k}" aria-pressed="${st.pipe === k}">${l}</button>`).join("")}</span></header>
@@ -71,6 +72,7 @@ async function list(c: Ctx) {
   q.oninput = () => { st.q = q.value; draw(); }; k.onchange = () => { st.kind = k.value; draw(); }; s.onchange = () => { st.stage = s.value; draw(); };
   view.querySelector("#cpipe")!.addEventListener("click", (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>(".crmst"); if (!b) return; st.kind = ""; st.stage = st.stage === b.dataset.stage ? "" : b.dataset.stage!; k.value = ""; s.value = st.stage; draw(); });
   view.querySelectorAll<HTMLElement>("[data-pipe]").forEach((b) => (b.onclick = () => { st.pipe = b.dataset.pipe; drawPipe(); draw(); }));
+  view.querySelectorAll<HTMLElement>("[data-go]").forEach((b) => (b.onclick = () => (location.hash = b.dataset.go!)));
   view.querySelector("#crows")!.addEventListener("click", (e) => { const tr = (e.target as HTMLElement).closest<HTMLElement>("tr[data-id]"); if (tr && !(e.target as HTMLElement).closest("a")) location.hash = "crm-" + tr.dataset.id; });
   view.querySelector("#crows")!.addEventListener("keydown", (e: any) => { const tr = e.target.closest?.("tr[data-id]"); if (tr && e.key === "Enter") location.hash = "crm-" + tr.dataset.id; });
 }

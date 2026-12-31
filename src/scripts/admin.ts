@@ -6,7 +6,6 @@ import { pinyin } from "pinyin-pro";
 import { bootcampList, bootcampEditor } from "./admin-bootcamps";
 import { bcPeople } from "./admin-bc-people";
 import { trialsView } from "./admin-trials";
-import { newsView } from "./admin-news";
 import { statsView, messagesView } from "./admin-stats";
 import { emailView } from "./admin-email";
 import { crmView } from "./admin-crm";
@@ -69,11 +68,14 @@ function route() {
   if (h.startsWith("bootcamp-")) return bootcampEditor(ctx, h.slice(9));
   if (h.startsWith("bcpeople-")) return bcPeople(ctx, h.slice(9));
   if (h === "trials") return trialsView(ctx);
-  if (h === "news") return newsView(ctx);
   if (h.startsWith("edit-")) return editor(h.slice(5));
   if (h === "images") return images();
-  if (h === "stats" || h === "stats-app" || h === "stats-members") return statsView(ctx, h === "stats-app" ? "app" : h === "stats-members" ? "mem" : "web");
-  if (h === "messages") return messagesView(ctx);
+  // 31 Dec 2026: website stats and members are separate menu items; messages live in the CRM
+  if (h === "stats-app" || h === "stats-members") { location.hash = h === "stats-app" ? "members-app" : "members"; return; }
+  if (h === "messages") { location.hash = "crm-messages"; return; }
+  if (h === "stats") return statsView(ctx, "web");
+  if (h === "members" || h === "members-app") return statsView(ctx, h === "members-app" ? "app" : "mem");
+  if (h === "crm-messages") return messagesView(ctx);
   if (h === "email" || h.startsWith("email-")) return emailView(ctx, h);
   if (h === "crm" || h.startsWith("crm-")) return crmView(ctx, h);
   if (h !== "list") { location.hash = "stats"; return; }
