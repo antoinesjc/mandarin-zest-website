@@ -169,11 +169,11 @@ async function campaigns(c: Ctx) {
   box.querySelectorAll<HTMLElement>("tr[data-id]").forEach((tr) => (tr.onclick = () => (location.hash = "email-" + tr.dataset.id)));
 }
 
-async function newCampaign(c: Ctx, from?: Camp) {
+async function newCampaign(c: Ctx, from?: Camp, aud?: Aud) {
   const { data: u } = await c.sb.auth.getUser();
   const base = from
     ? { name: from.name + " (copy)", subject: from.subject, preheader: from.preheader, sender: from.sender, blocks: from.blocks, audience: from.audience }
-    : { name: "New email " + new Date().toLocaleDateString("en-GB", { day: "numeric", month: "short" }), blocks: [{ t: "p", html: "Hi {{first_name}}," }, { t: "p", html: "" }, { t: "sign", text: "Talk soon," }], audience: { mode: "all", rules: [{ f: "list", op: "is", v: "all", tok: "all", not: false }] } };
+    : { name: "New email " + new Date().toLocaleDateString("en-GB", { day: "numeric", month: "short" }), blocks: [{ t: "p", html: "Hi {{first_name}}," }, { t: "p", html: "" }, { t: "sign", text: "Talk soon," }], audience: aud || { mode: "all", rules: [{ f: "list", op: "is", v: "all", tok: "all", not: false }] } };
   const { data, error } = await c.sb.from("mk_campaigns").insert({ ...base, created_by: u?.user?.id ?? null }).select("id").single();
   if (error) { c.toast(error.message, true); location.hash = "email"; return; }
   history.replaceState(null, "", "#email-" + data.id);
@@ -548,13 +548,14 @@ async function contacts(c: Ctx) {
         ${segCard("Downloaded", [["pdf:any", "Any PDF", L?.pdf_any ?? 0], ...Object.keys(L?.pdfs || {}).sort(pdfOrder).map((p) => ["pdf:" + p, pdfName(p), L.pdfs[p]] as [string, string, number])], L?.all, "Every free PDF they asked for, on the old and the new website.")}
         ${segCard("Opens", SEG_GROUPS[2][1].map((k) => ["seg:" + k, SEG[k], L?.segs?.[k] ?? 0]), L?.emailed, SEG_GROUPS[2][2] + " Percentages are of people emailed.")}
         ${segCard("Clicks", SEG_GROUPS[3][1].map((k) => ["seg:" + k, SEG[k], L?.segs?.[k] ?? 0]), L?.emailed, SEG_GROUPS[3][2] + " Old welcome-email clicks (Free Guide sheet) count too.")}</div></section>
-    <section class="sc"><header><h2>People</h2>
-      <input id="q" placeholder="Search a name or email" style="max-width:240px">
+    <section class="sc"><header><h2>People</h2></header>
+      <div class="pfilt"><input id="q" placeholder="Search a name or email">
       <select id="fs"><option value="">Everyone</option><option value="subscribed">Subscribed</option><option value="unsubscribed">Unsubscribed</option><option value="bounced">Bounced / spam</option></select>
       <select id="fsrc"><option value="">All sources</option>${srcs.map(([k]) => `<option value="${esc(k)}">${esc(SRC[k] || k)}</option>`).join("")}</select>
       <select id="ftag"><option value="">All tags</option>${tgs.map(([k]) => `<option value="${esc(k)}">${esc(tagLong(k))}</option>`).join("")}</select>
       <select id="fseg"><option value="">All segments</option>${SEG_GROUPS.map(([g, ks]) => `<optgroup label="${esc(g)}">${ks.map((k) => `<option value="seg:${k}">${esc(SEG[k])}</option>`).join("")}</optgroup>`).join("")}
-        <optgroup label="Downloaded"><option value="pdf:any">Any PDF</option>${Object.keys(L?.pdfs || {}).sort(pdfOrder).map((p) => `<option value="pdf:${esc(p)}">${esc(pdfName(p))}</option>`).join("")}</optgroup></select></header>
+        <optgroup label="Downloaded"><option value="pdf:any">Any PDF</option>${Object.keys(L?.pdfs || {}).sort(pdfOrder).map((p) => `<option value="pdf:${esc(p)}">${esc(pdfName(p))}</option>`).join("")}</optgroup></select></div>
+      <div class="pcount"><span id="pn"></span><span class="grow"></span><button class="btn sm" type="button" id="pmail" title="Start a new email to everyone subscribed who matches these filters">Email these people →</button></div>
       <form id="add" class="mkadd"><input name="email" type="email" required placeholder="Add someone: email"><input name="first" placeholder="First name"><button class="btn alt sm" type="submit">Add</button></form>
       <div id="pl" class="mtab"><p class="note">Loading…</p></div></section>`;
   const q = box.querySelector("#q") as HTMLInputElement, fs = box.querySelector("#fs") as HTMLSelectElement, fsrc = box.querySelector("#fsrc") as HTMLSelectElement, ftag = box.querySelector("#ftag") as HTMLSelectElement, fseg = box.querySelector("#fseg") as HTMLSelectElement;
@@ -577,6 +578,11 @@ async function contacts(c: Ctx) {
     if (sg === "pdf:any") qq = qq.neq("pdfs", "{}"); else if (sg.startsWith("pdf:")) qq = qq.contains("pdfs", [sg.slice(4)]); else if (sg) qq = qq.contains("seg", [sg.slice(4)]);
     const { data, count, error } = await qq;
     const pl = box.querySelector("#pl") as HTMLElement;
+    // how many match, and the button to email them (1 Jan 2027)
+    const filtered = !!(s || fs.value || fsrc.value || ftag.value || sg);
+    box.querySelector("#pn")!.innerHTML = error ? "" : `<b>${n(count || 0)}</b> ${count === 1 ? "person" : "people"}${filtered ? " match these filters" : " in all"}`;
+    const pm = box.querySelector("#pmail") as HTMLButtonElement;
+    pm.hidden = !filtered || !!s || fs.value === "unsubscribed" || fs.value === "bounced";
     if (error) { pl.innerHTML = `<p class="msg">${esc(error.message)}</p>`; return; }
     pl.innerHTML = `<table class="mlist"><tr><th>Person</th><th>From</th>${head()}<th></th></tr>
       ${(data || []).map((p: any) => `<tr class="${p.status === "subscribed" ? "" : "off"}"><td><b>${esc(p.first_name || p.name || "")}</b> ${esc(p.email)}${p.tags?.length ? `<br><small>${esc(p.tags.map(tagLong).join(", "))}</small>` : ""}${about(p)}</td>
@@ -584,6 +590,14 @@ async function contacts(c: Ctx) {
         <td>${n(p.sent_n)}</td><td>${n(p.open_n)}</td><td>${n(p.click_n)}</td>
         <td>${p.status === "subscribed" ? `<button class="btn alt sm" data-un="${esc(p.email)}">Unsubscribe</button>` : p.status === "unsubscribed" ? `<button class="btn alt sm" data-re="${esc(p.email)}" title="Only if they asked to come back">Resubscribe</button>` : `<small>${esc(p.status)}</small>`}</td></tr>`).join("") || `<tr><td colspan="7"><p class="empty">Nobody matches.</p></td></tr>`}</table>
       ${(count || 0) > 200 ? `<p class="note">Showing ${sort === "created_at" && !asc ? "the newest" : "the first"} 200 of ${n(count || 0)}${sort === "created_at" ? "" : ` (by ${COLS.find(([k]) => k === sort)![1].toLowerCase()})`}. Search to find someone.</p>` : ""}`;
+  };
+  (box.querySelector("#pmail") as HTMLButtonElement).onclick = () => {
+    // the filters become the email's audience (only subscribed people ever get emails)
+    const rules: Rule[] = [{ f: "list", op: "is", v: "all", tok: "all", not: false }];
+    if (fsrc.value) rules.push({ f: "list", op: "is", v: "src:" + fsrc.value, tok: "src:" + fsrc.value, not: false });
+    if (ftag.value) rules.push({ f: "tag", op: "is", v: "tag:" + ftag.value, tok: "tag:" + ftag.value, not: false });
+    if (fseg.value) rules.push({ f: fieldOf(fseg.value), op: "is", v: fseg.value, tok: fseg.value, not: false });
+    newCampaign(c, undefined, { mode: "all", rules });
   };
   let t: any; q.oninput = () => { clearTimeout(t); t = setTimeout(load, 300); }; fs.onchange = load; fsrc.onchange = load; ftag.onchange = load; fseg.onchange = load;
   box.querySelectorAll<HTMLDetailsElement>("details.segc").forEach((d) => d.addEventListener("toggle", () => { try { localStorage.setItem(d.dataset.key!, d.open ? "1" : "0"); } catch { /* private mode */ } }));
