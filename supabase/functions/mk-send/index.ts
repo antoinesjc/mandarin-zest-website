@@ -6,6 +6,8 @@
 // utm tags on mandarinzest.com links. Unsubscribed, bounced and complained contacts are never sent to.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
+// an address Resend will accept: no spaces, one @, no dot at the start or end of the name part, no "..", a real domain
+const okEmail = (e: string) => /^[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+(\.[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+)*@[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)*\.[A-Za-z]{2,}$/.test(String(e || ""));
 const URL_ = Deno.env.get("SUPABASE_URL")!;
 const db = createClient(URL_, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 const FN = `${URL_}/functions/v1`;
@@ -193,6 +195,13 @@ async function work(c: O, max = 400) {
     const part = q.slice(i, i + 100).filter((s) => {
       const k = byEmail.get(s.email);
       if (!k || k.status !== "subscribed") { db.from("mk_sends").update({ status: "skipped" }).eq("id", s.id).then(() => {}); return false; }
+      // one malformed address makes Resend refuse the whole batch of 100 (1 Jan 2027: "oufdou.loubna.@gmail.com" stopped 99
+      // New Year emails). Skip it and mark the contact, so it never blocks anyone again.
+      if (!okEmail(s.email)) {
+        db.from("mk_sends").update({ status: "skipped", error: "Invalid email address" }).eq("id", s.id).then(() => {});
+        db.from("mk_contacts").update({ status: "bounced", note: "Invalid email address (can't receive emails)" }).eq("email", s.email).then(() => {});
+        return false;
+      }
       return true;
     });
     if (!part.length) continue;
