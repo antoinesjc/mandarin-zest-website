@@ -59,6 +59,9 @@ export default {
         }).catch(() => {}));
       }
     }
-    return env.ASSETS.fetch(req);
+    const res = await env.ASSETS.fetch(req);
+    // An unpublished (or deleted) bootcamp: send people to the bootcamps page instead of "page not found".
+    if (res.status === 404 && /^\/bootcamps\/[^/]+\/?$/.test(new URL(req.url).pathname)) return Response.redirect(new URL("/bootcamps", req.url).toString(), 302);
+    return res;
   },
 };

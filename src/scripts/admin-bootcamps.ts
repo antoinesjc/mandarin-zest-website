@@ -174,7 +174,11 @@ export async function bootcampEditor(c: Ctx, slug: string) {
           ${f("seo_title", "Title in Google", { wide: true })}
           ${ta("seo_description", "Description in Google", b.seo_description, 2)}
         </section>
-        ${isNew ? "" : `<p style="margin-top:10px"><button class="btn alt sm" type="button" id="bdel">Delete this bootcamp</button></p>`}
+        ${isNew ? "" : `<p style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">${b.status === "hidden"
+          ? `<button class="btn sm" type="button" id="bpub">Publish this bootcamp again</button>`
+          : `<button class="btn alt sm" type="button" id="bunpub">Unpublish (keep it as a draft)</button>`}
+          <button class="btn alt sm" type="button" id="bdel">Delete this bootcamp</button></p>
+          <p class="note">Unpublishing takes the bootcamp off the website and the app, and keeps everything: texts, prices, participants and emails. You can publish it again any time.</p>`}
       </div>
     </div>`;
 
@@ -312,6 +316,22 @@ export async function bootcampEditor(c: Ctx, slug: string) {
       const { data, error } = await sb.functions.invoke("bc-send", { body: { welcome_test: b.slug, welcome: wvals() } });
       btn.disabled = false;
       toast(error || !data?.ok ? (data?.error || error?.message || "Couldn't send the test") : `Test sent to ${data.to}`, !!(error || !data?.ok));
+    }
+    if (t.closest("#bunpub") || t.closest("#bpub")) {
+      const off = !!t.closest("#bunpub");
+      if (off && !confirm(`Unpublish "${b.title}"? It disappears from the website and the app, and nothing is deleted.`)) return;
+      // Publishing again: registration open when there's a price and sign-ups haven't closed, else the waitlist.
+      const today = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
+      const status = off ? "hidden" : b.regular_price != null && (!b.signup_by || b.signup_by >= today) ? "open" : "waitlist";
+      const { error } = await sb.from("site_bootcamps").update({ status }).eq("slug", b.slug);
+      if (error) return toast(error.message, true);
+      b = { ...b, status } as Bootcamp;
+      const sel = $("#f_status") as HTMLSelectElement | null; if (sel) sel.value = status;
+      toast(off ? "Unpublished. The website is updating (about 4 minutes)." : `Published again (${STATUS[status]}). The website is updating (about 4 minutes).`);
+      c.publishSite();
+      const p = (t.closest("#bunpub") || t.closest("#bpub"))!.parentElement!;
+      p.querySelector("#bunpub, #bpub")!.outerHTML = status === "hidden" ? `<button class="btn sm" type="button" id="bpub">Publish this bootcamp again</button>` : `<button class="btn alt sm" type="button" id="bunpub">Unpublish (keep it as a draft)</button>`;
+      return;
     }
     if (t.closest("#bdel")) {
       if (!confirm(`Delete "${b.title}"? Its page disappears from the website at the next publish. This can't be undone.`)) return;
