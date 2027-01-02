@@ -58,6 +58,8 @@ export function textOf(p: Post) {
   return p.blocks.map((b) => [b.html, b.text, b.zh, b.en, ...(b.items || []).map((i: any) => (typeof i === "string" ? i : `${i.q} ${i.a}`)), ...(b.rows || []).flat()].filter(Boolean).map(strip).join(" ")).join(" ");
 }
 export function readMins(p: Post) { return Math.max(1, Math.round(textOf(p).split(/\s+/).length / 220)); }
+/** Google shows about 60 characters: keep the brand only when it fits. */
+export const seoTitle = (t: string, brand = "Mandarin Zest") => (t.length + brand.length + 3 <= 62 ? `${t} | ${brand}` : t);
 export function excerpt(p: Post, n = 160) {
   const base = p.seo_description || p.excerpt || strip(p.blocks.find((b) => b.t === "p")?.html || "");
   return base.length > n ? base.slice(0, n - 1).replace(/\s+\S*$/, "") + "…" : base;

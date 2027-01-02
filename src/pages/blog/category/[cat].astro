@@ -10,8 +10,11 @@ export function getStaticPaths() {
 }
 const { c } = Astro.props;
 const list = blogPosts.filter((p) => p.category === c.slug);
+const more = `${list.length} articles on learning Mandarin Chinese from the Mandarin Zest blog.`;
+const d0 = (c.description || "").trim();
+const catDesc = !d0 ? `${c.name}: ${more}` : d0.length < 70 ? `${d0} ${more}` : d0.length > 158 ? d0.slice(0, 157).replace(/\s+\S*$/, "") + "…" : d0;
 ---
-<Base title={`${c.name} | Mandarin Zest Blog`} description={c.description || `${c.name} from the Mandarin Zest blog: ${list.length} articles on learning Mandarin Chinese.`} path={`/blog/category/${c.slug}`} nav="blog">
+<Base title={`${c.name} | Mandarin Zest Blog`} description={catDesc} path={`/blog/category/${c.slug}`} nav="blog">
   <BlogHead current={c.slug} eyebrow={`Blog · ${list.length} articles`} title={c.name} lead={c.description || ""} />
   <div class="wrap bbody">
     <div class="grid">{list.map((p) => <PostCard p={p} />)}</div>

@@ -1,4 +1,5 @@
 ---
+import { seoTitle } from "../../lib/data";
 // One page per new HSK level (/the-new-hsk-vocabulary-lists-2026/hsk-1 … /hsk-7-9), under the HSK lists hub.
 // The text, PDF form and word table come from the "New HSK N Vocab List" articles in the dashboard (Articles).
 import Base from "../../layouts/Base.astro";
@@ -36,7 +37,7 @@ const title = `New ${name(k)} Vocabulary List (${rows.length.toLocaleString("en-
 const desc = p.seo_description || `${strip(intro[0] || "")}`.slice(0, 155) || `The complete new ${name(k)} vocabulary list with pinyin and English, based on the latest HSK 3.0 syllabus. Search it online or download the free PDF.`;
 const url = `https://www.mandarinzest.com${HSK_HUB}/hsk-${k}`;
 ---
-<Base title={p.seo_title && !/vocab list$/i.test(p.seo_title) ? p.seo_title : `${title} | Mandarin Zest`} description={desc} path={`${HSK_HUB}/hsk-${k}`} nav="tools"
+<Base title={p.seo_title && !/vocab list$/i.test(p.seo_title) ? p.seo_title : seoTitle(title)} description={desc} path={`${HSK_HUB}/hsk-${k}`} nav="tools"
   jsonld={[{ "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [
       { "@type": "ListItem", position: 1, name: "Free tools", item: "https://www.mandarinzest.com/tools" },
       { "@type": "ListItem", position: 2, name: "The new HSK vocabulary lists", item: `https://www.mandarinzest.com${HSK_HUB}` },

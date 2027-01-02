@@ -1,4 +1,5 @@
 ---
+import { seoTitle } from "../../../lib/data";
 // The China travel checklist's step-by-step guides, each on its own page with the site's menu and footer
 // (the guide itself is public/tools/china-travel-checklist/guides/<guide>.html, shown in a frame).
 import Base from "../../../layouts/Base.astro";
@@ -18,8 +19,9 @@ export function getStaticPaths() {
 const { guide } = Astro.params;
 const { title, desc } = Astro.props as { title: string; desc: string };
 ---
-<Base title={`${title} | Mandarin Zest`} description={desc} path={`/china-travel-checklist/guides/${guide}`} nav="tools">
+<Base title={seoTitle(title)} description={desc} path={`/china-travel-checklist/guides/${guide}`} nav="tools">
   <nav class="tcrumb wrap" aria-label="Breadcrumb"><a href="/tools">Free tools</a><span>›</span><a href="/tools#life">Culture & daily life</a><span>›</span><a href="/china-travel-checklist">China travel checklist</a></nav>
+  <h1 class="sr-only">{title}</h1>
   <div class="tframe"><iframe src={`/tools/china-travel-checklist/guides/${guide}.html`} title={title} loading="eager" scrolling="no"></iframe></div>
   <section class="tmore"><div class="wrap">
     <p class="tall"><a href="/china-travel-checklist">← Back to the China travel checklist</a></p>

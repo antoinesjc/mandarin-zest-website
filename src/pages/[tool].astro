@@ -1,4 +1,5 @@
 ---
+import { seoTitle } from "../lib/data";
 // One page per free tool, at the same address as on Odoo (e.g. /learn-pinyin). The tool itself is in
 // public/tools/<slug>/ (see scripts/import-tools.mjs) and shows in a frame that grows with its content.
 import Base from "../layouts/Base.astro";
@@ -13,9 +14,10 @@ const { t } = Astro.props as { t: Tool & { cat: ToolCat } };
 const extra = EXTRA[t.slug];
 const more = [...t.cat.tools.filter((x) => x.slug !== t.slug), ...ALL_TOOLS.filter((x) => x.cat.key !== t.cat.key)].slice(0, 4);
 ---
-<Base title={t.seoTitle || `${t.title} | Mandarin Zest`} description={t.seoDesc || t.blurb} path={`/${t.slug}`} nav="tools"
+<Base title={t.seoTitle || seoTitle(t.title)} description={t.seoDesc || t.blurb} path={`/${t.slug}`} nav="tools"
   jsonld={[{ "@context": "https://schema.org", "@type": "WebApplication", name: t.title, description: t.seoDesc || t.blurb, applicationCategory: "EducationalApplication", operatingSystem: "Any", offers: { "@type": "Offer", price: "0", priceCurrency: "USD" }, provider: { "@type": "Organization", name: "Mandarin Zest" } }]}>
   <nav class="tcrumb wrap" aria-label="Breadcrumb"><a href="/tools">Free tools</a><span>›</span><a href={`/tools#${t.cat.key}`}>{t.cat.name}</a></nav>
+  <h1 class="sr-only">{t.title}</h1>
 
   {extra?.top && <section class="textra wrap" set:html={extra.top} />}
 

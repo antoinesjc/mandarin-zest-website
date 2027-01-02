@@ -4,7 +4,7 @@ import Blocks from "../../components/Blocks.astro";
 import PostCard from "../../components/PostCard.astro";
 import { authorOf } from "../../lib/authors";
 import { postMascot } from "../../lib/post-mascot";
-import { posts, catName, excerpt, fmtDate, readMins, anchor } from "../../lib/data";
+import { posts, catName, excerpt, seoTitle, fmtDate, readMins, anchor } from "../../lib/data";
 export function getStaticPaths() { return posts.map((p) => ({ params: { slug: p.slug }, props: { p } })); }
 const { p } = Astro.props;
 const au = authorOf(p.author);
@@ -26,7 +26,7 @@ const jsonld: object[] = [
 ];
 if (faq) jsonld.push({ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: faq.items.map((i: any) => ({ "@type": "Question", name: i.q, acceptedAnswer: { "@type": "Answer", text: strip(i.a) } })) });
 ---
-<Base title={p.seo_title || `${p.title} | Mandarin Zest`} description={excerpt(p, 158)} path={`/blog/${p.slug}`} image={p.cover_url || undefined} type="article" jsonld={jsonld} nav="blog">
+<Base title={p.seo_title || seoTitle(p.title)} description={excerpt(p, 158)} path={`/blog/${p.slug}`} image={p.cover_url || undefined} type="article" jsonld={jsonld} nav="blog">
   <header class="post-hero">
     <div class="clouds" aria-hidden="true"><img class="cl c1" src="/img/home/cloud1.webp" alt="" /><img class="cl c2" src="/img/home/cloud3.webp" alt="" /></div>
     <div class="wrap phin">

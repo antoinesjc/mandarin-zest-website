@@ -1,4 +1,5 @@
 ---
+import { seoTitle } from "../../lib/data";
 // One page per bootcamp, built from the site_bootcamps table (edited in the dashboard: /admin#bootcamps).
 // Dates, time, prices, early bird and status are also refreshed in the browser (src/scripts/bootcamps-live.ts).
 import Base from "../../layouts/Base.astro";
@@ -24,7 +25,7 @@ const jsonld = [{
   ...(b.start_date ? { hasCourseInstance: { "@type": "CourseInstance", courseMode: "online", startDate: b.start_date, ...(b.end_date ? { endDate: b.end_date } : {}) } } : {}),
 }, { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: FAQ.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) }];
 ---
-<Base title={b.seo_title || `${b.title} | Mandarin Zest`} description={b.seo_description || b.summary} path={`/bootcamps/${b.slug}`} image={b.image} nav="boot" jsonld={jsonld}>
+<Base title={b.seo_title || seoTitle(b.title)} description={b.seo_description || b.summary} path={`/bootcamps/${b.slug}`} image={b.image} nav="boot" jsonld={jsonld}>
   <section class="bhero">
     <div class="wrap bhero-in">
       <div class="bh-txt">
