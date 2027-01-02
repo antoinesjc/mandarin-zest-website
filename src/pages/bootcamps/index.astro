@@ -45,7 +45,7 @@ const facts = [
       <h2 class="h">Upcoming bootcamps</h2>
       <div class="bcards">
         {list.map((b) => (
-          <a class="bcard" href={`/bootcamps/${b.slug}`}>
+          <a class="bcard" href={`/bootcamps/${b.slug}`} data-bccard={b.slug}>
             <span class="bimg">{b.image && <img src={b.image} alt="" width="700" height="420" loading="lazy" />}</span>
             <span class="bbody">
               <span class="btags" data-bc={b.slug} data-f="tags" set:html={tags(b)} />

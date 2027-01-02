@@ -47,5 +47,12 @@ if (own) { try { (JSON.parse(own.textContent || "[]") as Bootcamp[]).forEach((b)
   if (!slugs.length || !MZ) return;
   const r = await fetch(`${MZ.sbUrl}/rest/v1/site_bootcamps?select=*&slug=in.(${slugs.join(",")})`, { headers: { apikey: MZ.sbKey } });
   if (!r.ok) return;
-  (await r.json() as Bootcamp[]).forEach((b) => { rows.set(b.slug, b); draw(b); });
+  const got = await r.json() as Bootcamp[];
+  got.forEach((b) => { rows.set(b.slug, b); draw(b); });
+  // Unpublished on the bootcamp board (hidden rows aren't returned) or finished: take it off the page right away,
+  // without waiting for the next website build.
+  const off = slugs.filter((s) => !got.some((b) => b.slug === s && b.status !== "hidden" && b.status !== "past"));
+  off.forEach((s) => document.querySelectorAll<HTMLElement>(`[data-bccard="${s}"]`).forEach((el) => (el.hidden = true)));
+  const own = location.pathname.match(/^\/bootcamps\/([^/]+)/);
+  if (own && off.includes(own[1]) && !got.some((b) => b.slug === own[1] && b.status === "past")) location.replace("/bootcamps");
 })().catch(() => {});
