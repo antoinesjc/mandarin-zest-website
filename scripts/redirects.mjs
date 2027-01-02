@@ -60,7 +60,10 @@ for (const p of posts) {
   lines.push(`${p.old_url} ${url(p.slug)} 301`);
   const e = enc(p.old_url); if (e !== p.old_url) lines.push(`${e} ${url(p.slug)} 301`);
 }
-fs.writeFileSync("dist/_redirects", lines.join("\n") + "\n");
+// Cloudflare counts every rule after the first splat/placeholder rule as "dynamic" (limit 100): keep those last.
+const dyn = (l) => /\*|\/:[a-z]/i.test(l.split(" ")[0] || "");
+const out = [...lines.filter((l) => !dyn(l)), "# Rules with wildcards (kept last)", ...lines.filter(dyn)];
+fs.writeFileSync("dist/_redirects", out.join("\n") + "\n");
 console.log("_redirects", lines.length, "lines");
 
 // Preview address: an extra "noindex" header on every page, so nothing shows up in Google before the switch.
