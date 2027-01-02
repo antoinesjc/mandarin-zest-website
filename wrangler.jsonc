@@ -1,11 +1,16 @@
 // Cloudflare Workers config: a static site (Astro builds it into dist/), served by Workers static assets.
 // Cloudflare's build runs `npm run build`, then `npx wrangler deploy` reads this file.
+// worker/index.ts runs before the pages (not before images, scripts, styles or tool files) to count AI crawlers and
+// search engine bots for the dashboard, then serves the page as before.
 {
   "name": "mandarin-zest-website",
+  "main": "worker/index.ts",
   "compatibility_date": "2026-11-01",
   "assets": {
     "directory": "./dist",
+    "binding": "ASSETS",
     "html_handling": "drop-trailing-slash",
-    "not_found_handling": "404-page"
+    "not_found_handling": "404-page",
+    "run_worker_first": ["/*", "!/_astro/*", "!/img/*", "!/media/*", "!/video/*", "!/tools/*", "!/admin/*", "!/admin.css", "!/favicon*", "!/apple-touch-icon.png"]
   }
 }

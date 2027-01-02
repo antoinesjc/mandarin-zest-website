@@ -1,6 +1,7 @@
 // Stats board and contact-form inbox for the website dashboard (Dec 2026).
 // Three sources, always labelled on the board:
 //  - "Counter": our own cookie-free counter (site_events, filled by the site-hit function), counts every visitor
+//  - "Worker": AI crawlers and search engine bots (site_bot_hits, counted by worker/index.ts), never counted as visitors
 //  - "GA": Google Analytics 4 through the site-ga function (only visitors who accepted cookies; detailed)
 //  - the app database: free trials, paying members, cancellations, contact messages, HSK words map sign-ups
 type Ctx = { sb: any; view: HTMLElement; toast: (t: string, bad?: boolean) => void; esc: (s: any) => string };
@@ -124,12 +125,13 @@ export async function statsView(ctx: Ctx, tab?: Tab) {
   cf.onchange = custom; ct.onchange = custom;
   view.querySelector<HTMLButtonElement>("#rf")!.onclick = () => statsView(ctx);
 
-  const [db, gaRes, gscRes, seoRes, blRes] = await Promise.all([
+  const [db, gaRes, gscRes, seoRes, blRes, botRes] = await Promise.all([
     sb.rpc("site_stats", { p_from: from, p_to: to }),
     sb.functions.invoke("site-ga", { body: { from, to } }).catch((e: any) => ({ data: { ok: false, error: String(e) } })),
     sb.functions.invoke("site-gsc", { body: { from, to } }).catch((e: any) => ({ data: { ok: false, error: String(e) } })),
     sb.from("site_seo_snapshot").select("*").order("checked_on", { ascending: false }).limit(1),
     sb.from("site_backlinks").select("*"),
+    sb.rpc("site_bot_stats", { p_from: from, p_to: to }),
   ]);
   const box = view.querySelector("#sb")!;
   if (db.error) { box.innerHTML = `<p class="msg">${esc(db.error.message)}</p>`; return; }
@@ -248,6 +250,22 @@ export async function statsView(ctx: Ctx, tab?: Tab) {
         ${card("Our own channels", "", bars(esc, bl.filter((r) => r.kind === "own").sort((a, b) => (b.linking_pages || 0) - (a.linking_pages || 0)).map(blRow)), false, seo.note || "")}
       </div>` : "";
 
+  // ---- AI crawlers and search bots (site_bot_hits, counted by the website's Worker; never counted as visitors)
+  const bt = (botRes as any).data;
+  const botSection = bt ? `
+      <h3 class="sh">AI crawlers and search bots <span class="shs">counted apart from visitors · requests to pages${bt.first_day ? ` · counting since ${fmtDay(bt.first_day)}` : ""}</span></h3>
+      <div class="kpis">
+        ${tile("AI crawler visits", n(bt.ai), delta(bt.ai, bt.prev_ai), "Worker")}
+        ${tile("AI tools reading us", n((bt.bots as any[]).filter((r) => r.cat === "ai").length), "ChatGPT, Claude, Perplexity…", "Worker")}
+        ${tile("Search engine bot visits", n(bt.search), "Google, Bing, Apple…", "Worker")}
+      </div>
+      ${bt.ai || bt.search ? `<div class="grid">
+        ${card("AI crawler and search bot visits per day", "Worker", lineChart((bt.daily as any[]).map((d) => fmtDay(d.day)), [{ name: "AI crawlers", color: "#8a5cc2", values: (bt.daily as any[]).map((d) => d.ai) }, { name: "Search bots", color: "#257de0", dash: "8 5", values: (bt.daily as any[]).map((d) => d.search) }]), true)}
+        ${card("Which AI tools", "Worker", bars(esc, (bt.bots as any[]).filter((r) => r.cat === "ai").map((r) => ({ k: r.k, v: r.n, sub: `${n(r.pages)} page${r.pages === 1 ? "" : "s"}` }))), false, "“user” = someone asked that AI a question and it opened our page live. The others collect pages for training or search.")}
+        ${card("Pages AI tools read most", "Worker", bars(esc, (bt.pages as any[]).map((r) => ({ k: nicePath(r.k), v: r.n, href: r.k }))))}
+        ${card("Search engines", "Worker", bars(esc, (bt.bots as any[]).filter((r) => r.cat === "search").map((r) => ({ k: r.k, v: r.n, sub: `${n(r.pages)} page${r.pages === 1 ? "" : "s"}` }))))}
+      </div>` : `<p class="empty">No bot visits counted yet in this period.</p>`}` : "";
+
   // ---- counter blocks
   const tzAgg: Record<string, number> = {};
   (s.tz as any[]).forEach((r) => { const c = country(r.k); tzAgg[c] = (tzAgg[c] || 0) + r.n; });
@@ -293,6 +311,7 @@ export async function statsView(ctx: Ctx, tab?: Tab) {
       ${card("From visitor to paying member", "", funnel, true, "Each step counts what happened in this period, so a trial can come from a visit in an earlier period.")}
       ${gscSection}
       ${linksSection}
+      ${botSection}
       ${g ? `<h3 class="sh">Google Analytics <span class="shs">visitors who accepted cookies</span></h3><div class="grid">${gaCards}</div>` : ""}
       <h3 class="sh">Cookie-free counter <span class="shs">every visitor, no cookies${counterSince ? ` · counting since ${counterSince}` : ""}</span></h3>
       ${s.views ? `<div class="grid">${counterCards}</div>` : `<p class="empty big">No visits counted yet in this period. The counter runs on the new website, so it fills up once mandarinzest.com points to it.</p>`}
