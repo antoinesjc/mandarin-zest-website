@@ -15,9 +15,11 @@ const dur = (s: number) => (s >= 60 ? `${Math.floor(s / 60)} min ${Math.round(s 
 const taipeiToday = () => new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
 const addDays = (d: string, k: number) => new Date(Date.parse(d) + k * 864e5).toISOString().slice(0, 10);
 
-const PERIODS: Record<string, string> = { "7": "Last 7 days", "30": "Last 30 days", "90": "Last 90 days", month: "This month", lastmonth: "Last month", "365": "Last 12 months", custom: "Custom…" };
+const PERIODS: Record<string, string> = { today: "Today", yesterday: "Yesterday", "7": "Last 7 days", "30": "Last 30 days", "90": "Last 90 days", month: "This month", lastmonth: "Last month", "365": "Last 12 months", custom: "Custom…" };
 function range(key: string, cf?: string, ct?: string): [string, string] {
   const t = taipeiToday();
+  if (key === "today") return [t, t];
+  if (key === "yesterday") { const y = addDays(t, -1); return [y, y]; }
   if (key === "month") return [t.slice(0, 8) + "01", t];
   if (key === "lastmonth") { const first = t.slice(0, 8) + "01"; const end = addDays(first, -1); return [end.slice(0, 8) + "01", end]; }
   if (key === "custom" && cf && ct) return [cf, ct];
@@ -116,7 +118,7 @@ export async function statsView(ctx: Ctx, tab?: Tab) {
       <select id="per" aria-label="Period">${Object.entries(PERIODS).map(([k, v]) => `<option value="${k}" ${k === state.key ? "selected" : ""}>${v}</option>`).join("")}</select>
       <span id="cust" ${state.key === "custom" ? "" : "hidden"}><input type="date" id="cf" value="${from}" aria-label="From"> → <input type="date" id="ct" value="${to}" aria-label="To"></span>
       <button class="btn alt sm" id="rf" type="button">Refresh</button></div>
-    <p class="period">${fmtDay(from)} – ${fmtDay(to)} ${from.slice(0, 4) !== to.slice(0, 4) ? "" : from.slice(0, 4)} · compared with the ${Math.round((Date.parse(to) - Date.parse(from)) / 864e5) + 1} days before · Taiwan time</p>
+    <p class="period">${from === to ? fmtDay(from) + " " + from.slice(0, 4) + " · compared with the day before" : `${fmtDay(from)} – ${fmtDay(to)} ${from.slice(0, 4) !== to.slice(0, 4) ? "" : from.slice(0, 4)} · compared with the ${Math.round((Date.parse(to) - Date.parse(from)) / 864e5) + 1} days before`} · Taiwan time</p>
     <div id="sb"><p class="note">Loading the numbers…</p></div>`;
   const per = view.querySelector<HTMLSelectElement>("#per")!;
   per.onchange = () => { state.key = per.value; if (per.value !== "custom") statsView(ctx); else (view.querySelector("#cust") as HTMLElement).hidden = false; };
@@ -147,11 +149,11 @@ export async function statsView(ctx: Ctx, tab?: Tab) {
   const club = members.filter((p) => p.tier === "club").reduce((a, p) => a + p.n, 0);
   const canceling = members.reduce((a, p) => a + (p.canceling || 0), 0);
   const webKpis = [
-    g ? tile("Visitors", n(g.totals.users), `${delta(g.totals.users, g.prev.users)} · ${n(g.totals.newUsers)} new`, "GA") : "",
-    tile("Visitors", n(s.visitors), `${delta(s.visitors, s.prev_visitors)} · ${n(s.views)} page views`, "Counter"),
-    g ? tile("Sessions", n(g.totals.sessions), `${delta(g.totals.sessions, g.prev.sessions)} · ${pct(g.totals.engagement)} engaged`, "GA") : "",
     tile("Leads", n(s.leads), `${delta(s.leads, s.prev_leads)}${g ? ` · GA: ${n(gLeads)}` : ""}`, "Counter"),
     tile("Clicks to the app", n(s.app_clicks), delta(s.app_clicks, s.prev_app_clicks), "Counter"),
+    tile("Free trials", n(tr.n), `${delta(tr.n, tr.prev)} · ${n(tr.paid)} now pay`, "App"),
+    tile("Visitors", n(s.visitors), `${delta(s.visitors, s.prev_visitors)} · ${n(s.views)} page views`, "Counter"),
+    g ? tile("Visitors", n(g.totals.users), `${delta(g.totals.users, g.prev.users)} · ${n(g.totals.newUsers)} new`, "GA") : "",
   ].join("");
   const appKpis = [
     tile("Free trials", n(tr.n), delta(tr.n, tr.prev), "App"),
@@ -195,8 +197,8 @@ export async function statsView(ctx: Ctx, tab?: Tab) {
     card("Cities", "GA", bars(esc, gaRows(g.cities))),
     card("Devices", "GA", bars(esc, gaRows(g.devices, (r) => ({ k: r.d[0][0].toUpperCase() + r.d[0].slice(1), v: r.m[0] })))),
     card("All tracked events", "GA", bars(esc, gaRows(g.events, (r) => ({ k: r.d[0], v: r.m[0], sub: `${n(r.m[1])} people` }))), false, "generate_lead = a form, begin_checkout = went to payment, purchase = paid, hsk_test_complete = finished the HSK test."),
-    g.leads ? card("Leads by form", "GA", bars(esc, gaRows(g.leads, (r) => ({ k: niceLead(r.d[0]), v: r.m[0] })))) : "",
   ].join("") : "";
+  const gaLeadsCard = g?.leads ? card("Leads by form", "GA", bars(esc, gaRows(g.leads, (r) => ({ k: niceLead(r.d[0]), v: r.m[0] })))) : "";
 
   const gaHeader = g
     ? `<div class="gabar"><span><b>Google Analytics</b> · ${n(g.totals.views)} page views · ${dur(g.totals.avgSession)} per session · ${pct(g.totals.engagement)} of sessions engaged${g.realtime ? ` · <b class="live">${n(g.realtime.users)} on the site right now</b>` : ""}</span></div>`
@@ -260,7 +262,7 @@ export async function statsView(ctx: Ctx, tab?: Tab) {
         ${tile("Search engine bot visits", n(bt.search), "Google, Bing, Apple…", "Worker")}
       </div>
       ${bt.ai || bt.search ? `<div class="grid">
-        ${card("AI crawler and search bot visits per day", "Worker", lineChart((bt.daily as any[]).map((d) => fmtDay(d.day)), [{ name: "AI crawlers", color: "#8a5cc2", values: (bt.daily as any[]).map((d) => d.ai) }, { name: "Search bots", color: "#257de0", dash: "8 5", values: (bt.daily as any[]).map((d) => d.search) }]), true)}
+        ${from === to ? "" : card("AI crawler and search bot visits per day", "Worker", lineChart((bt.daily as any[]).map((d) => fmtDay(d.day)), [{ name: "AI crawlers", color: "#8a5cc2", values: (bt.daily as any[]).map((d) => d.ai) }, { name: "Search bots", color: "#257de0", dash: "8 5", values: (bt.daily as any[]).map((d) => d.search) }]), true)}
         ${card("Which AI tools", "Worker", bars(esc, (bt.bots as any[]).filter((r) => r.cat === "ai").map((r) => ({ k: r.k, v: r.n, sub: `${n(r.pages)} page${r.pages === 1 ? "" : "s"}` }))), false, "“user” = someone asked that AI a question and it opened our page live. The others collect pages for training or search.")}
         ${card("Pages AI tools read most", "Worker", bars(esc, (bt.pages as any[]).map((r) => ({ k: nicePath(r.k), v: r.n, href: r.k }))))}
         ${card("Search engines", "Worker", bars(esc, (bt.bots as any[]).filter((r) => r.cat === "search").map((r) => ({ k: r.k, v: r.n, sub: `${n(r.pages)} page${r.pages === 1 ? "" : "s"}` }))))}
@@ -269,17 +271,18 @@ export async function statsView(ctx: Ctx, tab?: Tab) {
   // ---- counter blocks
   const tzAgg: Record<string, number> = {};
   (s.tz as any[]).forEach((r) => { const c = country(r.k); tzAgg[c] = (tzAgg[c] || 0) + r.n; });
-  const counterCards = [
-    card("Where visitors come from", "Counter", bars(esc, (s.refs as any[]).map((r) => ({ k: niceRef(r.k), v: r.n })))),
-    card("Campaign links (utm)", "Counter", bars(esc, (s.utm as any[]).map((r) => ({ k: r.k, v: r.n })), "No tagged links yet. Add ?utm_source=instagram&utm_medium=bio to a link to see it here.")),
-    card("Most viewed pages", "Counter", bars(esc, (s.pages as any[]).map((r) => ({ k: nicePath(r.k), v: r.n, sub: `${n(r.u)} visitors`, href: r.k }))), true),
-    card("Leads by form", "Counter", bars(esc, (s.leads_by as any[]).map((r) => ({ k: niceLead(r.k), v: r.n })))),
-    card("Pages that bring leads", "Counter", bars(esc, (s.lead_pages as any[]).map((r) => ({ k: nicePath(r.k), v: r.n })))),
-    card("Pages that send people to the app", "Counter", bars(esc, (s.app_pages as any[]).map((r) => ({ k: nicePath(r.k), v: r.n })))),
-    card("Countries", "Counter", bars(esc, Object.entries(tzAgg).sort((a, b) => b[1] - a[1]).slice(0, 20).map(([k, v]) => ({ k, v }))), false, "From the visitor's time zone, not their IP."),
-    card("Devices", "Counter", bars(esc, (s.devices as any[]).map((r) => ({ k: r.k[0].toUpperCase() + r.k.slice(1), v: r.n })))),
-    card("Other actions", "Counter", bars(esc, (s.events as any[]).map((r) => ({ k: r.k.replace(/^app_click: /, "App link: ").replace(/^lead: /, "Lead: ").replace(/^checkout: /, "Went to payment: ").replace(/^purchase: /, "Paid: ").replace(/^event: /, ""), v: r.n })))),
-  ].join("");
+  const C = {
+    refs: card("Where visitors come from", "Counter", bars(esc, (s.refs as any[]).map((r) => ({ k: niceRef(r.k), v: r.n })))),
+    utm: card("Campaign links (utm)", "Counter", bars(esc, (s.utm as any[]).map((r) => ({ k: r.k, v: r.n })), "No tagged links yet. Add ?utm_source=instagram&utm_medium=bio to a link to see it here.")),
+    pages: card("Most viewed pages", "Counter", bars(esc, (s.pages as any[]).map((r) => ({ k: nicePath(r.k), v: r.n, sub: `${n(r.u)} visitors`, href: r.k }))), true),
+    leadsBy: card("Leads by form", "Counter", bars(esc, (s.leads_by as any[]).map((r) => ({ k: niceLead(r.k), v: r.n })))),
+    leadPages: card("Pages that bring leads", "Counter", bars(esc, (s.lead_pages as any[]).map((r) => ({ k: nicePath(r.k), v: r.n })))),
+    appPages: card("Pages that send people to the app", "Counter", bars(esc, (s.app_pages as any[]).map((r) => ({ k: nicePath(r.k), v: r.n })))),
+    countries: card("Countries", "Counter", bars(esc, Object.entries(tzAgg).sort((a, b) => b[1] - a[1]).slice(0, 20).map(([k, v]) => ({ k, v }))), false, "From the visitor's time zone, not their IP."),
+    devices: card("Devices", "Counter", bars(esc, (s.devices as any[]).map((r) => ({ k: r.k[0].toUpperCase() + r.k.slice(1), v: r.n })))),
+    events: card("Other actions", "Counter", bars(esc, (s.events as any[]).map((r) => ({ k: r.k.replace(/^app_click: /, "App link: ").replace(/^lead: /, "Lead: ").replace(/^checkout: /, "Went to payment: ").replace(/^purchase: /, "Paid: ").replace(/^event: /, ""), v: r.n })))),
+  };
+  const counterCards = [C.countries, C.devices, C.events].join("");
 
   // ---- app / business blocks
   const plans = members.map((p) => ({ k: `${p.tier === "club" ? "Club" : p.tier === "self" ? "Self-Study" : p.tier} ${p.plan}`, v: p.n, sub: `${money(p.cents)}${p.plan === "yearly" ? "/year" : "/month"}${p.canceling ? ` · ${p.canceling} cancelling` : ""}` }));
@@ -306,15 +309,24 @@ export async function statsView(ctx: Ctx, tab?: Tab) {
     </div>`}
     <div data-pane="web" ${state.tab === "web" ? "" : "hidden"}>
       <div class="kpis">${webKpis}</div>
-      ${gaHeader}
-      <div class="grid two">${card("Visitors per day", "", lineChart(labels, series))}${card("Leads and clicks to the app per day", "Counter", lineChart(labels, series2))}</div>
       ${card("From visitor to paying member", "", funnel, true, "Each step counts what happened in this period, so a trial can come from a visit in an earlier period.")}
+      <h3 class="sh">Leads and sign-ups <span class="shs">forms, clicks to the app and free trials</span></h3>
+      ${from === to ? "" : card("Leads and clicks to the app per day", "Counter", lineChart(labels, series2), true)}
+      <div class="grid">
+        ${C.leadsBy}${C.leadPages}${C.appPages}
+        ${card("Free trials: where they heard of us", "App", bars(esc, (tr.sources as any[]).map((r) => ({ k: trialSource(r.k), v: r.n, sub: r.paid ? `${r.paid} now pay` : "" }))))}
+        ${card("Free trials: page they came from", "App", bars(esc, (tr.refs as any[]).map((r) => ({ k: String(r.k).startsWith("link:") ? "Tagged link: " + String(r.k).slice(5) : niceRef(String(r.k).replace(/^site:/, "")), v: r.n }))))}
+        ${gaLeadsCard}
+      </div>
+      <h3 class="sh">Traffic <span class="shs">who visits and where they come from${counterSince ? ` · counter since ${counterSince}` : ""}</span></h3>
+      ${gaHeader}
+      ${from === to ? "" : card("Visitors per day", "", lineChart(labels, series), true)}
+      ${s.views ? `<div class="grid">${C.refs}${C.utm}${C.pages}</div>` : `<p class="empty big">No visits counted yet in this period.</p>`}
       ${gscSection}
+      ${g ? `<h3 class="sh">Google Analytics <span class="shs">visitors who accepted cookies</span></h3><div class="grid">${gaCards}</div>` : ""}
+      ${s.views ? `<h3 class="sh">More from the cookie-free counter <span class="shs">every visitor, no cookies</span></h3><div class="grid">${counterCards}</div>` : ""}
       ${linksSection}
       ${botSection}
-      ${g ? `<h3 class="sh">Google Analytics <span class="shs">visitors who accepted cookies</span></h3><div class="grid">${gaCards}</div>` : ""}
-      <h3 class="sh">Cookie-free counter <span class="shs">every visitor, no cookies${counterSince ? ` · counting since ${counterSince}` : ""}</span></h3>
-      ${s.views ? `<div class="grid">${counterCards}</div>` : `<p class="empty big">No visits counted yet in this period. The counter runs on the new website, so it fills up once mandarinzest.com points to it.</p>`}
     </div>
     <div data-pane="app" ${state.tab === "app" ? "" : "hidden"}>
       <div class="kpis">${appKpis}</div>
