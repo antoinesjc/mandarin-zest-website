@@ -4,37 +4,17 @@ import Base from "../layouts/Base.astro";
 import "../styles/app.css";
 import "../styles/legal.css";
 ---
-<Base title="Welcome to the Mandarin Zest Club | Mandarin Zest" description="Your Mandarin Zest Club membership is active. Here's how to get set up in about five minutes." path="/welcome-to-the-club" noindex>
+<Base title="Welcome to the Mandarin Zest Club | Mandarin Zest" description="Your Mandarin Zest Club membership is active. Join the app to get started." path="/welcome-to-the-club" noindex>
   <section class="lghero">
     <div class="wrap lgin">
       <div>
         <p class="eyebrow">Mandarin Zest Club</p>
         <h1>Welcome to the Club! 🎉</h1>
-        <p class="lead">Your payment went through and your receipt is on its way to your inbox. Here's how to get set up. It takes about five minutes.</p>
+        <p class="lead">Your payment went through and your receipt is on its way to your inbox. Everything happens in the app: join it with the email you paid with and book your first session.</p>
+        <p style="margin-top:22px"><a class="btn big" href="https://app.mandarinzest.com/" target="_blank" rel="noopener">Join the app</a></p>
+        <p style="margin-top:18px;font-size:14px">Trouble logging in? Email <a href="mailto:contact@mandarinzest.com">contact@mandarinzest.com</a> with the email you paid with.</p>
       </div>
       <img class="lgm" src="/img/about/mz-celebrate.webp" alt="" width="220" height="260" />
     </div>
   </section>
-  <div class="wrap lgbody" style="max-width:860px;padding-top:30px">
-    <h2>1. Open the app</h2>
-    <p>The app is your space to see and join upcoming sessions, follow how other members are doing, play games and more. Use it on your phone or your computer, with the email you paid with.</p>
-    <p><a class="btn big" href="https://app.mandarinzest.com/" target="_blank" rel="noopener">Open the app</a></p>
-    <h2>2. Join our Discord</h2>
-    <p>This is where members chat, ask questions and get session reminders.</p>
-    <p><a class="btn ghost big" href="https://discord.gg/NKjQDbHcQ3" target="_blank" rel="noopener">Join the Discord</a></p>
-    <h2>3. Pick your first session</h2>
-    <p>Not sure where to start? Choose a session at your level. Here's what's coming up:</p>
-    <iframe id="mz-next-sessions" src="https://antoinesjc.github.io/Mandarin-Zest-Class-Calendar/next-sessions.html?bg=ffffff" title="Next sessions" style="width:100%;height:420px;border:0" loading="lazy"></iframe>
-    <h2>Before your first session</h2>
-    <ul>
-      <li><b>45 minutes, mostly you talking.</b> A host guides the topic and members do most of the speaking.</li>
-      <li><b>Join a few minutes early.</b> Test your mic and say hi. Camera on or off, your choice.</li>
-      <li><b>Mistakes are the point.</b> Everyone is learning. Nobody judges your tones or grammar.</li>
-    </ul>
-    <p>Member prices on our bootcamps and trips to Taiwan and China are shared in the app and on Discord.</p>
-    <h2>Need help?</h2>
-    <p>Can't see the calendar or the Discord server? Email <a href="mailto:contact@mandarinzest.com">contact@mandarinzest.com</a> with the email you paid with and we'll sort it out. A monthly membership can be cancelled at any time: just write to the same address.</p>
-    <p>See you in your first session! 加油！</p>
-  </div>
-  <script is:inline>window.addEventListener("message", function (e) { if (e.data && e.data.mzNextSessionsHeight) document.getElementById("mz-next-sessions").style.height = e.data.mzNextSessionsHeight + "px"; });</script>
 </Base>
